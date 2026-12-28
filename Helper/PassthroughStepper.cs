@@ -1,11 +1,7 @@
 ﻿using StereoKit.Framework;
 using StereoKit;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace MagicCARpet.Helper
 {
@@ -25,7 +21,12 @@ namespace MagicCARpet.Helper
         {
             get => enabled; set
             {
-                if (extAvailable == false || enabled == value) return;
+                if (!extAvailable)
+                {
+                    enableOnInitialize = value;
+                    return;
+                }
+                if (enabled == value) return;
                 if (value)
                 {
                     enabled = StartPassthrough();
@@ -69,9 +70,10 @@ namespace MagicCARpet.Helper
 
         public void Shutdown()
         {
-            if (!Enabled) return;
+            if (!extAvailable) return;
             Enabled = false;
             DestroyPassthrough();
+            extAvailable = false;
         }
 
         bool InitPassthrough()
@@ -84,7 +86,7 @@ namespace MagicCARpet.Helper
                 Backend.OpenXR.Session,
                 new XrPassthroughCreateInfoFB(flags),
                 out activePassthrough);
-            if (result != XrResult.Success)
+            if (result < XrResult.Success)
             {
                 Log.Err($"xrCreatePassthroughFB failed: {result}");
                 return false;
@@ -94,14 +96,15 @@ namespace MagicCARpet.Helper
                 Backend.OpenXR.Session,
                 new XrPassthroughLayerCreateInfoFB(activePassthrough, flags, XrPassthroughLayerPurposeFB.RECONSTRUCTION_FB),
                 out activeLayer);
-            if (result != XrResult.Success)
+            if (result < XrResult.Success)
             {
                 Log.Err($"xrCreatePassthroughLayerFB failed: {result}");
+                xrDestroyPassthroughFB(activePassthrough);
                 return false;
             }
 
             enabled = enableOnInitialize;
-            StartSky();
+            if (enabled) StartSky();
             return true;
         }
 
@@ -114,16 +117,17 @@ namespace MagicCARpet.Helper
         bool StartPassthrough()
         {
             XrResult result = xrPassthroughStartFB(activePassthrough);
-            if (result != XrResult.Success)
+            if (result < XrResult.Success)
             {
                 Log.Err($"xrPassthroughStartFB failed: {result}");
                 return false;
             }
 
             result = xrPassthroughLayerResumeFB(activeLayer);
-            if (result != XrResult.Success)
+            if (result < XrResult.Success)
             {
                 Log.Err($"xrPassthroughLayerResumeFB failed: {result}");
+                xrPassthroughPauseFB(activePassthrough);
                 return false;
             }
 
@@ -134,37 +138,30 @@ namespace MagicCARpet.Helper
         void StartSky()
         {
             oldColor = Renderer.ClearColor;
-            oldSky = Renderer.EnableSky;
+            oldSky = Renderer.SkyboxVisible;
             Renderer.ClearColor = Color.BlackTransparent;
-            Renderer.EnableSky = false;
+            Renderer.SkyboxVisible = false;
         }
 
         void PausePassthrough()
         {
             XrResult result = xrPassthroughLayerPauseFB(activeLayer);
-            if (result != XrResult.Success)
-            {
+            if (result < XrResult.Success)
                 Log.Err($"xrPassthroughLayerPauseFB failed: {result}");
-                return;
-            }
 
             result = xrPassthroughPauseFB(activePassthrough);
-            if (result != XrResult.Success)
-            {
+            if (result < XrResult.Success)
                 Log.Err($"xrPassthroughPauseFB failed: {result}");
-                return;
-            }
 
             Renderer.ClearColor = oldColor;
-            Renderer.EnableSky = oldSky;
+            Renderer.SkyboxVisible = oldSky;
         }
 
         #region OpenXR native bindings and types
-        enum XrStructureType : UInt64
+        enum XrStructureType : Int32
         {
             XR_TYPE_PASSTHROUGH_CREATE_INFO_FB = 1000118001,
             XR_TYPE_PASSTHROUGH_LAYER_CREATE_INFO_FB = 1000118002,
-            XR_TYPE_PASSTHROUGH_STYLE_FB = 1000118020,
             XR_TYPE_COMPOSITION_LAYER_PASSTHROUGH_FB = 1000118003,
         }
         enum XrPassthroughFlagsFB : UInt64
@@ -180,7 +177,7 @@ namespace MagicCARpet.Helper
             BLEND_TEXTURE_SOURCE_ALPHA_BIT = 0x00000002,
             UNPREMULTIPLIED_ALPHA_BIT = 0x00000004,
         }
-        enum XrPassthroughLayerPurposeFB : UInt32
+        enum XrPassthroughLayerPurposeFB : Int32
         {
             RECONSTRUCTION_FB = 0,
             PROJECTED_FB = 1,
@@ -231,21 +228,6 @@ namespace MagicCARpet.Helper
             }
         }
         [StructLayout(LayoutKind.Sequential)]
-        struct XrPassthroughStyleFB
-        {
-            public XrStructureType type;
-            public IntPtr next;
-            public float textureOpacityFactor;
-            public Color edgeColor;
-            public XrPassthroughStyleFB(float textureOpacityFactor, Color edgeColor)
-            {
-                type = XrStructureType.XR_TYPE_PASSTHROUGH_STYLE_FB;
-                next = IntPtr.Zero;
-                this.textureOpacityFactor = textureOpacityFactor;
-                this.edgeColor = edgeColor;
-            }
-        }
-        [StructLayout(LayoutKind.Sequential)]
         struct XrCompositionLayerPassthroughFB
         {
             public XrStructureType type;
@@ -263,15 +245,15 @@ namespace MagicCARpet.Helper
             }
         }
 
-        delegate XrResult del_xrCreatePassthroughFB(ulong session, [In] XrPassthroughCreateInfoFB createInfo, out XrPassthroughFB outPassthrough);
+        // OpenXR takes a pointer to each creation descriptor (const Xr...CreateInfoFB*).
+        delegate XrResult del_xrCreatePassthroughFB(ulong session, in XrPassthroughCreateInfoFB createInfo, out XrPassthroughFB outPassthrough);
         delegate XrResult del_xrDestroyPassthroughFB(XrPassthroughFB passthrough);
         delegate XrResult del_xrPassthroughStartFB(XrPassthroughFB passthrough);
         delegate XrResult del_xrPassthroughPauseFB(XrPassthroughFB passthrough);
-        delegate XrResult del_xrCreatePassthroughLayerFB(ulong session, [In] XrPassthroughLayerCreateInfoFB createInfo, out XrPassthroughLayerFB outLayer);
+        delegate XrResult del_xrCreatePassthroughLayerFB(ulong session, in XrPassthroughLayerCreateInfoFB createInfo, out XrPassthroughLayerFB outLayer);
         delegate XrResult del_xrDestroyPassthroughLayerFB(XrPassthroughLayerFB layer);
         delegate XrResult del_xrPassthroughLayerPauseFB(XrPassthroughLayerFB layer);
         delegate XrResult del_xrPassthroughLayerResumeFB(XrPassthroughLayerFB layer);
-        delegate XrResult del_xrPassthroughLayerSetStyleFB(XrPassthroughLayerFB layer, [In] XrPassthroughStyleFB style);
 
         del_xrCreatePassthroughFB xrCreatePassthroughFB;
         del_xrDestroyPassthroughFB xrDestroyPassthroughFB;
@@ -281,7 +263,6 @@ namespace MagicCARpet.Helper
         del_xrDestroyPassthroughLayerFB xrDestroyPassthroughLayerFB;
         del_xrPassthroughLayerPauseFB xrPassthroughLayerPauseFB;
         del_xrPassthroughLayerResumeFB xrPassthroughLayerResumeFB;
-        del_xrPassthroughLayerSetStyleFB xrPassthroughLayerSetStyleFB;
 
         bool LoadBindings()
         {
@@ -293,7 +274,6 @@ namespace MagicCARpet.Helper
             xrDestroyPassthroughLayerFB = Backend.OpenXR.GetFunction<del_xrDestroyPassthroughLayerFB>("xrDestroyPassthroughLayerFB");
             xrPassthroughLayerPauseFB = Backend.OpenXR.GetFunction<del_xrPassthroughLayerPauseFB>("xrPassthroughLayerPauseFB");
             xrPassthroughLayerResumeFB = Backend.OpenXR.GetFunction<del_xrPassthroughLayerResumeFB>("xrPassthroughLayerResumeFB");
-            xrPassthroughLayerSetStyleFB = Backend.OpenXR.GetFunction<del_xrPassthroughLayerSetStyleFB>("xrPassthroughLayerSetStyleFB");
 
             return
                 xrCreatePassthroughFB != null &&
@@ -303,8 +283,7 @@ namespace MagicCARpet.Helper
                 xrCreatePassthroughLayerFB != null &&
                 xrDestroyPassthroughLayerFB != null &&
                 xrPassthroughLayerPauseFB != null &&
-                xrPassthroughLayerResumeFB != null &&
-                xrPassthroughLayerSetStyleFB != null;
+                xrPassthroughLayerResumeFB != null;
         }
         #endregion
     }

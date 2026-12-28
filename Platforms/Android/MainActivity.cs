@@ -6,7 +6,6 @@ using Android.Runtime;
 using Android.Views;
 using StereoKit;
 using System;
-using System.Reflection;
 using System.Threading;
 
 namespace MagicCARpet;
@@ -21,7 +20,6 @@ public class MainActivity : Activity, ISurfaceHolderCallback2
 	{
 		base.OnCreate(savedInstanceState);
 		Run();
-		SetContentView(Resource.Layout.activity_main);
 	}
 
 	protected override void OnDestroy()
@@ -40,6 +38,7 @@ public class MainActivity : Activity, ISurfaceHolderCallback2
 		// be set before any other SK calls, otherwise native library
 		// loading may fail.
 		SK.AndroidActivity = this;
+		SK.AndroidJavaVM = Java.Interop.JniEnvironment.Runtime.InvocationPointer;
 
 		// Set up a surface for StereoKit to draw on, this is only really
 		// important for flatscreen experiences.
@@ -55,27 +54,7 @@ public class MainActivity : Activity, ISurfaceHolderCallback2
 
 	static void InvokeStereoKit()
 	{
-		Type       entryClass = typeof(Program);
-		MethodInfo entryPoint = entryClass?.GetMethod("Main", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-		
-		// There are a number of potential method signatures for Main, so
-		// we need to check each one, and give it the correct values.
-		//
-		// Converting MethodInfo into an Action instead of calling Invoke on
-		// it allows for exceptions to properly bubble up to the IDE.
-		ParameterInfo[] entryParams = entryPoint?.GetParameters();
-		if (entryParams == null || entryParams.Length == 0)
-		{
-			Action Program_Main = (Action)Delegate.CreateDelegate(typeof(Action), entryPoint);
-			Program_Main();
-		}
-		else if (entryParams?.Length == 1 && entryParams[0].ParameterType == typeof(string[]))
-		{
-			Action<string[]> Program_Main = (Action<string[]>)Delegate.CreateDelegate(typeof(Action<string[]>), entryPoint);
-			Program_Main(new string[] { });
-		}
-		else throw new Exception("Couldn't invoke Program.Main!");
-
+		Program.Main(Array.Empty<string>());
 		Process.KillProcess(Process.MyPid());
 	}
 
