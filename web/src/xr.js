@@ -1,0 +1,477 @@
+import { HALF_X, HALF_Z } from './map.js';
+import { Room } from './room.js';
+import * as THREE from 'three';
+
+// One road unit is 12.5 cm. The town stays in local-floor space while the
+// toolbar follows the player independently.
+const SCALE = 0.125;
+const INK = '#223954';
+const TOOLS = [
+  ['road', 'Straße', 'M7 3L3 21M17 3L21 21M12 4v3M12 11v3M12 18v3'],
+  ['car', 'Autos', 'M3 17v-6l3-7h12l3 7v6H3M3 10h18M6 17v3M18 17v3M6 14h2M16 14h2'],
+  ['house', 'Häuser', 'M2 11L12 3l10 8M5 9v12h14V9M10 21v-7h4v7'],
+  ['tree', 'Bäume', 'M12 2L5 11h3l-5 6h18l-5-6h3zM12 17v5'],
+  ['erase', 'Löschen', 'M3 7h18M6 7l1 14h10l1-14M9 7V3h6v4M10 11v6M14 11v6'],
+  ['height', 'Höhe', 'M4 3h16M4 21h16M12 6v12M9 9l3-3 3 3M9 15l3 3 3-3'],
+  ['undo', 'Zurück', 'M9 4L3 10l6 6M4 10h9a8 8 0 0 1 8 8v1'],
+  ['redo', 'Vor', 'M15 4l6 6-6 6M20 10h-9a8 8 0 0 0-8 8v1'],
+  ['exit', 'Beenden', 'M10 3H4v18h6M9 12h12M16 7l5 5-5 5'],
+];
+
+// A single textured plane also supplies the hit coordinates. The desktop DOM
+// is not available in immersive sessions without the DOM Overlay extension.
+function makeToolbar() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1800;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d');
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 0.32),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }),
+  );
+  mesh.visible = false;
+
+  function box(x, y, w, h, color, radius) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  function text(label, x, y, width, size = 34) {
+    ctx.fillStyle = INK;
+    ctx.font = 'bold ' + size + 'px sans-serif';
+    ctx.fillText(label, x, y, width);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  let previous;
+  let targets = [];
+  function paint(state, hover, heightMode, height, hint) {
+    const { tool, paused, variantName, hasSave, roadsVisible, undo, redo, locked, canMove } = state;
+    const active = heightMode ? 'height' : tool;
+    const key = [
+      locked,
+      canMove,
+      active,
+      paused,
+      variantName,
+      hasSave,
+      roadsVisible,
+      undo,
+      redo,
+      height,
+      hint,
+      ...hover,
+    ].join('|');
+    if (previous === key) return;
+    previous = key;
+    targets = [];
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    box(0, 0, 1800, 384, INK, 48);
+    box(6, 6, 1788, 366, '#fffaf0', 42);
+    function button(id, x, y, w, h, color, enabled) {
+      if (enabled) targets.push({ id, x, y, w, h });
+      ctx.globalAlpha = enabled ? 1 : 0.45;
+      if (enabled && hover.has(id)) box(x, y, w, h, INK, 27);
+      box(x + 5, y + 5, w - 10, h - 10, color, 22);
+    }
+    TOOLS.forEach(([id, label, icon], index) => {
+      const x = 20 + 196 * index;
+      const color = active === id ? '#ffcf39' : id === 'exit' ? '#ffe0d3' : '#f0f3ed';
+      const enabled = locked ? id === 'exit' : id === 'undo' ? undo : id === 'redo' ? redo : true;
+      button(id, x, 17, 190, 143, color, enabled);
+      ctx.save();
+      ctx.translate(x + 95 - 33, 28);
+      ctx.scale(2.75, 2.75);
+      ctx.strokeStyle = INK;
+      ctx.stroke(new Path2D(icon));
+      ctx.restore();
+      text(label, x + 95, 121, 164);
+    });
+    const cycle = !heightMode && !!variantName;
+    const actions = [
+      canMove
+        ? ['relocate', 'Hierher', true]
+        : ['cycle', cycle ? variantName + '  ›  wechseln' : 'Modell wechseln', cycle],
+      ['floor', 'Boden', true],
+      ['roads', roadsVisible ? 'Belag aus' : 'Belag an', true],
+      ['pause', paused ? 'Weiter' : 'Pause', true],
+      ['sample', 'Beispiel', true],
+      ['restore', 'Laden', hasSave],
+      ['empty', 'Leeren', true],
+    ];
+    actions.forEach(([id, label, enabled], index) => {
+      const x = index ? 20 + 196 * (index + 2) : 20;
+      const width = index ? 190 : 582;
+      const color = id === 'empty' ? '#ffe0d3' : index < 3 ? '#cfece5' : '#dfe9fa';
+      button(id, x, 168, width, 105, color, enabled && (!locked || id === 'relocate' || id === 'restore'));
+      text(label, x + width / 2, 223, width - 25);
+    });
+    ctx.globalAlpha = 1;
+    const defaults = {
+      road: 'Zwei Punkte wählen oder eine Straße ziehen',
+      erase: 'Auto, Gebäude, Baum oder Straße auswählen',
+      height: 'Hand auf die gewünschte Höhe halten, dann Pinch oder Auslöser',
+      car: 'Wähle eine Straße für dein Auto',
+      house: 'Wähle einen freien Platz für dein Gebäude',
+      tree: 'Wähle einen freien Platz für deinen Baum',
+    };
+    if (hint || heightMode) box(26, 286, 1450, 72, '#ffe6ad', 23);
+    text(hint || defaults[active], 750, 325, 1420);
+    text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1624, 325, 266);
+    map.needsUpdate = true;
+  }
+  function actionAt(uv) {
+    const px = uv.x * canvas.width,
+      py = (1 - uv.y) * canvas.height;
+    return targets.find(({ x, y, w, h }) => px >= x && px <= x + w && py >= y && py <= y + h)?.id;
+  }
+  return { mesh, paint, actionAt };
+}
+
+function makePointer() {
+  const group = new THREE.Group();
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.78,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), material);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 8), material.clone());
+  beam.renderOrder = 100;
+  tip.renderOrder = 101;
+  group.add(beam, tip);
+  group.visible = false;
+  function draw(ray, distance, active) {
+    group.visible = true;
+    group.position.copy(ray.origin);
+    group.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, ray.direction);
+    beam.scale.y = distance ?? 0.45;
+    beam.position.y = beam.scale.y / 2;
+    tip.visible = distance !== undefined;
+    if (!tip.visible) return;
+    tip.position.y = distance;
+    tip.material.color.set(active ? '#ffb500' : '#22aedb');
+    tip.material.opacity = 1;
+  }
+  return { group, draw };
+}
+
+function adjustShadows(world, scale) {
+  world.traverse((light) => {
+    if (!light.isDirectionalLight || !light.castShadow) return;
+    const { camera } = light.shadow;
+    for (const key of ['left', 'right', 'top', 'bottom', 'near', 'far']) camera[key] *= scale;
+    light.shadow.normalBias *= scale;
+    camera.updateProjectionMatrix();
+    light.shadow.needsUpdate = true;
+  });
+}
+
+// Read targetRaySpace for both Touch controllers and hand pinches. Using the
+// event frame gives the pose at select time, even between animation frames.
+function playSession({ renderer, scene, world, camera, api }, session) {
+  const xr = renderer.xr;
+  const space = xr.getReferenceSpace();
+  const desktop = camera.clone(false);
+  const oldColor = renderer.getClearColor(new THREE.Color());
+  const oldAlpha = renderer.getClearAlpha();
+  renderer.setClearColor(0x000000, 0);
+  camera.near = 0.025;
+  camera.far = 30;
+  adjustShadows(world, SCALE);
+  world.scale.setScalar(SCALE);
+  api.cancel();
+
+  const room = new Room(session, space, world, api);
+  const toolbar = makeToolbar();
+  const pointers = [makePointer(), makePointer()];
+  const overlays = [toolbar.mesh, ...pointers.map((p) => p.group)];
+  scene.add(...overlays);
+  const raycaster = new THREE.Raycaster();
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+  const point = new THREE.Vector3();
+  const hover = new Set();
+  const origin = new THREE.Vector3();
+  const head = new THREE.Vector3();
+  const forward = new THREE.Vector3();
+  let drag,
+    pending,
+    feedback,
+    initialized = false,
+    heightMode = false;
+  let following = false,
+    lastFrame = 0;
+
+  function cancel() {
+    drag = pending = feedback = null;
+    heightMode = false;
+    api.cancel();
+  }
+  function setHeight(height) {
+    cancel();
+    room.setHeight(height);
+    plane.constant = -height;
+  }
+  function followHead(frame, now) {
+    const viewer = frame.getViewerPose(space);
+    if (!viewer) return;
+    const { position, orientation } = viewer.transform;
+    head.copy(position);
+    forward.set(0, 0, -1).applyQuaternion(orientation);
+    const yaw = Math.atan2(-forward.x, -forward.z);
+    const menu = toolbar.mesh;
+    const dt = Math.min((now - lastFrame) / 1000, 0.1);
+    lastFrame = now;
+    if (!initialized) {
+      world.position.set(position.x, 0, position.z);
+      world.rotation.y = yaw;
+      origin.copy(head);
+      menu.rotation.y = yaw;
+    }
+    // Dead zones keep the controls stationary during small movements.
+    // Turning or walking shifts only the toolbar, never the town.
+    const delta = THREE.MathUtils.euclideanModulo(yaw - menu.rotation.y + Math.PI, 2 * Math.PI) - Math.PI;
+    const angle = Math.abs(delta),
+      distance = origin.distanceTo(head);
+    if (angle > 0.55 || distance > 0.31) following = true;
+    if (angle < 0.02 && distance < 0.02) following = false;
+    if (initialized && (!following || drag || (hover.size && angle < 1 && distance < 0.65))) return;
+    const weight = 1 - Math.exp(-5 * dt);
+    origin.lerp(head, weight);
+    menu.rotation.y += delta * weight;
+    menu.position.copy(origin);
+    menu.translateZ(-1.38);
+    menu.position.y += 0.035;
+    menu.updateMatrixWorld(true);
+    initialized = menu.visible = true;
+  }
+
+  function aim(frame, source, pointer) {
+    if (!initialized || session.visibilityState !== 'visible') return;
+    const pose = frame.getPose(source.targetRaySpace, space);
+    if (!pose) return;
+    const ray = raycaster.ray;
+    ray.origin.copy(pose.transform.position);
+    ray.direction.set(0, 0, -1).applyQuaternion(pose.transform.orientation);
+    const hit = raycaster.intersectObject(toolbar.mesh)[0];
+    if (hit) {
+      pointer?.draw(ray, hit.distance, true);
+      return { ui: true, action: toolbar.actionAt(hit.uv) };
+    }
+    // Keep a short beam visible even if the ray misses the play area.
+    if (room.locked || !ray.intersectPlane(plane, point)) return pointer?.draw(ray);
+    const distance = point.distanceTo(ray.origin);
+    world.worldToLocal(point);
+    if (Math.abs(point.x) > HALF_X || Math.abs(point.z) > HALF_Z) return pointer?.draw(ray);
+    pointer?.draw(ray, distance, !!drag);
+    return { x: point.x, z: point.z };
+  }
+
+  // Measure the physical grip or pinching fingers, not the pointing ray.
+  function measure(frame, source) {
+    const joint = (name) => {
+      const jointSpace = source.hand?.get(name);
+      return jointSpace && frame.getJointPose?.(jointSpace, space)?.transform.position.y;
+    };
+    const finger = joint('index-finger-tip'),
+      thumb = joint('thumb-tip');
+    const height =
+      finger != null && thumb != null
+        ? (finger + thumb) / 2
+        : source.gripSpace && frame.getPose(source.gripSpace, space)?.transform.position.y;
+    if (Number.isFinite(height)) setHeight(Math.max(0, height));
+    else
+      feedback = {
+        text: 'Hand oder Controller kurz ruhig halten und erneut versuchen.',
+        until: performance.now() + 2500,
+      };
+  }
+
+  const prompts = {
+    sample: 'Aktuelle Stadt ersetzen? Noch einmal „Beispiel“ wählen.',
+    restore: 'Stand vom Spielstart laden? Noch einmal „Laden“ wählen.',
+    relocate: 'Ort neu setzen? Noch einmal „Hierher“ wählen.',
+    empty: 'Alle Straßen und Objekte entfernen? Noch einmal „Leeren“ wählen.',
+  };
+  const actions = {
+    exit: () => session.end(),
+    undo: () => api.undo(),
+    redo: () => api.redo(),
+    pause: () => api.pause(),
+    cycle: () => api.cycle(),
+    roads: () => api.toggleRoads(),
+    floor: () => setHeight(0),
+    height: () => {
+      heightMode = true;
+    },
+    sample: () => api.reset('sample'),
+    restore: () => room.restore(),
+    relocate: () => room.relocate(),
+    empty: () => api.reset('empty'),
+  };
+  function choose(action) {
+    const confirmed = pending?.action === action && performance.now() < pending.until;
+    // The editor handles undo of a pending road start itself.
+    if (action !== 'undo') cancel();
+    else {
+      pending = feedback = null;
+      heightMode = false;
+    }
+    if (prompts[action] && !confirmed) {
+      pending = { action, until: performance.now() + 5000 };
+    } else if (actions[action]) actions[action]();
+    else api.setTool(action);
+  }
+  function start({ frame, inputSource }) {
+    if (drag || !initialized || session.visibilityState !== 'visible') return;
+    const hit = aim(frame, inputSource);
+    if (hit?.ui) {
+      if (hit.action) choose(hit.action);
+      return;
+    }
+    pending = feedback = null;
+    if (heightMode) return measure(frame, inputSource);
+    if (!hit) {
+      feedback = { text: 'Ziele auf die Spielfläche in deiner Nähe.', until: performance.now() + 2300 };
+      return;
+    }
+    drag = { inputSource, origin: hit };
+    api.down(hit);
+  }
+  function move(hit, release) {
+    if (!hit || hit.ui) return cancel();
+    const { origin } = drag;
+    // Suppress hand jitter around the starting point of a tap.
+    if (Math.hypot(hit.x - origin.x, hit.z - origin.z) > 0.25) drag.moved = true;
+    if (release) {
+      api.up(drag.moved ? hit : origin);
+      drag = null;
+    } else if (drag.moved) api.move(hit);
+  }
+  function end({ frame, inputSource }) {
+    if (drag?.inputSource === inputSource) move(aim(frame, inputSource), true);
+  }
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  session.addEventListener('selectstart', start, options);
+  session.addEventListener('selectend', end, options);
+  session.addEventListener('visibilitychange', cancel, options);
+  space.addEventListener(
+    'reset',
+    ({ transform }) => {
+      cancel();
+      if (!transform || !initialized || room.anchor || room.locked) return;
+      // WebXR reports the new origin in the previous coordinate system.
+      // Convert back so the roads stay put when the headset recenters.
+      const height = world.position.y;
+      world.applyMatrix4(new THREE.Matrix4().fromArray(transform.matrix).invert());
+      if (height === 0) world.position.y = 0;
+      plane.constant = -world.position.y;
+    },
+    options,
+  );
+  session.addEventListener(
+    'end',
+    () => {
+      events.abort();
+      cancel();
+      scene.remove(...overlays);
+      for (const obj of overlays) {
+        obj.traverse((child) => {
+          child.geometry?.dispose();
+          child.material?.map?.dispose();
+          child.material?.dispose();
+        });
+      }
+      renderer.setClearColor(oldColor, oldAlpha);
+      camera.copy(desktop, false);
+      world.position.set(0, 0, 0);
+      world.quaternion.identity();
+      world.scale.setScalar(1);
+      adjustShadows(world, 1 / SCALE);
+    },
+    { once: true },
+  );
+
+  return function update() {
+    const frame = xr.getFrame();
+    if (!frame) return;
+    const now = performance.now();
+    followHead(frame, now);
+    if (initialized) {
+      room.update(frame, head, Math.atan2(-forward.x, -forward.z));
+      plane.constant = -world.position.y;
+    }
+    if (room.locked && drag) cancel();
+    hover.clear();
+    let index = 0,
+      held = false,
+      preview = null;
+    for (const pointer of pointers) pointer.group.visible = false;
+    for (const source of session.inputSources) {
+      const hit = aim(frame, source, pointers[index++]);
+      if (drag?.inputSource === source) {
+        held = true;
+        move(hit, false);
+      }
+      if (hit?.action) hover.add(hit.action);
+      if (hit && !hit.ui && (!preview || source.handedness === 'right')) preview = hit;
+    }
+    if (drag && !held) cancel();
+    api.hover(drag || heightMode ? null : preview);
+    if (pending && now >= pending.until) pending = null;
+    if (feedback && now >= feedback.until) feedback = null;
+    const state = api.state();
+    state.locked = room.locked;
+    state.canMove = room.canMove;
+    const hint = prompts[pending?.action] || room.hint || feedback?.text || state.message;
+    toolbar.paint(state, hover, heightMode, room.height, hint);
+  };
+}
+
+export function setupXR(context) {
+  const { renderer, button, api } = context;
+  button.hidden = false;
+  button.disabled = true;
+  let update;
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType('local-floor');
+  button.disabled = false;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    let session;
+    try {
+      session = await navigator.xr.requestSession('immersive-ar', {
+        requiredFeatures: ['local-floor'],
+        optionalFeatures: ['hand-tracking', 'anchors'],
+      });
+      if (session.environmentBlendMode !== 'alpha-blend') {
+        throw new Error('Passthrough unavailable');
+      }
+      await renderer.xr.setSession(session);
+      update = playSession(context, session);
+      session.addEventListener(
+        'end',
+        () => {
+          update = null;
+          button.disabled = false;
+        },
+        { once: true },
+      );
+    } catch (error) {
+      if (session) await session.end().catch(() => {});
+      button.disabled = false;
+      api.notify('Passthrough konnte nicht starten. Prüfe die XR-Berechtigung im Quest Browser.');
+      console.warn('WebXR', error);
+    }
+  });
+
+  return () => update?.();
+}

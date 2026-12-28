@@ -1,0 +1,219 @@
+// Planar, two-way road graph. One unit on the XR floor is 0.125 m.
+export const HALF_X = 32,
+  HALF_Z = 22;
+export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
+export const point = (x, z) => ({ x, z });
+export const inside = (p, r = 0) => Math.abs(p.x) <= HALF_X - r && Math.abs(p.z) <= HALF_Z - r;
+export const blank = () => ({ nodes: [], edges: [], items: [], cars: [], serial: 1 });
+
+function project(p, a, b) {
+  const x = b.x - a.x,
+    z = b.z - a.z;
+  const t = clamp(((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1), 0, 1);
+  return point(a.x + x * t, a.z + z * t);
+}
+
+export function nearest(graph, p) {
+  const dict = new Map(graph.nodes.map((n) => [n.id, n]));
+  let best = { d: Infinity };
+  for (const edge of graph.edges) {
+    const a = dict.get(edge.a),
+      b = dict.get(edge.b),
+      at = project(p, a, b),
+      d = distance(p, at);
+    if (d < best.d) best = { edge, at, d, a, b };
+  }
+  return best;
+}
+
+export function snap(graph, p) {
+  const q = point(clamp(p.x, -HALF_X + 1.1, HALF_X - 1.1), clamp(p.z, -HALF_Z + 1.1, HALF_Z - 1.1));
+  const hit = nearest(graph, q);
+  if (hit.d > 1.05) return q;
+  for (const node of [hit.a, hit.b].sort((a, b) => distance(a, q) - distance(b, q)))
+    if (distance(q, node) < 0.57) return point(node.x, node.z);
+  return hit.at;
+}
+
+function crossing(a, b, c, d) {
+  const u = b.x - a.x,
+    v = b.z - a.z,
+    x = d.x - c.x,
+    z = d.z - c.z,
+    det = u * z - v * x;
+  if (Math.abs(det) < 1e-7) return null;
+  const t = ((c.x - a.x) * z - (c.z - a.z) * x) / det,
+    s = ((c.x - a.x) * v - (c.z - a.z) * u) / det;
+  return t >= -1e-6 && t <= 1.000001 && s >= -1e-6 && s <= 1.000001 ? point(a.x + t * u, a.z + t * v) : null;
+}
+
+// Split both streets at every crossing. Reusing shared endpoints makes T-junctions
+// and erasure independent of the order in which the user drew the streets.
+export function addPath(graph, path) {
+  const lookup = new Map(graph.nodes.map((n) => [n.id, n]));
+  const makeNode = (p) => {
+    const near = graph.nodes.find((n) => distance(p, n) < 0.12);
+    if (near) return near;
+    const n = { id: graph.serial++, x: p.x, z: p.z };
+    lookup.set(n.id, n);
+    graph.nodes.push(n);
+    return n;
+  };
+  const connect = (a, b) => {
+    if (a === b || graph.edges.some((e) => (e.a === a.id && e.b === b.id) || (e.a === b.id && e.b === a.id)))
+      return;
+    graph.edges.push({ a: a.id, b: b.id });
+  };
+  for (let i = 1; i < path.length; i++) {
+    const a = makeNode(path[i - 1]),
+      b = makeNode(path[i]);
+    if (a === b) continue;
+    const line = new Set([a, b]);
+    for (const edge of [...graph.edges]) {
+      const c = lookup.get(edge.a),
+        d = lookup.get(edge.b);
+      const hit = crossing(a, b, c, d);
+      const cuts = new Set([c, d]);
+      if (hit) {
+        const node = makeNode(hit);
+        cuts.add(node);
+        line.add(node);
+      } else {
+        for (const n of [a, b]) if (distance(n, project(n, c, d)) < 0.001) cuts.add(n);
+        for (const n of [c, d]) if (distance(n, project(n, a, b)) < 0.001) line.add(n);
+      }
+      if (cuts.size > 2) {
+        graph.edges.splice(graph.edges.indexOf(edge), 1);
+        const chain = [...cuts].sort((p, q) => distance(p, c) - distance(q, c));
+        for (let j = 1; j < chain.length; j++) connect(chain[j - 1], chain[j]);
+      }
+    }
+    const chain = [...line].sort((p, q) => distance(p, a) - distance(q, a));
+    for (let j = 1; j < chain.length; j++) connect(chain[j - 1], chain[j]);
+  }
+  prune(graph);
+}
+export function prune(g) {
+  const used = new Set(g.edges.flatMap((e) => [e.a, e.b]));
+  g.nodes = g.nodes.filter((n) => used.has(n.id));
+  if (!g.edges.length) g.cars = [];
+}
+
+export function simplify(samples, tolerance = 0.18) {
+  if (samples.length <= 2) return samples.slice();
+  let index = 0,
+    large = tolerance;
+  const a = samples[0],
+    b = samples.at(-1);
+  for (let i = 1; i < samples.length - 1; i++) {
+    const d = distance(samples[i], project(samples[i], a, b));
+    if (d > large) {
+      large = d;
+      index = i;
+    }
+  }
+  return index
+    ? simplify(samples.slice(0, index + 1), tolerance)
+        .slice(0, -1)
+        .concat(simplify(samples.slice(index), tolerance))
+    : [a, b];
+}
+
+export const radius = (type) => (type === 'tree' ? 0.51 : 1.28);
+export function blocked(p, items) {
+  const r = radius(p.type);
+  return !inside(p, r) || items.some((item) => distance(item, p) < r + radius(item.type));
+}
+
+export function demo() {
+  const g = blank(),
+    loop = [];
+  const arc = (x, z, r, start) => {
+    for (let i = 0; i <= 7; i++) {
+      const a = ((start + (i * 90) / 7) * Math.PI) / 180;
+      loop.push(point(x + r * Math.cos(a), z + r * Math.sin(a)));
+    }
+  };
+  arc(-6.8, -3.15, 3.05, 180);
+  arc(4.05, -2.55, 3.65, 270);
+  arc(4.85, 1.9, 2.85, 360);
+  arc(-6.45, 1.35, 3.4, 450);
+  addPath(g, [...loop, loop[0]]);
+  addPath(g, [
+    point(-1.5, -6.2),
+    point(-1.5, -2.1),
+    point(-1.42, -1.4),
+    point(-1.17, -0.76),
+    point(-0.8, -0.25),
+    point(0.17, 0.8),
+    point(0.55, 1.46),
+    point(0.75, 2.15),
+    point(0.8, 2.7),
+    point(0.8, 4.75),
+  ]);
+  addPath(g, [point(7.7, -1.3), point(14.8, -1.3)]);
+  const put = (type, variant, x, z, yaw = 0) => g.items.push({ type, variant, x, z, yaw });
+  put('house', 0, -7.12, 2.03, 0.22);
+  put('house', 1, -3.72, 2.1, -0.12);
+  put('windmill', 0, -5.7, -3.1, 0.35);
+  put('shop', 0, 2.12, -2.87, 0.15);
+  put('house', 2, 4.74, 2.12, -0.36);
+  put('barn', 0, -12.97, -1.9, 0.75);
+  put('house', 3, 2.6, -8.7, 0.12);
+  put('house', 0, 6.17, -8.49, -0.38);
+  put('house', 1, 5.67, 7.77, 0.3);
+  const trees = [
+    [-8, -2.2, 0],
+    [-7.55, -3.34, 1],
+    [-3.26, -3.88, 1],
+    [-3.45, -1.56, 2],
+    [-5.21, 0.56, 3],
+    [5.1, -3.44, 1],
+    [5.87, -2.42, 0],
+    [4.7, -1.79, 4],
+    [2.53, 2.65, 2],
+    [5.88, 0.47, 0],
+    [-11.9, 1.53, 1],
+    [-13.2, 2.26, 2],
+    [-13.9, 1, 1],
+    [-11.46, 3.72, 3],
+    [-10.3, 5.21, 4],
+    [-9.12, 6.05, 0],
+    [-8.23, 7.27, 1],
+    [-6.94, 7.36, 2],
+    [-10.8, 7.39, 1],
+    [8.52, 4.72, 0],
+    [8.93, 3.43, 4],
+    [7.54, 5.64, 1],
+    [8.38, 7.31, 2],
+    [-9.79, -6.58, 2],
+    [-10.73, -5.78, 4],
+    [-11.05, -7.4, 1],
+    [-6.5, -8.14, 1],
+    [-4.78, -8.8, 0],
+    [-3.94, -8.12, 2],
+    [0.02, -8.44, 4],
+    [8.83, -5.53, 1],
+    [9.46, -6.58, 0],
+    [13.77, 3.4, 1],
+    [14.79, 2.46, 2],
+    [14.4, 5.72, 0],
+    [13.62, -4.76, 3],
+    [14.81, -5.64, 1],
+  ];
+  for (const [x, z, i] of trees) put('tree', i, x, z);
+  for (const [x, z, variant] of [
+    [-5, 5.18, 0],
+    [3.5, 4.32, 1],
+    [-9.43, -1, 2],
+    [-3.26, -6.6, 4],
+    [4, -5.8, 0],
+    [7.27, 1.86, 3],
+    [-1.88, -1.1, 1],
+    [11, -1.7, 2],
+  ]) {
+    g.cars.push({ id: g.serial++, x, z, variant });
+  }
+  return g;
+}

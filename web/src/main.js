@@ -1,0 +1,452 @@
+import * as T from 'three';
+import {
+  HALF_X,
+  HALF_Z,
+  blank,
+  demo,
+  point,
+  clamp,
+  inside,
+  distance,
+  addPath,
+  nearest,
+  snap,
+  prune,
+  simplify,
+  radius,
+  blocked,
+} from './map.js';
+import { Traffic } from './traffic.js';
+import { makeModel } from './models.js';
+import { landscape, batch } from './land.js';
+import { setupXR } from './xr.js';
+import { welcome, unsupported, variants, $ } from './ui.js';
+
+welcome();
+if (!navigator.xr || !window.isSecureContext) unsupported();
+else
+  navigator.xr.isSessionSupported('immersive-ar').then((supported) => {
+    if (supported) start();
+    else unsupported();
+  }, unsupported);
+
+function start() {
+  const canvas = $('game'),
+    scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(36, 1, 0.1, 360);
+  const world = new T.Group();
+  scene.add(world);
+  let renderer;
+  try {
+    renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+  } catch (e) {
+    const msg = document.createElement('p');
+    msg.textContent =
+      'Little Lanes braucht WebGL 2. Bitte öffne das Spiel in einem Browser mit aktivierter Grafikbeschleunigung.';
+    $('status').textContent = msg.textContent;
+    return;
+  }
+  const sun = new T.DirectionalLight(0xffefd7, 2.24);
+  sun.position.set(-26, 38, 18);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 102 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 0.021;
+  sun.shadow.bias = -0.00015;
+  sun.shadow.radius = 2;
+  world.add(sun, sun.target, new T.HemisphereLight(0xfffaff, 0xd1d3da, 1.94));
+
+  const storage = 'littlelanes-xr-v1';
+  let town = blank(),
+    paused = false,
+    tool = 'road',
+    index = 0,
+    audio,
+    timer;
+  let roadsVisible = true,
+    saved = null,
+    handleId = null,
+    height = 0;
+  const history = [],
+    future = [];
+  function notify(msg, ms = 2300) {
+    clearTimeout(timer);
+    $('toast').textContent = msg;
+    $('toast').hidden = !msg;
+    if (msg) timer = setTimeout(() => notify(''), ms);
+  }
+  function readSave() {
+    try {
+      const data = JSON.parse(localStorage.getItem(storage));
+      if (data?.nodes && data?.items && data?.edges && data?.cars) return data;
+    } catch {
+      notify('Der Browser blockiert das Speichern.');
+    }
+    return null;
+  }
+  function save() {
+    // Write the anchor handle and the layout atomically. Never save XR poses,
+    // passthrough imagery, room meshes, or access tokens on a server.
+    const data = { ...town, handleId, height };
+    try {
+      localStorage.setItem(storage, JSON.stringify(data));
+      return true;
+    } catch {
+      notify('Speichern im Browser nicht möglich');
+      return false;
+    }
+  }
+  function tone(hz = 480) {
+    if (!window.AudioContext) return;
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const osc = audio.createOscillator(),
+      gain = audio.createGain(),
+      t = audio.currentTime;
+    osc.frequency.setValueAtTime(hz, t);
+    osc.frequency.exponentialRampToValueAtTime(hz * 1.58, t + 0.09);
+    gain.gain.setValueAtTime(0.055, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.145);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.15);
+  }
+  const current = () => variants[tool]?.[index];
+  let traffic, land, drag, roadStart;
+  const motorPool = new Map(),
+    vehicles = new Map();
+  const trace = new T.Group(),
+    pathMesh = new T.Mesh(
+      new T.PlaneGeometry(1, 1),
+      new T.MeshBasicMaterial({ color: 0x314866, transparent: true, opacity: 0.65, depthWrite: false }),
+    );
+  pathMesh.rotation.x = -Math.PI / 2;
+  const ring = new T.Mesh(
+    new T.RingGeometry(0.24, 0.34, 32),
+    new T.MeshBasicMaterial({ color: 0xffe536, depthTest: false }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.renderOrder = 8;
+  ring.visible = false;
+  world.add(trace, ring);
+  function handle(p) {
+    ring.visible = !!p;
+    if (p) ring.position.set(p.x, 0.056, p.z);
+  }
+  const guides = [];
+  function preview(points) {
+    trace.clear();
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i];
+      const m = guides[i] ?? (guides[i] = pathMesh.clone());
+      m.position.set((a.x + b.x) / 2, 0.035, (a.z + b.z) / 2);
+      m.rotation.order = 'YXZ';
+      m.rotation.y = Math.atan2(a.z - b.z, b.x - a.x);
+      m.scale.set(distance(a, b) + 0.16, 1.8, 1);
+      trace.add(m);
+    }
+    handle(points.at(-1));
+  }
+  function cancel() {
+    hideGhost();
+    drag = roadStart = undefined;
+    handle(null);
+    trace.clear();
+    notify('');
+  }
+
+  function rebuild(resetCars = true, terrain = true) {
+    if (terrain) land.rebuild(town);
+    if (resetCars) {
+      traffic = new Traffic(town, town.cars);
+      for (const obj of vehicles.values()) world.remove(obj);
+      vehicles.clear();
+    }
+    for (const [id, obj] of vehicles) {
+      if (!traffic.cars.some((c) => c.id === id)) {
+        world.remove(obj);
+        vehicles.delete(id);
+      }
+    }
+    for (const car of traffic.cars) {
+      if (vehicles.has(car.id)) continue;
+      if (!motorPool.has(car.variant)) motorPool.set(car.variant, batch(makeModel('car', car.variant)));
+      const obj = motorPool.get(car.variant).clone();
+      vehicles.set(car.id, obj);
+      world.add(obj);
+    }
+  }
+  function edit(next, resetCars = true, terrain = true) {
+    history.push(town);
+    if (history.length > 60) history.shift();
+    future.length = 0;
+    town = next;
+    save();
+    rebuild(resetCars, terrain);
+    tone();
+  }
+  function undo() {
+    if (roadStart || drag) {
+      cancel();
+      return;
+    }
+    if (history.length) {
+      future.push(town);
+      town = history.pop();
+      save();
+      rebuild();
+      tone(270);
+    }
+  }
+  function redo() {
+    cancel();
+    if (future.length) {
+      history.push(town);
+      town = future.pop();
+      save();
+      rebuild();
+      tone();
+    }
+  }
+  function setTool(id) {
+    cancel();
+    tool = id;
+    index = 0;
+    tone(350);
+  }
+  function choose(i) {
+    hideGhost();
+    index = i;
+    tone(395);
+  }
+  function pause() {
+    paused = !paused;
+    tone(paused ? 260 : 590);
+  }
+  let ghost;
+  const ghostPaint = new T.MeshLambertMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.66,
+    depthWrite: false,
+  });
+  function hideGhost() {
+    if (!ghost) return;
+    world.remove(ghost);
+    ghost.geometry.dispose();
+    ghost = null;
+  }
+  function plot(p, hit) {
+    const [type, variant] = current();
+    return { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 };
+  }
+  function allowed(obj, hit) {
+    return !blocked(obj, town.items) && hit.d >= radius(obj.type) + 0.94;
+  }
+  function hover(p) {
+    if (drag) return;
+    if (roadStart) {
+      if (p) preview([roadStart, snap(town, p)]);
+      else {
+        trace.clear();
+        handle(roadStart);
+      }
+      return;
+    }
+    if (!p || !inside(p) || !current()) {
+      hideGhost();
+      return;
+    }
+    const hit = nearest(town, p),
+      obj = plot(p, hit);
+    const isCar = obj.type === 'car';
+    if (!ghost) {
+      ghost = batch(makeModel(obj.type, obj.variant));
+      ghost.material = ghostPaint;
+      ghost.castShadow = false;
+      world.add(ghost);
+    }
+    const ok = isCar ? hit.d <= 1.4 : allowed(obj, hit);
+    ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
+    ghost.position.set(p.x, 0.13, p.z);
+    ghost.rotation.y = isCar && ok ? Math.atan2(hit.b.x - hit.a.x, hit.b.z - hit.a.z) : obj.yaw;
+  }
+  function place(p) {
+    const next = structuredClone(town);
+    if (tool === 'erase') {
+      const car = traffic.cars.find((c) => distance(c, p) < 0.64);
+      if (car) {
+        traffic.remove(car.id);
+        next.cars = next.cars.filter((c) => c.id !== car.id);
+        return edit(next, false, false);
+      }
+      const i = next.items.findIndex((o) => distance(o, p) < radius(o.type) + 0.19);
+      if (i !== -1) {
+        next.items.splice(i, 1);
+        return edit(next, false);
+      }
+      const hit = nearest(next, p);
+      if (hit.d > 1.12) return notify('Ziele auf ein Auto, einen Baum, ein Haus oder eine Straße.');
+      next.edges.splice(next.edges.indexOf(hit.edge), 1);
+      prune(next);
+      return edit(next);
+    }
+    const [type, variant] = current(),
+      hit = nearest(town, p);
+    if (type === 'car') {
+      if (hit.d > 1.4) return notify('Setze dein Auto auf eine Straße.');
+      if (next.cars.length >= 32) return notify('Es sind schon 32 Autos unterwegs.');
+      const car = { id: next.serial++, variant, ...p };
+      next.cars.push(car);
+      if (!traffic.add(car)) return notify('Hier ist es voll. Wähle eine andere Stelle.');
+      edit(next, false, false);
+    } else {
+      const obj = plot(p, hit);
+      if (next.items.length >= 200) return notify('Die Stadt ist voll.');
+      if (!allowed(obj, hit)) return notify('Wähle einen freien Platz.');
+      next.items.push(obj);
+      edit(next, false);
+    }
+  }
+
+  function down(p) {
+    hideGhost();
+    if (!inside(p)) return notify('Hier endet der Spielteppich.');
+
+    notify('');
+    drag = { start: p, points: [roadStart || snap(town, p)] };
+    if (tool === 'road') handle(drag.points[0]);
+  }
+  function move(p) {
+    if (!drag || tool !== 'road') return;
+    const q = point(clamp(p.x, -HALF_X + 1.1, HALF_X - 1.1), clamp(p.z, -HALF_Z + 1.1, HALF_Z - 1.1));
+    if (!roadStart && distance(q, drag.points.at(-1)) > 0.32 && drag.points.length < 170) drag.points.push(q);
+    preview([...drag.points, snap(town, p)]);
+  }
+  function up(p) {
+    if (!drag) return;
+    const { start, points } = drag;
+    drag = undefined;
+    trace.clear();
+    handle(null);
+    if (tool !== 'road') return place(start);
+    const end = snap(town, p);
+    if (!roadStart && distance(start, p) < 0.36 && points.length < 3) {
+      roadStart = points[0];
+      handle(roadStart);
+      tone(335);
+      return notify('Wähle den Endpunkt deiner Straße.');
+    }
+    roadStart = null;
+    if (points.length > 1 && distance(points.at(-1), end) < 1.1) points.pop();
+    const path = simplify([...points, end]);
+    if (path.length === 2 && distance(path[0], end) < 0.55) return;
+    const next = structuredClone(town);
+    if (next.edges.length + path.length > 500) return notify('Entferne zuerst eine Straße.');
+    const test = blank();
+    addPath(test, path);
+    if (next.items.some((o) => nearest(test, o).d < radius(o.type) + 0.8))
+      return notify('Hier steht etwas im Weg. Nutze zuerst „Löschen“.');
+    addPath(next, path);
+    if (next.edges.length > 500) return notify('Entferne zuerst eine Straße.');
+    edit(next);
+  }
+  const api = {
+    down,
+    move,
+    up,
+    cancel,
+    setTool,
+    undo,
+    redo,
+    pause,
+    notify,
+    hover,
+    unsupported,
+    cycle() {
+      if (current()) choose((index + 1) % variants[tool].length);
+    },
+    toggleRoads() {
+      roadsVisible = !roadsVisible;
+      land.setRoadsVisible(roadsVisible);
+    },
+    reset(id) {
+      setTool('road');
+      edit(id === 'sample' ? demo() : blank());
+    },
+    begin() {
+      cancel();
+      tool = 'road';
+      index = 0;
+      paused = false;
+      saved = readSave();
+      handleId = null;
+      height = 0;
+      town = blank();
+      history.length = future.length = 0;
+      roadsVisible = true;
+      land.setRoadsVisible(true);
+      rebuild();
+      return saved;
+    },
+    restore() {
+      if (!saved) return;
+      const { handleId: id, height: y, ...layout } = saved;
+      handleId = id || null;
+      height = y || 0;
+      town = structuredClone(layout);
+      history.length = future.length = 0;
+      save();
+      rebuild();
+    },
+    setHandle(id) {
+      handleId = id;
+      return save();
+    },
+    setHeight(y) {
+      height = y;
+      if (town.edges.length || town.items.length) save();
+    },
+    state: () => ({
+      tool,
+      paused,
+      roadsVisible,
+      message: $('toast').textContent,
+      occupied: !!(town.edges.length || town.items.length),
+      hasSave: !!(saved?.items.length || saved?.edges.length),
+      variantName: current()?.[2] || '',
+      undo: !!(history.length || roadStart),
+      redo: !!future.length,
+    }),
+  };
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  land = landscape(world);
+  const updateXR = setupXR({ renderer, scene, world, camera, button: $('xr'), api });
+  let last = 0;
+  renderer.setAnimationLoop((time) => {
+    if (!renderer.xr.isPresenting) return;
+    const dt = clamp((time - last) / 1000, 0, 0.1);
+    last = time;
+    updateXR();
+    if (!traffic) return;
+    if (world.visible && !paused) {
+      traffic.update(dt);
+      land.step(dt);
+    }
+    for (const car of traffic.cars) {
+      const obj = vehicles.get(car.id);
+      obj.position.set(car.x, 0.014, car.z);
+      obj.rotation.y = car.yaw;
+    }
+    renderer.render(scene, camera);
+  });
+}

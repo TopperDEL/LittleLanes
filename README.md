@@ -1,3 +1,9 @@
+# Little Lanes on Meta Quest 3
+
+[Launch in Quest Browser](https://topperdel.github.io/MagicCARpet/) · [Spielanleitung und Build](web/README.md)
+
+The WebXR prototype in `web/` places toy streets, buildings, trees and moving cars directly in your room. It requires mixed reality with passthrough. It saves one local layout and requests a persistent room anchor where supported.
+
 # MagicCARpet
 
 Draw a miniature road network in mixed reality, then watch a fleet of toy cars find its way through it. The prototype uses C#, StereoKit and OpenXR. It was inspired by [City Carpet AR by Max van Leeuwen](https://maxvanleeuwen.com/project/city-carpet-in-augmented-reality/).
