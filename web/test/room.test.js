@@ -265,3 +265,43 @@ test('a late persistent handle cannot overwrite local state after timeout', asyn
   assert.equal(room.phase, 'local');
   assert.deepEqual(log.handles, []);
 });
+
+test('brief anchor gaps retain the last tracked floor pose and lock editing while walking', async () => {
+  const { room, world, frame, log, session } = setup(save());
+  await flush();
+  session.visibilityState = 'visible';
+  frame.getViewerPose = () => pose(2, 1.7, -3, 0.6);
+  frame.pose = pose(-2, 0, -1, 0.3);
+  room.update(frame, head, 0);
+  frame.pose = null;
+  room.update(frame, { ...head, x: 8 }, 1);
+  assert.equal(room.phase, 'holding');
+  assert.equal(world.visible, true);
+  assert.equal(room.locked, true);
+  assert.deepEqual(world.position.toArray(), [-2, 0.62, -1]);
+  room.lastTracked -= 1300;
+  room.update(frame, head, 1);
+  assert.equal(world.visible, false);
+  assert.equal(room.phase, 'lost');
+  frame.pose = pose(-2, 0, -1, 0.3);
+  room.update(frame, head, 0);
+  assert.equal(room.locked, false);
+  assert.equal(world.visible, true);
+  assert.equal(log.restores, 1);
+});
+
+test('headset boundary interruptions invalidate any cached floor pose', async () => {
+  const { room, world, frame, session } = setup(save());
+  await flush();
+  session.visibilityState = 'visible';
+  frame.getViewerPose = () => pose(1, 1.7, 3, 0);
+  frame.pose = pose(1, 0, 1, 0);
+  room.update(frame, head, 0);
+  session.visibilityState = 'hidden';
+  session.dispatchEvent(new Event('visibilitychange'));
+  session.visibilityState = 'visible';
+  frame.pose = null;
+  room.update(frame, head, 0);
+  assert.equal(room.phase, 'lost');
+  assert.equal(world.visible, false);
+});

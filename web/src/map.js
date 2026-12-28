@@ -1,11 +1,81 @@
-// Planar, two-way road graph. One unit on the XR floor is 0.125 m.
-export const HALF_X = 32,
-  HALF_Z = 22;
+// Planar road graph. One unit on the XR floor is 0.125 m.
+export const HALF_X = 80,
+  HALF_Z = 80;
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 export const point = (x, z) => ({ x, z });
 export const inside = (p, r = 0) => Math.abs(p.x) <= HALF_X - r && Math.abs(p.z) <= HALF_Z - r;
 export const blank = () => ({ nodes: [], edges: [], items: [], cars: [], serial: 1 });
+
+// Saves from the first browser version have neither field.
+export const LANE_WIDTH = 0.84;
+export function profile(edge = {}) {
+  const { lanes, direction } = edge;
+  return {
+    lanes: lanes === 2 || lanes === 3 ? lanes : 1,
+    direction: direction === 'forward' || direction === 'reverse' ? direction : 'both',
+  };
+}
+export function roadWidth(edge) {
+  const { lanes, direction } = profile(edge);
+  return LANE_WIDTH * lanes * (direction === 'both' ? 2 : 1) + 0.5;
+}
+export function onRoad(hit, margin = 0) {
+  return !!hit.edge && hit.d <= roadWidth(hit.edge) / 2 + margin;
+}
+export function limitPoint(p, settings) {
+  const margin = Math.max(1.1, roadWidth(settings) / 2);
+  return point(clamp(p.x, -HALF_X + margin, HALF_X - margin), clamp(p.z, -HALF_Z + margin, HALF_Z - margin));
+}
+
+// Clearance uses the outer edge of every road, including a wider but more
+// distant street at an intersection. A small allowance covers garden plots.
+export function streetOverlaps(graph, obj) {
+  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  return graph.edges.some(
+    (e) =>
+      distance(obj, project(obj, nodes.get(e.a), nodes.get(e.b))) <
+      radius(obj.type) + roadWidth(e) / 2 - 0.13,
+  );
+}
+
+// A freehand stroke is one editable section up to the next junction, even
+// when a curve consists of many tiny edges. Older saves have no stroke id.
+export function sectionOf(graph, edge) {
+  if (!edge) return [];
+  if (edge.stroke == null) return [edge];
+  const ways = new Map(graph.nodes.map((n) => [n.id, []]));
+  for (const e of graph.edges) {
+    ways.get(e.a).push(e);
+    ways.get(e.b).push(e);
+  }
+  const found = new Set([edge]);
+  for (const e of found) {
+    for (const id of [e.a, e.b]) {
+      const connected = ways.get(id);
+      if (connected.length !== 2) continue;
+      for (const other of connected) {
+        if (other.stroke === edge.stroke && other.direction === edge.direction && other.lanes === edge.lanes)
+          found.add(other);
+      }
+    }
+  }
+  return [...found];
+}
+
+export function changeSection(graph, edge, settings) {
+  const shape = profile(settings);
+  const section = sectionOf(graph, edge);
+  if (!section.length) return false;
+  if (roadWidth(shape) > roadWidth(edge)) {
+    const wider = { nodes: graph.nodes, edges: section.map((e) => ({ ...e, ...shape })) };
+    const ends = new Set(section.flatMap((e) => [e.a, e.b]));
+    if (graph.nodes.some((n) => ends.has(n.id) && !inside(n, roadWidth(shape) / 2))) return false;
+    if (graph.items.some((o) => streetOverlaps(wider, o))) return false;
+  }
+  for (const e of section) Object.assign(e, shape);
+  return true;
+}
 
 function project(p, a, b) {
   const x = b.x - a.x,
@@ -27,10 +97,10 @@ export function nearest(graph, p) {
   return best;
 }
 
-export function snap(graph, p) {
-  const q = point(clamp(p.x, -HALF_X + 1.1, HALF_X - 1.1), clamp(p.z, -HALF_Z + 1.1, HALF_Z - 1.1));
+export function snap(graph, p, settings) {
+  const q = limitPoint(p, settings);
   const hit = nearest(graph, q);
-  if (hit.d > 1.05) return q;
+  if (!onRoad(hit)) return q;
   for (const node of [hit.a, hit.b].sort((a, b) => distance(a, q) - distance(b, q)))
     if (distance(q, node) < 0.57) return point(node.x, node.z);
   return hit.at;
@@ -50,7 +120,9 @@ function crossing(a, b, c, d) {
 
 // Split both streets at every crossing. Reusing shared endpoints makes T-junctions
 // and erasure independent of the order in which the user drew the streets.
-export function addPath(graph, path) {
+export function addPath(graph, path, settings) {
+  const stroke = graph.serial++;
+  const style = { ...profile(settings), stroke };
   const lookup = new Map(graph.nodes.map((n) => [n.id, n]));
   const makeNode = (p) => {
     const near = graph.nodes.find((n) => distance(p, n) < 0.12);
@@ -60,10 +132,10 @@ export function addPath(graph, path) {
     graph.nodes.push(n);
     return n;
   };
-  const connect = (a, b) => {
+  const connect = (a, b, properties = style) => {
     if (a === b || graph.edges.some((e) => (e.a === a.id && e.b === b.id) || (e.a === b.id && e.b === a.id)))
       return;
-    graph.edges.push({ a: a.id, b: b.id });
+    graph.edges.push({ ...properties, a: a.id, b: b.id });
   };
   for (let i = 1; i < path.length; i++) {
     const a = makeNode(path[i - 1]),
@@ -86,7 +158,7 @@ export function addPath(graph, path) {
       if (cuts.size > 2) {
         graph.edges.splice(graph.edges.indexOf(edge), 1);
         const chain = [...cuts].sort((p, q) => distance(p, c) - distance(q, c));
-        for (let j = 1; j < chain.length; j++) connect(chain[j - 1], chain[j]);
+        for (let j = 1; j < chain.length; j++) connect(chain[j - 1], chain[j], edge);
       }
     }
     const chain = [...line].sort((p, q) => distance(p, a) - distance(q, a));

@@ -1,10 +1,14 @@
 import * as T from 'three';
 import {
-  HALF_X,
-  HALF_Z,
+  profile,
+  roadWidth,
+  limitPoint,
+  streetOverlaps,
+  sectionOf,
+  changeSection,
+  onRoad,
   blank,
   demo,
-  point,
   clamp,
   inside,
   distance,
@@ -52,9 +56,9 @@ function start() {
     return;
   }
   const sun = new T.DirectionalLight(0xffefd7, 2.24);
-  sun.position.set(-26, 38, 18);
+  sun.position.set(-72, 104, 49);
   sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 102 });
+  Object.assign(sun.shadow.camera, { left: -115, right: 115, top: 115, bottom: -115, near: 1, far: 270 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.021;
@@ -120,6 +124,38 @@ function start() {
   }
   const current = () => variants[tool]?.[index];
   let traffic, land, drag, roadStart;
+  let drawing = profile(),
+    selected = null;
+  function selection() {
+    return selected && town.edges.find((e) => e.a === selected.a && e.b === selected.b);
+  }
+  function markSelection() {
+    const edge = selection();
+    if (!edge) selected = null;
+    land.highlight(edge ? sectionOf(town, edge) : null);
+  }
+  function configure(property) {
+    const edge = selection();
+    if (tool === 'edit' && !edge) return notify('Wähle zuerst einen Straßenabschnitt.');
+    if (tool !== 'edit' && tool !== 'road') return;
+    const before = edge ? profile(edge) : drawing;
+    const choices = property === 'lanes' ? [1, 2, 3] : ['both', 'forward', 'reverse'];
+    const first = choices.indexOf(before[property]);
+    for (let i = 1; i < choices.length; i++) {
+      const after = { ...before, [property]: choices[(first + i) % choices.length] };
+      if (!edge) {
+        drawing = after;
+        tone(395);
+        return;
+      }
+      const next = structuredClone(town);
+      if (!changeSection(next, next.edges[town.edges.indexOf(edge)], after)) continue;
+      edit(next);
+      if (i > 1) notify('Zu wenig Platz für die breitere Straße. Nächste passende Einstellung aktiv.');
+      return;
+    }
+    notify('Für weitere Spuren fehlt Platz. Versetze zuerst die Objekte daneben.');
+  }
   const motorPool = new Map(),
     vehicles = new Map();
   const trace = new T.Group(),
@@ -150,7 +186,7 @@ function start() {
       m.position.set((a.x + b.x) / 2, 0.035, (a.z + b.z) / 2);
       m.rotation.order = 'YXZ';
       m.rotation.y = Math.atan2(a.z - b.z, b.x - a.x);
-      m.scale.set(distance(a, b) + 0.16, 1.8, 1);
+      m.scale.set(distance(a, b) + 0.16, roadWidth(drawing) - 0.26, 1);
       trace.add(m);
     }
     handle(points.at(-1));
@@ -164,7 +200,10 @@ function start() {
   }
 
   function rebuild(resetCars = true, terrain = true) {
-    if (terrain) land.rebuild(town);
+    if (terrain) {
+      land.rebuild(town);
+      markSelection();
+    }
     if (resetCars) {
       traffic = new Traffic(town, town.cars);
       for (const obj of vehicles.values()) world.remove(obj);
@@ -218,7 +257,13 @@ function start() {
   }
   function setTool(id) {
     cancel();
+    selected = null;
+    markSelection();
     tool = id;
+    if (id === 'edit' && !roadsVisible) {
+      roadsVisible = true;
+      land.setRoadsVisible(true);
+    }
     index = 0;
     tone(350);
   }
@@ -248,13 +293,13 @@ function start() {
     const [type, variant] = current();
     return { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 };
   }
-  function allowed(obj, hit) {
-    return !blocked(obj, town.items) && hit.d >= radius(obj.type) + 0.94;
+  function allowed(obj) {
+    return !blocked(obj, town.items) && !streetOverlaps(town, obj);
   }
   function hover(p) {
     if (drag) return;
     if (roadStart) {
-      if (p) preview([roadStart, snap(town, p)]);
+      if (p) preview([roadStart, snap(town, p, drawing)]);
       else {
         trace.clear();
         handle(roadStart);
@@ -274,12 +319,27 @@ function start() {
       ghost.castShadow = false;
       world.add(ghost);
     }
-    const ok = isCar ? hit.d <= 1.4 : allowed(obj, hit);
+    const ok = isCar ? onRoad(hit, 0.31) : allowed(obj);
     ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
     ghost.position.set(p.x, 0.13, p.z);
-    ghost.rotation.y = isCar && ok ? Math.atan2(hit.b.x - hit.a.x, hit.b.z - hit.a.z) : obj.yaw;
+    if (isCar && ok) {
+      const dx = hit.b.x - hit.a.x,
+        dz = hit.b.z - hit.a.z;
+      const side = dx * (p.z - hit.at.z) - dz * (p.x - hit.at.x);
+      const { direction } = profile(hit.edge);
+      const backwards = direction === 'reverse' || (direction === 'both' && side < 0);
+      ghost.rotation.y = Math.atan2(dx, dz) + (backwards ? Math.PI : 0);
+    } else ghost.rotation.y = obj.yaw;
   }
   function place(p) {
+    if (tool === 'edit') {
+      const hit = nearest(town, p);
+      selected = onRoad(hit, 0.12) ? { a: hit.edge.a, b: hit.edge.b } : null;
+      markSelection();
+      if (selected) tone(410);
+      else notify('Wähle einen Straßenabschnitt.');
+      return;
+    }
     const next = structuredClone(town);
     if (tool === 'erase') {
       const car = traffic.cars.find((c) => distance(c, p) < 0.64);
@@ -294,7 +354,7 @@ function start() {
         return edit(next, false);
       }
       const hit = nearest(next, p);
-      if (hit.d > 1.12) return notify('Ziele auf ein Auto, einen Baum, ein Haus oder eine Straße.');
+      if (!onRoad(hit, 0.08)) return notify('Ziele auf ein Auto, einen Baum, ein Haus oder eine Straße.');
       next.edges.splice(next.edges.indexOf(hit.edge), 1);
       prune(next);
       return edit(next);
@@ -302,7 +362,7 @@ function start() {
     const [type, variant] = current(),
       hit = nearest(town, p);
     if (type === 'car') {
-      if (hit.d > 1.4) return notify('Setze dein Auto auf eine Straße.');
+      if (!onRoad(hit, 0.31)) return notify('Setze dein Auto auf eine Straße.');
       if (next.cars.length >= 32) return notify('Es sind schon 32 Autos unterwegs.');
       const car = { id: next.serial++, variant, ...p };
       next.cars.push(car);
@@ -311,7 +371,7 @@ function start() {
     } else {
       const obj = plot(p, hit);
       if (next.items.length >= 200) return notify('Die Stadt ist voll.');
-      if (!allowed(obj, hit)) return notify('Wähle einen freien Platz.');
+      if (!allowed(obj)) return notify('Wähle einen freien Platz.');
       next.items.push(obj);
       edit(next, false);
     }
@@ -322,14 +382,14 @@ function start() {
     if (!inside(p)) return notify('Hier endet der Spielteppich.');
 
     notify('');
-    drag = { start: p, points: [roadStart || snap(town, p)] };
+    drag = { start: p, points: [roadStart || snap(town, p, drawing)] };
     if (tool === 'road') handle(drag.points[0]);
   }
   function move(p) {
     if (!drag || tool !== 'road') return;
-    const q = point(clamp(p.x, -HALF_X + 1.1, HALF_X - 1.1), clamp(p.z, -HALF_Z + 1.1, HALF_Z - 1.1));
+    const q = limitPoint(p, drawing);
     if (!roadStart && distance(q, drag.points.at(-1)) > 0.32 && drag.points.length < 170) drag.points.push(q);
-    preview([...drag.points, snap(town, p)]);
+    preview([...drag.points, snap(town, p, drawing)]);
   }
   function up(p) {
     if (!drag) return;
@@ -338,7 +398,7 @@ function start() {
     trace.clear();
     handle(null);
     if (tool !== 'road') return place(start);
-    const end = snap(town, p);
+    const end = snap(town, p, drawing);
     if (!roadStart && distance(start, p) < 0.36 && points.length < 3) {
       roadStart = points[0];
       handle(roadStart);
@@ -352,10 +412,10 @@ function start() {
     const next = structuredClone(town);
     if (next.edges.length + path.length > 500) return notify('Entferne zuerst eine Straße.');
     const test = blank();
-    addPath(test, path);
-    if (next.items.some((o) => nearest(test, o).d < radius(o.type) + 0.8))
+    addPath(test, path, drawing);
+    if (next.items.some((o) => streetOverlaps(test, o)))
       return notify('Hier steht etwas im Weg. Nutze zuerst „Löschen“.');
-    addPath(next, path);
+    addPath(next, path, drawing);
     if (next.edges.length > 500) return notify('Entferne zuerst eine Straße.');
     edit(next);
   }
@@ -371,6 +431,12 @@ function start() {
     notify,
     hover,
     unsupported,
+    lanes() {
+      configure('lanes');
+    },
+    direction() {
+      configure('direction');
+    },
     cycle() {
       if (current()) choose((index + 1) % variants[tool].length);
     },
@@ -385,6 +451,8 @@ function start() {
     begin() {
       cancel();
       tool = 'road';
+      drawing = profile();
+      selected = null;
       index = 0;
       paused = false;
       saved = readSave();
@@ -402,6 +470,7 @@ function start() {
       const { handleId: id, height: y, ...layout } = saved;
       handleId = id || null;
       height = y || 0;
+      selected = null;
       town = structuredClone(layout);
       history.length = future.length = 0;
       save();
@@ -417,6 +486,8 @@ function start() {
     },
     state: () => ({
       tool,
+      ...profile(selection() || drawing),
+      selected: !!selection(),
       paused,
       roadsVisible,
       message: $('toast').textContent,

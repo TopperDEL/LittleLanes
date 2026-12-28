@@ -1,35 +1,66 @@
-// Port of the native DrivingPath and TrafficSimulation for a two-way road graph.
+// Port of the native DrivingPath and TrafficSimulation for a directed lane graph.
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
-const LANE = 0.42,
-  TICK = 1 / 60;
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+import { distance as dist, LANE_WIDTH, profile } from './map.js';
+
+const TICK = 1 / 60;
 const along = (p, edge, t) => ({ x: p.x + edge.dx * t, z: p.z + edge.dz * t });
+// Trim outer lanes earlier so a right turn clears the inside of a wide junction.
+const bend = (side) => 1.25 + Math.max(0, Math.abs(side) - LANE_WIDTH / 2);
 
 function lanes({ nodes, edges }) {
-  const points = new Map(nodes.map((n) => [n.id, { ...n, exits: [] }]));
+  const points = new Map(nodes.map((n) => [n.id, { ...n, exits: [], arrivals: [], degree: 0 }]));
   const roads = [];
-  for (const { a, b } of edges) {
+  for (const edge of edges) {
+    const { a, b } = edge;
+    const { lanes: count, direction } = profile(edge);
     const start = points.get(a),
       end = points.get(b);
     if (!start || !end || !(dist(start, end) > 0.001)) continue;
-    for (const [from, to] of [
-      [start, end],
-      [end, start],
-    ]) {
+    start.degree++;
+    end.degree++;
+    const oneWay = direction !== 'both';
+    const addDirection = (from, to) => {
       const length = dist(from, to);
       const dx = (to.x - from.x) / length,
         dz = (to.z - from.z) / length;
-      const offset = (p) => ({ x: p.x - dz * LANE, z: p.z + dx * LANE });
-      const road = { from, to, length, dx, dz, start: offset(from), end: offset(to) };
-      from.exits.push(road);
-      roads.push(road);
-    }
+      for (let lane = 0; lane < count; lane++) {
+        const side = LANE_WIDTH * (oneWay ? lane - (count - 1) / 2 : lane + 0.5);
+        const offset = (p) => ({ x: p.x - dz * side, z: p.z + dx * side });
+        const road = { from, to, length, dx, dz, side, lane, count, start: offset(from), end: offset(to) };
+        from.exits.push(road);
+        to.arrivals.push(road);
+        roads.push(road);
+      }
+    };
+    if (direction !== 'reverse') addDirection(start, end);
+    if (direction !== 'forward') addDirection(end, start);
   }
   for (const r of roads) {
-    r.next = r.to.exits.filter((next) => next.to !== r.from);
-    if (!r.next.length) r.next = r.to.exits; // turn around at a dead end
+    // Choose a street first, preserving the relative lane across width changes.
+    // A U-turn is legal only when a return lane actually exists.
+    const rank = (r.lane + 0.5) / r.count;
+    const exits = r.to.exits.filter((next) => next.lane === Math.floor(rank * next.count));
+    r.next = exits.filter((next) => next.to !== r.from);
+    if (!r.next.length) r.next = exits;
   }
   return roads;
+}
+
+// Walk upstream from the initial drop to find a source on the same network.
+// A loop with an outbound spur has no source, so reuse the original lane.
+function sourceFor(road) {
+  const queue = [road],
+    visited = new Set([road.from]);
+  const rank = (road.lane + 0.5) / road.count;
+  for (const lane of queue) {
+    if (!lane.from.arrivals.length) return lane;
+    for (const prev of lane.from.arrivals) {
+      if (visited.has(prev.from) || prev.lane !== Math.floor(rank * prev.count)) continue;
+      visited.add(prev.from);
+      queue.push(prev);
+    }
+  }
+  return road;
 }
 
 // Keep a short, arc-length parameterized path ahead of each car. Unlike a
@@ -40,6 +71,7 @@ class Path {
     this.seed = seed;
     this.samples = [{ ...along(road.start, road, t), s: 0, dx: road.dx, dz: road.dz }];
     this.at = 0;
+    this.limit = Infinity;
     this.extend();
   }
 
@@ -50,15 +82,21 @@ class Path {
   }
 
   extend() {
-    while (this.samples.at(-1).s < this.at + 2.5) {
+    while (this.limit === Infinity && this.samples.at(-1).s < this.at + 2.5) {
       // A local PRNG keeps the same scene reproducible across refresh rates.
       this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
       const r = this.road;
+      if (!r.next.length) {
+        this.append(r.end, r.dx, r.dz);
+        this.limit = this.samples.at(-1).s;
+        return;
+      }
       const next = r.next[Math.floor((this.seed / 2 ** 32) * r.next.length)];
       const reverse = next.to === r.from;
-      const trim = reverse ? 0 : Math.min(1.25, dist(this.samples.at(-1), r.end));
+      const radius = Math.max(bend(r.side), bend(next.side));
+      const trim = reverse ? 0 : Math.min(radius, dist(this.samples.at(-1), r.end));
       const a = along(r.end, r, -trim);
-      const d = along(next.start, next, reverse ? 0 : Math.min(1.25, next.length * 0.48));
+      const d = along(next.start, next, reverse ? 0 : Math.min(radius, next.length * 0.48));
       this.append(a, r.dx, r.dz);
       // Cubic fillets meet both lanes tangentially. U-turns stay on the
       // rounded asphalt cap, even when the whole street is one short edge.
@@ -88,6 +126,14 @@ class Path {
   sample(offset, out) {
     const s = this.at + offset,
       points = this.samples;
+    if (s >= this.limit) {
+      const last = points.at(-1);
+      out.x = last.x;
+      out.z = last.z;
+      out.dx = last.dx;
+      out.dz = last.dz;
+      return;
+    }
     let i = 1;
     while (points[i].s < s) i++;
     const a = points[i - 1],
@@ -103,8 +149,8 @@ class Path {
   }
 
   advance(distance) {
-    this.at += distance;
-    while (this.samples[1].s <= this.at) this.samples.shift();
+    this.at = Math.min(this.limit, this.at + distance);
+    while (this.samples.length > 1 && this.samples[1].s <= this.at) this.samples.shift();
     this.extend();
   }
 }
@@ -215,33 +261,46 @@ export class Traffic {
   place(driver) {
     const { pose } = driver;
     const candidates = [];
+    let best = Infinity;
     for (const road of this.roads) {
       const t = (pose.x - road.start.x) * road.dx + (pose.z - road.start.z) * road.dz;
-      const start = road.from.exits.length === 1 ? 0 : Math.min(1.25, road.length / 2);
-      const end = road.to.exits.length === 1 ? road.length : Math.max(road.length / 2, road.length - 1.25);
+      const margin = Math.min(bend(road.side), road.length / 2);
+      const start = road.from.degree === 1 ? 0 : margin;
+      const end = road.to.degree === 1 ? road.length : road.length - margin;
+      // Avoid building and sorting fallback positions for distant lanes.
+      const closest = Math.min(end, Math.max(start, t));
+      const distance = dist(pose, along(road.start, road, closest));
+      if (distance > best + 3.3) continue;
+      best = Math.min(distance, best);
       const seen = new Set();
       for (const shift of [0, -1.6, 1.6, -3.2, 3.2]) {
         const at = Math.min(end, Math.max(start, t + shift));
         if (seen.has(at)) continue;
         seen.add(at);
-        const gap = dist(pose, along(road.start, road, at));
+        const gap = shift === 0 ? distance : dist(pose, along(road.start, road, at));
         candidates.push({ road, at, gap });
       }
     }
     candidates.sort((a, b) => a.gap - b.gap);
-    const previous = driver.path;
     for (const { road, at, gap } of candidates) {
       if (gap > candidates[0].gap + 3.3) break;
-      driver.path = new Path(road, at, (pose.id + 1) * 2654435761);
-      preview(driver, 0);
-      if (clear(driver, this.drivers)) {
-        accept(driver);
-        driver.speed = driver.cruise;
-        return true;
-      }
+      if (this.enter(driver, road, at)) return true;
     }
-    driver.path = previous;
     return false;
+  }
+
+  enter(driver, road, at) {
+    const previous = driver.path;
+    driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761);
+    preview(driver, 0);
+    if (!clear(driver, this.drivers)) {
+      driver.path = previous;
+      return false;
+    }
+    accept(driver);
+    driver.spawn = road;
+    driver.speed = driver.cruise;
+    return true;
   }
 
   update(dtSeconds) {
@@ -251,6 +310,14 @@ export class Traffic {
       this.elapsed -= TICK;
       for (const driver of this.drivers) driver.reserved = 3;
       for (const driver of this.drivers) {
+        // A one-way sink has no legal continuation. Pause, then enter again
+        // upstream only when there is enough room for both body and route.
+        if (driver.path.at >= driver.path.limit) {
+          driver.speed = 0;
+          driver.wait += TICK;
+          if (driver.wait >= 0.65 && !this.enter(driver, sourceFor(driver.spawn), 0)) driver.wait = 0.4;
+          continue;
+        }
         const speed = speedFor(driver, this.drivers);
         const step = speed * TICK;
         preview(driver, step);

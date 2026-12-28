@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addPath,
+  profile,
+  roadWidth,
+  sectionOf,
+  changeSection,
+  onRoad,
+  streetOverlaps,
   blank,
   blocked,
   demo,
@@ -178,17 +184,17 @@ test('erasing a branch prunes unused nodes, clearing the last street also remove
   assert.equal(nearest(g, p(0, 0)).d, Infinity);
 });
 
-test('the XR floor spans 8 by 5.5 metres with space for road caps on all sides', () => {
+test('the XR floor spans 20 by 20 metres with space for road caps on all sides', () => {
   const g = blank();
-  assert.equal(2 * HALF_X * 0.125, 8);
-  assert.equal(2 * HALF_Z * 0.125, 5.5);
+  assert.equal(2 * HALF_X * 0.125, 20);
+  assert.equal(2 * HALF_Z * 0.125, 20);
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
-      assert.ok(inside(p(32 * x, 22 * z)));
-      assert.ok(!inside(p(32.01 * x, 22 * z)));
-      assert.ok(!inside(p(32 * x, 22.01 * z)));
+      assert.ok(inside(p(80 * x, 80 * z)));
+      assert.ok(!inside(p(80.01 * x, 80 * z)));
+      assert.ok(!inside(p(80 * x, 80.01 * z)));
       assert.deepEqual(snap(g, p(30 * x, 20 * z)), p(30 * x, 20 * z));
-      assert.deepEqual(snap(g, p(100 * x, 100 * z)), p(30.9 * x, 20.9 * z));
+      assert.deepEqual(snap(g, p(100 * x, 100 * z)), p(78.9 * x, 78.9 * z));
     }
 });
 
@@ -197,8 +203,8 @@ test('scenery respects the floor edge and occupied plots', () => {
   assert.equal(blocked(tree(0, 0), []), false);
   assert.equal(blocked(tree(11.5, 0), []), false);
   assert.equal(blocked(tree(29, 19), []), false);
-  assert.equal(blocked(tree(32, 0), []), true);
-  assert.equal(blocked(tree(0, -22), []), true);
+  assert.equal(blocked(tree(80, 0), []), true);
+  assert.equal(blocked(tree(0, -80), []), true);
   assert.equal(blocked(tree(1, 0), [{ type: 'house', x: 0, z: 0 }]), true);
 });
 
@@ -222,4 +228,54 @@ test('the demo has a connected, editable road network and car starts on asphalt'
   g.edges.length = 0;
   prune(g);
   assert.ok(demo().cars.length > 0, 'reset uses fresh data');
+});
+
+test('old streets remain two-way, including after a new crossing splits the save', () => {
+  const g = blank();
+  addPath(g, [p(-8, 0), p(8, 0)]);
+  g.edges = g.edges.map(({ a, b }) => ({ a, b }));
+  addPath(g, [p(0, 8), p(0, -8)], { lanes: 3, direction: 'reverse' });
+  for (const edge of g.edges) {
+    const from = g.nodes.find((n) => n.id === edge.a),
+      to = g.nodes.find((n) => n.id === edge.b);
+    if (from.z === to.z) {
+      assert.deepEqual(profile(edge), { lanes: 1, direction: 'both' });
+      assert.ok(from.x < to.x);
+    } else {
+      assert.deepEqual(profile(edge), { lanes: 3, direction: 'reverse' });
+      assert.ok(from.z > to.z);
+    }
+  }
+});
+
+test('one-way freehand section keeps its direction when split and edits stop at junctions', () => {
+  const g = blank(),
+    style = { lanes: 2, direction: 'reverse' };
+  addPath(g, [p(8, 0), p(5, 1), p(-5, 1), p(-8, 0)], style);
+  addPath(g, [p(0, -6), p(0, 6)]);
+  const e = nearest(g, p(6, 1)).edge;
+  const section = sectionOf(g, e);
+  assert.equal(section.length, 2);
+  assert.ok(changeSection(g, e, { lanes: 3, direction: 'forward' }));
+  for (const part of section) assert.deepEqual(profile(part), { lanes: 3, direction: 'forward' });
+  assert.deepEqual(profile(nearest(g, p(-4, 1)).edge), style);
+  assert.ok(g.nodes.find((n) => n.id === e.a).x > g.nodes.find((n) => n.id === e.b).x);
+  assert.equal(profile(nearest(g, p(0, 4)).edge).direction, 'both');
+});
+
+test('wide roads are selectable across all six lanes and respect buildings', () => {
+  const g = blank(),
+    wide = { lanes: 3, direction: 'both' };
+  addPath(g, [p(-8, 0), p(8, 0)]);
+  g.items.push({ type: 'house', x: 0, z: 3 });
+  assert.equal(changeSection(g, g.edges[0], wide), false);
+  assert.equal(profile(g.edges[0]).lanes, 1);
+  const house = g.items.pop();
+  assert.ok(changeSection(g, g.edges[0], wide));
+  assert.ok(streetOverlaps(g, house));
+  assert.ok(onRoad(nearest(g, p(0, 2.4))));
+  assert.deepEqual(snap(g, p(0, 2.4)), p(0, 0));
+  assert.ok(!onRoad(nearest(g, p(0, 2.9))));
+  assert.ok(roadWidth(wide) > 5);
+  assert.ok(inside(snap(g, p(200, 100), wide), roadWidth(wide) / 2));
 });

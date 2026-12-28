@@ -8,17 +8,26 @@ export class Room {
     this.saved = api.begin();
     this.height = 0;
     this.change('new');
+    // A cached pose is valid only in the same local-floor coordinate system.
+    this.lastTracked = -Infinity;
+    const invalidate = () => {
+      this.lastTracked = -Infinity;
+    };
+    space.addEventListener?.('reset', invalidate);
+    session.addEventListener('visibilitychange', invalidate);
     if (this.saved?.items.length || this.saved?.edges.length) this.restore();
     session.addEventListener(
       'end',
       () => {
         this.generation++;
+        space.removeEventListener?.('reset', invalidate);
+        session.removeEventListener('visibilitychange', invalidate);
       },
       { once: true },
     );
   }
   get locked() {
-    return ['search', 'missing', 'lost', 'seeking'].includes(this.phase);
+    return ['search', 'missing', 'lost', 'seeking', 'holding'].includes(this.phase);
   }
   get canMove() {
     return ['missing', 'lost', 'search'].includes(this.phase);
@@ -26,11 +35,12 @@ export class Room {
   change(phase, hint = '') {
     this.phase = phase;
     this.hint = hint;
-    this.world.visible = !this.locked;
+    this.world.visible = !this.locked || phase === 'holding';
   }
   async restore() {
     const token = ++this.generation;
     this.anchor = null;
+    this.lastTracked = -Infinity;
     this.change('search', 'Schau dich um. Die Quest sucht deine Stadt …');
     const id = this.saved?.handleId;
     this.started = performance.now();
@@ -60,6 +70,7 @@ export class Room {
     this.anchor = null;
     if (!wasLost) this.api.restore();
     this.height = wasLost ? this.height : this.saved?.height || 0;
+    this.lastTracked = -Infinity;
     this.api.setHandle(null);
     this.change('seeking');
   }
@@ -86,8 +97,8 @@ export class Room {
       this.api.notify('Kein Raumanker verfügbar. Beim Laden den Ort neu wählen.', 5200);
     }
   }
-  // Called only during a live XR frame. Pose loss hides the whole layout
-  // immediately, but the menu stays accessible and no save data is changed.
+  // Bridge brief anchor gaps only while the headset still tracks the floor.
+  // Never extrapolate movement, accept edits, or override headset visibility.
   update(frame, head, yaw) {
     if (this.phase === 'seeking') {
       this.world.position.set(head.x, this.height, head.z);
@@ -113,12 +124,18 @@ export class Room {
       /* Untracked */
     }
     if (!pose || pose.emulatedPosition) {
-      if (this.phase === 'ready') {
-        this.api.cancel();
-        this.change('lost', 'Raumanker verloren. Schau dich im Raum um.');
+      if (this.phase === 'ready' || this.phase === 'holding') {
+        if (this.phase === 'ready') this.api.cancel();
+        const viewer = this.session.visibilityState === 'visible' && frame.getViewerPose?.(this.space);
+        if (viewer && !viewer.emulatedPosition && performance.now() - this.lastTracked < 1200) {
+          this.change('holding', 'Suche Raumanker …');
+        } else {
+          this.change('lost', 'Raumanker verloren. Schau dich im Raum um.');
+        }
       }
       return;
     }
+    this.lastTracked = performance.now();
     if (this.phase === 'search') {
       this.api.restore();
       this.height = this.saved.height || 0;

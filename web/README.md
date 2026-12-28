@@ -2,7 +2,15 @@
 
 [In der Quest 3 öffnen](https://topperdel.github.io/MagicCARpet/)
 
-Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den Quest-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Für den Browserprototyp bleiben die Straßen zweispurig mit Gegenverkehr. Die native StereoKit-Version liegt weiterhin im Hauptverzeichnis.
+Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den Quest-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung. Die native StereoKit-Version liegt weiterhin im Hauptverzeichnis.
+
+[Ideen für spätere Erweiterungen](IDEEN.md)
+
+## Im Zimmer umhergehen
+
+Blendet die Quest beim Verlassen des stationären Bereichs auch die Werkzeugleiste aus, stelle die Grenze **bei laufendem Spiel** um. Öffne mit der rechten Meta-Taste den Navigator und wähle oben in der Statusleiste **Grenze → Zu Roomscale wechseln**. Zeichne den freien, sicheren Bereich im Zimmer ein. Die Quest kann für die Startumgebung und für Apps verschiedene Grenzen verwenden. [Anleitung von Meta](https://www.meta.com/help/quest/463504908043519/)
+
+Das Spiel verändert die Systemgrenze nicht. Seine virtuelle Baufläche von 20 × 20 m lässt sich auch von einem festen Standort aus mit dem Zielstrahl nutzen. Das ist keine Aussage über die Größe des sicheren Bewegungsbereichs.
 
 ## Die erste Straße
 
@@ -12,11 +20,20 @@ Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeu
 4. Über **Höhe** die ganze Stadt auf eine andere Ebene bringen. Hand oder Controller neben die gewünschte Höhe halten und dort erneut auslösen. **Boden** setzt die Ebene zurück. **Belag aus** lässt die Autos etwa über einen bedruckten Spielteppich fahren.
 5. Mit **Beenden** zurück zur Startseite. Die Brille braucht eine freie Spielfläche. Das Spiel erkennt keine Möbel, Wände oder Stufen.
 
+## Hand, Fahrspuren und Richtung
+
+Die gelbe Markierung bei **Hand wechseln** zeigt die aktive Hand. Zum Wechseln mit einer der beiden Hände die Taste auswählen. Während eines Strichs bleibt die beginnende Hand zuständig.
+
+- **Straße** wählen. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
+- Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.
+- Für bestehende Straßen **Straße ändern** wählen und auf den Abschnitt zeigen. Der markierte Abschnitt lässt sich mit denselben Tasten sofort ändern. Die Änderung endet an Kreuzungen oder am Ende des gezeichneten Strichs. In älteren Spielständen ohne gespeicherten Strich bearbeitet man jeweils das angetippte Teilstück.
+- **Zurück** und **Vor** nehmen Änderungen zurück oder wenden sie erneut an. Wenn breitere Straßen mit Gebäuden oder Bäumen kollidieren würden, überspringt das Spiel die zu breite Einstellung.
+
 ## Wie die Stadt an ihrem Platz bleibt
 
-Die Stadt belegt bis zu 8 × 5,5 m. Ein Meter entspricht acht Spieleinheiten. Der erste Aufbau orientiert sich am Standort und an der Blickrichtung beim Start. Nach der ersten Änderung legt Little Lanes einen Bodenanker an und speichert dessen dauerhafte Kennung zusammen mit Straßennetz, Fahrzeugen, Objekten und zusätzlicher Höhe im lokalen Browserspeicher. Es gibt einen automatisch gespeicherten Spielstand. Die App sendet keine Raumdaten an einen Server.
+Die Stadt kann sich vom Ursprung jeweils bis zu zehn Meter in alle vier Richtungen erstrecken. Ein Meter entspricht acht Spieleinheiten. Der erste Aufbau orientiert sich am Standort und an der Blickrichtung beim Start. Nach der ersten Änderung legt Little Lanes einen Bodenanker an und speichert dessen dauerhafte Kennung zusammen mit Straßennetz, Fahrzeugen, Objekten und zusätzlicher Höhe im lokalen Browserspeicher. Es gibt einen automatisch gespeicherten Spielstand. Die App sendet keine Raumdaten an einen Server.
 
-Beim nächsten Start im selben Profil auf derselben Quest unter derselben Webadresse sucht WebXR den Anker. Nur eine verfügbare, getrackte Pose lässt die Stadt erscheinen. Die Quest kann die Position beim Wiederfinden korrigieren. Bei kurzzeitigem Trackingverlust wartet das Spiel mit ausgeblendeter Stadt. **Laden** ruft den Stand vom Sitzungsbeginn ab. Falls der Ort fehlt, zuerst im Raum umsehen und die Suche mit **Laden** wiederholen. **Hierher** zweimal drücken verlegt die Stadt bewusst an den aktuellen Standort und richtet sie nach der Blickrichtung aus.
+Beim nächsten Start im selben Profil auf derselben Quest unter derselben Webadresse sucht WebXR den Anker. Nur eine verfügbare, getrackte Pose lässt die Stadt erscheinen. Die Quest kann die Position beim Wiederfinden korrigieren. Bei einer kurzen Lücke im Ankertracking bleibt die Stadt bis zu 1,2 Sekunden sichtbar, solange die Quest den Bodenbezug noch verfolgt. Bearbeiten ist in dieser Pause gesperrt. Dauert die Unterbrechung länger, blendet das Spiel die Stadt aus. **Laden** ruft den Stand vom Sitzungsbeginn ab. Falls der Ort fehlt, zuerst im Raum umsehen und die Suche mit **Laden** wiederholen. **Hierher** zweimal drücken verlegt die Stadt bewusst an den aktuellen Standort und richtet sie nach der Blickrichtung aus.
 
 Die Ortung hängt vom Headset und den Berechtigungen ab. Ohne dauerhafte Anker bleibt der Stadtplan lokal nutzbar und muss nach einem Neustart neu platziert werden. Das Löschen der Websitedaten oder ein Wechsel von Domain, Profil oder Gerät kann den Zugriff auf den Spielstand unterbrechen. Es gibt keine Synchronisierung zwischen Geräten.
 
@@ -40,5 +57,8 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - Die Sitzung beenden, den Tab neu laden und von einer anderen Stelle mit geänderter Blickrichtung starten. Beide Wegenden und die Ausrichtung des Baums vergleichen.
 - Die eingestellte Höhe nach einem Neustart prüfen. Den Anker ein zweites Mal nach Neuzentrierung und kurzem Absetzen der Brille testen.
 - Mit Handtracking und mit Controllern einen Weg ziehen, ein Auto platzieren und den Belag ausblenden. Bei fehlender Ortung prüfen, ob der Spielstand erhalten bleibt.
+
+- Eine Kurve zeichnen, einen Abzweig setzen und nur die Kurve bis zur Kreuzung auf Einbahn umstellen. Beide Pfeilrichtungen und die Spurenzahl mit tatsächlichem Verkehr vergleichen.
+- Die aktive Hand kurz aus dem Sichtfeld nehmen. Mit der anderen Hand darf keine Straße entstehen, bis die Hand bewusst gewechselt wird.
 
 Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am physischen Gerät stehen aus.

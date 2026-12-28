@@ -1,5 +1,6 @@
 import { HALF_X, HALF_Z } from './map.js';
 import { Room } from './room.js';
+import { HandInput } from './input.js';
 import * as THREE from 'three';
 
 // One road unit is 12.5 cm. The town stays in local-floor space while the
@@ -23,12 +24,13 @@ const TOOLS = [
 function makeToolbar() {
   const canvas = document.createElement('canvas');
   canvas.width = 1800;
-  canvas.height = 384;
+  canvas.height = 492;
   const ctx = canvas.getContext('2d');
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.5, 0.32),
+    // Keep the original two rows at their familiar pointing heights.
+    new THREE.PlaneGeometry(1.5, 0.41).translate(0, -0.045, 0),
     new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }),
   );
   mesh.visible = false;
@@ -51,7 +53,21 @@ function makeToolbar() {
   let previous;
   let targets = [];
   function paint(state, hover, heightMode, height, hint) {
-    const { tool, paused, variantName, hasSave, roadsVisible, undo, redo, locked, canMove } = state;
+    const {
+      tool,
+      paused,
+      variantName,
+      hasSave,
+      roadsVisible,
+      undo,
+      redo,
+      locked,
+      canMove,
+      lanes = 1,
+      direction = 'both',
+      selected,
+      hand,
+    } = state;
     const active = heightMode ? 'height' : tool;
     const key = [
       locked,
@@ -63,6 +79,10 @@ function makeToolbar() {
       roadsVisible,
       undo,
       redo,
+      lanes,
+      direction,
+      selected,
+      hand,
       height,
       hint,
       ...hover,
@@ -71,8 +91,8 @@ function makeToolbar() {
     previous = key;
     targets = [];
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    box(0, 0, 1800, 384, INK, 48);
-    box(6, 6, 1788, 366, '#fffaf0', 42);
+    box(0, 0, 1800, 492, INK, 48);
+    box(6, 6, 1788, 474, '#fffaf0', 42);
     function button(id, x, y, w, h, color, enabled) {
       if (enabled) targets.push({ id, x, y, w, h });
       ctx.globalAlpha = enabled ? 1 : 0.45;
@@ -111,18 +131,39 @@ function makeToolbar() {
       button(id, x, 168, width, 105, color, enabled && (!locked || id === 'relocate' || id === 'restore'));
       text(label, x + width / 2, 223, width - 25);
     });
+    // Selection-specific buttons deliberately stay disabled until a segment
+    // is picked. The road tool instead adjusts defaults for the next stroke.
+    const enabled = !locked && (active === 'road' || (active === 'edit' && selected));
+    const count = lanes + (lanes === 1 ? ' Spur' : ' Spuren');
+    const labels = { both: '⇄  Gegenverkehr', forward: '→  Einbahn vorwärts', reverse: '←  Einbahn zurück' };
+    const row = [
+      ['edit', 'Straße ändern', !locked],
+      ['lanes', count + (direction === 'both' ? ' je Richtung' : ''), enabled],
+      ['direction', labels[direction], enabled],
+    ];
+    row.forEach(([id, label, allow], index) => {
+      const x = 20 + 441 * index;
+      button(id, x, 280, 435, 102, active === id ? '#ffcf39' : '#e3eaf7', allow);
+      text(label, x + 217, 333, 394);
+    });
+    // A wide, always-available switch with a highlighted active side.
+    button('hand', 1343, 280, 435, 102, hover.has('hand') ? '#ffebad' : '#e3eaf7', true);
+    box(1618, 294, 144, 74, '#ffcf39', 19);
+    text('Hand wechseln', 1482, 333, 245);
+    text(hand === 'left' ? 'Links' : 'Rechts', 1690, 333, 124);
     ctx.globalAlpha = 1;
     const defaults = {
       road: 'Zwei Punkte wählen oder eine Straße ziehen',
+      edit: selected ? 'Spuren oder Richtung der markierten Straße ändern' : 'Wähle zuerst ein Straßenstück.',
       erase: 'Auto, Gebäude, Baum oder Straße auswählen',
       height: 'Hand auf die gewünschte Höhe halten, dann Pinch oder Auslöser',
       car: 'Wähle eine Straße für dein Auto',
       house: 'Wähle einen freien Platz für dein Gebäude',
       tree: 'Wähle einen freien Platz für deinen Baum',
     };
-    if (hint || heightMode) box(26, 286, 1450, 72, '#ffe6ad', 23);
-    text(hint || defaults[active], 750, 325, 1420);
-    text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1624, 325, 266);
+    if (hint || heightMode) box(26, 394, 1450, 72, '#ffe6ad', 23);
+    text(hint || defaults[active], 750, 433, 1420);
+    text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1624, 433, 266);
     map.needsUpdate = true;
   }
   function actionAt(uv) {
@@ -191,8 +232,9 @@ function playSession({ renderer, scene, world, camera, api }, session) {
 
   const room = new Room(session, space, world, api);
   const toolbar = makeToolbar();
-  const pointers = [makePointer(), makePointer()];
-  const overlays = [toolbar.mesh, ...pointers.map((p) => p.group)];
+  const input = new HandInput();
+  const pointer = makePointer();
+  const overlays = [toolbar.mesh, pointer.group];
   scene.add(...overlays);
   const raycaster = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
@@ -253,24 +295,30 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     initialized = menu.visible = true;
   }
 
-  function aim(frame, source, pointer) {
+  function aim(frame, source, draw = false) {
     if (!initialized || session.visibilityState !== 'visible') return;
     const pose = frame.getPose(source.targetRaySpace, space);
     if (!pose) return;
     const ray = raycaster.ray;
-    ray.origin.copy(pose.transform.position);
-    ray.direction.set(0, 0, -1).applyQuaternion(pose.transform.orientation);
+    input.aim(ray, source, pose, performance.now());
     const hit = raycaster.intersectObject(toolbar.mesh)[0];
     if (hit) {
-      pointer?.draw(ray, hit.distance, true);
+      if (draw) pointer.draw(ray, hit.distance, true);
       return { ui: true, action: toolbar.actionAt(hit.uv) };
     }
+    if (source !== input.source) return;
     // Keep a short beam visible even if the ray misses the play area.
-    if (room.locked || !ray.intersectPlane(plane, point)) return pointer?.draw(ray);
+    if (room.locked || !ray.intersectPlane(plane, point)) {
+      if (draw) pointer.draw(ray);
+      return;
+    }
     const distance = point.distanceTo(ray.origin);
     world.worldToLocal(point);
-    if (Math.abs(point.x) > HALF_X || Math.abs(point.z) > HALF_Z) return pointer?.draw(ray);
-    pointer?.draw(ray, distance, !!drag);
+    if (Math.abs(point.x) > HALF_X || Math.abs(point.z) > HALF_Z) {
+      if (draw) pointer.draw(ray);
+      return;
+    }
+    if (draw) pointer.draw(ray, distance, !!drag);
     return { x: point.x, z: point.z };
   }
 
@@ -307,6 +355,16 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     pause: () => api.pause(),
     cycle: () => api.cycle(),
     roads: () => api.toggleRoads(),
+    lanes: () => api.lanes(),
+    direction: () => api.direction(),
+    hand: () => {
+      const side = input.swap(performance.now());
+      if (side)
+        feedback = {
+          text: side === 'right' ? 'Rechte Hand bevorzugt.' : 'Linke Hand bevorzugt.',
+          until: performance.now() + 1800,
+        };
+    },
     floor: () => setHeight(0),
     height: () => {
       heightMode = true;
@@ -318,8 +376,9 @@ function playSession({ renderer, scene, world, camera, api }, session) {
   };
   function choose(action) {
     const confirmed = pending?.action === action && performance.now() < pending.until;
-    // The editor handles undo of a pending road start itself.
-    if (action !== 'undo') cancel();
+    // Preserve selected segments and pending road starts while adjusting
+    // parameters. The editor also handles undo of a pending start itself.
+    if (!['undo', 'lanes', 'direction', 'pause', 'roads', 'hand'].includes(action)) cancel();
     else {
       pending = feedback = null;
       heightMode = false;
@@ -332,6 +391,7 @@ function playSession({ renderer, scene, world, camera, api }, session) {
   function start({ frame, inputSource }) {
     if (drag || !initialized || session.visibilityState !== 'visible') return;
     const hit = aim(frame, inputSource);
+    if (inputSource !== input.source && hit?.action !== 'hand') return;
     if (hit?.ui) {
       if (hit.action) choose(hit.action);
       return;
@@ -362,7 +422,22 @@ function playSession({ renderer, scene, world, camera, api }, session) {
   const options = { signal: events.signal };
   session.addEventListener('selectstart', start, options);
   session.addEventListener('selectend', end, options);
-  session.addEventListener('visibilitychange', cancel, options);
+  let wasHidden = false;
+  session.addEventListener(
+    'visibilitychange',
+    () => {
+      cancel();
+      if (session.visibilityState === 'hidden') wasHidden = true;
+      if (wasHidden && session.visibilityState === 'visible') {
+        wasHidden = false;
+        feedback = {
+          text: 'Für mehr Platz auf der Quest „Grenze → Roomscale“ wählen.',
+          until: performance.now() + 5200,
+        };
+      }
+    },
+    options,
+  );
   space.addEventListener(
     'reset',
     ({ transform }) => {
@@ -411,27 +486,30 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     }
     if (room.locked && drag) cancel();
     hover.clear();
-    let index = 0,
-      held = false,
-      preview = null;
-    for (const pointer of pointers) pointer.group.visible = false;
-    for (const source of session.inputSources) {
-      const hit = aim(frame, source, pointers[index++]);
-      if (drag?.inputSource === source) {
-        held = true;
-        move(hit, false);
-      }
-      if (hit?.action) hover.add(hit.action);
-      if (hit && !hit.ui && (!preview || source.handedness === 'right')) preview = hit;
+    pointer.group.visible = false;
+    const sources = Array.from(session.inputSources);
+    const tracked =
+      session.visibilityState === 'visible'
+        ? sources.filter((source) => frame.getPose(source.targetRaySpace, space))
+        : [];
+    const active = input.pick(sources, tracked, drag?.inputSource);
+    const hit = active && aim(frame, active, true);
+    if (drag) move(hit, false);
+    if (hit?.action) hover.add(hit.action);
+    // The other hand can always switch control, but it never draws a second
+    // pointer, places a toy, or interrupts the active hand's stroke.
+    if (!drag && tracked.some((source) => source !== active && aim(frame, source)?.action === 'hand')) {
+      hover.add('hand');
     }
-    if (drag && !held) cancel();
-    api.hover(drag || heightMode ? null : preview);
+    api.hover(drag || heightMode || hit?.ui ? null : (hit ?? null));
     if (pending && now >= pending.until) pending = null;
     if (feedback && now >= feedback.until) feedback = null;
     const state = api.state();
     state.locked = room.locked;
     state.canMove = room.canMove;
-    const hint = prompts[pending?.action] || room.hint || feedback?.text || state.message;
+    state.hand = input.side;
+    const missing = !active && tracked.length ? 'Mit der anderen Hand auf „Hand wechseln“ zielen.' : '';
+    const hint = prompts[pending?.action] || room.hint || feedback?.text || missing || state.message;
     toolbar.paint(state, hover, heightMode, room.height, hint);
   };
 }
@@ -439,7 +517,6 @@ function playSession({ renderer, scene, world, camera, api }, session) {
 export function setupXR(context) {
   const { renderer, button, api } = context;
   button.hidden = false;
-  button.disabled = true;
   let update;
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local-floor');

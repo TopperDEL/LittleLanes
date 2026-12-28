@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { makeModel } from './models.js';
+import { HALF_X, HALF_Z, LANE_WIDTH as lane, distance, profile, roadWidth } from './map.js';
 
 // All static toy parts share a single draw call. Bake transforms, normals and
 // paint instead of keeping a mesh and a scene graph node for every window.
@@ -45,80 +46,222 @@ function stroke(c, points, width, color, dash = []) {
   c.setLineDash(dash);
   c.stroke();
 }
-function oval(c, x, z, w, h, color, angle = 0) {
-  c.beginPath();
-  c.ellipse(x, z, w, h, angle, 0, Math.PI * 2);
-  c.fillStyle = color;
-  c.fill();
-}
-function drawStreets(c, g) {
-  // Trace uninterrupted runs for a consistent dash pattern on freehand bends.
-  const dict = new Map(g.nodes.map((n) => [n.id, { ...n, ways: [] }]));
-  for (const { a, b } of g.edges) {
-    dict.get(a).ways.push(dict.get(b));
-    dict.get(b).ways.push(dict.get(a));
+
+// Split at junctions, changes in road width, and changes of direction.
+// A run always follows the permitted direction on one-way sections, even
+// when drawn as many small edges with alternating endpoint order.
+function streetRuns(g) {
+  const nodes = new Map(g.nodes.map((n) => [n.id, { ...n, ways: [] }]));
+  const edges = g.edges.map((edge) => {
+    let a = nodes.get(edge.a),
+      b = nodes.get(edge.b);
+    const { lanes, direction } = profile(edge);
+    if (direction === 'reverse') [a, b] = [b, a];
+    const twoWay = direction === 'both';
+    const way = { a, b, count: lanes * (twoWay ? 2 : 1), width: roadWidth(edge), twoWay };
+    a.ways.push(way);
+    b.ways.push(way);
+    return way;
+  });
+  for (const n of nodes.values()) {
+    const [u, v] = n.ways;
+    n.through =
+      n.ways.length === 2 &&
+      u.count === v.count &&
+      u.twoWay === v.twoWay &&
+      (u.twoWay || (u.a === n) !== (v.a === n));
+    n.clearance =
+      n.ways.length < 2 || n.through ? 0 : Math.max(...n.ways.map((w) => (w.count * lane) / 2)) + 0.15;
   }
-  const used = new Set(),
-    paths = [];
-  const key = (a, b) => (a.id < b.id ? a.id + '-' + b.id : b.id + '-' + a.id);
-  const nodes = [...dict.values()].sort((a, b) => (a.ways.length === 2) - (b.ways.length === 2));
-  for (const start of nodes)
-    for (const to of start.ways) {
-      const path = [start];
-      let a = start,
-        b = to;
-      while (b && !used.has(key(a, b))) {
-        used.add(key(a, b));
-        path.push(b);
-        if (b.ways.length !== 2) break;
-        [a, b] = [b, b.ways.find((n) => n !== a)];
-      }
-      if (path.length > 1) paths.push(path);
+  const runs = [];
+  function walk(start, edge) {
+    if (edge.used) return;
+    const points = [start],
+      first = edge;
+    let n = start;
+    while (!edge.used) {
+      edge.used = true;
+      n = edge.a === n ? edge.b : edge.a;
+      points.push(n);
+      if (!n.through) break;
+      edge = n.ways[0] === edge ? n.ways[1] : n.ways[0];
     }
-  for (const [width, col] of [
-    [2.18, '#726f65'],
-    [2.12, '#d3cabc'],
-    [1.91, '#f4e7cf'],
-    [1.8, '#525e6c'],
-    [1.69, '#f7f3e5'],
-    [1.62, '#596472'],
-  ])
-    for (const path of paths) stroke(c, path, width, col);
-  for (const path of paths) stroke(c, path, 0.073, '#fff9ec', [0.45, 0.44]);
-  for (const n of nodes) {
-    if (n.ways.length < 3) continue;
-    oval(c, n.x, n.z, 0.8, 0.8, '#596472');
-    for (const other of n.ways) {
-      if (Math.hypot(n.x - other.x, n.z - other.z) < 3) continue;
-      c.save();
-      c.translate(n.x, n.z);
-      c.rotate(Math.atan2(other.z - n.z, other.x - n.x));
-      c.fillStyle = '#596472';
-      c.fillRect(0.75, -0.16, 0.85, 0.32);
-      c.fillStyle = '#fff9ed';
-      for (let i = -3; i <= 3; i++) c.fillRect(1.12, i * 0.208 - 0.057, 0.37, 0.114);
-      c.restore();
+    if (!first.twoWay && first.b === start) points.reverse();
+    runs.push({ points, count: first.count, width: first.width, twoWay: first.twoWay });
+  }
+  for (const n of nodes.values()) if (!n.through) for (const edge of n.ways) walk(n, edge);
+  for (const edge of edges) walk(edge.a, edge); // closed loops
+  return runs;
+}
+
+// Distances along the whole bend keep dashes and arrows continuous across
+// short freehand segments. Use a bounded miter to offset each lane separator.
+function line(points) {
+  const lengths = [0],
+    angles = [];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i];
+    lengths.push(lengths[i - 1] + distance(a, b));
+    angles.push(Math.atan2(b.z - a.z, b.x - a.x));
+  }
+  const loop = points[0] === points.at(-1);
+  function at(s) {
+    let i = 1;
+    while (i < points.length - 1 && lengths[i] < s) i++;
+    const a = points[i - 1],
+      angle = angles[i - 1],
+      d = s - lengths[i - 1];
+    return { x: a.x + d * Math.cos(angle), z: a.z + d * Math.sin(angle), angle };
+  }
+  function offset(i, d) {
+    const before = angles[i - 1] ?? (loop ? angles.at(-1) : angles[0]);
+    const after = angles[i] ?? (loop ? angles[0] : angles.at(-1));
+    const k = d / Math.max(1.48, 1 + Math.cos(after - before));
+    return {
+      x: points[i].x - k * (Math.sin(before) + Math.sin(after)),
+      z: points[i].z + k * (Math.cos(before) + Math.cos(after)),
+    };
+  }
+  return { at, offset, lengths, total: lengths.at(-1) };
+}
+
+function arrow(c, x, z, angle, count, size) {
+  c.save();
+  c.translate(x, z);
+  c.rotate(angle);
+  c.fillStyle = '#fffcde';
+  for (let i = 0; i < count; i++) {
+    const center = lane * (i - (count - 1) / 2);
+    c.beginPath();
+    c.moveTo(0.49 * size, center);
+    c.lineTo(0.015 * size, center - 0.282 * size);
+    c.lineTo(0.015 * size, center - 0.102 * size);
+    c.lineTo(-0.45 * size, center - 0.102 * size);
+    c.lineTo(-0.45 * size, center + 0.102 * size);
+    c.lineTo(0.015 * size, center + 0.102 * size);
+    c.lineTo(0.015 * size, center + 0.282 * size);
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+}
+
+function markings(c, { points, count, twoWay }) {
+  const { at, offset, lengths, total } = line(points);
+  const a = points[0],
+    b = points.at(-1);
+  let start = a.clearance,
+    end = total - b.clearance;
+  function crossing(s) {
+    const p = at(s);
+    c.save();
+    c.translate(p.x, p.z);
+    c.rotate(p.angle);
+    c.fillStyle = '#fff9ed';
+    const bars = count * 4 - 1;
+    for (let i = 0; i < bars; i++) c.fillRect(-0.185, (i - (bars - 1) / 2) * 0.21 - 0.058, 0.37, 0.116);
+    c.restore();
+  }
+  if (end - start > 3.1) {
+    if (a.ways.length > 2) {
+      crossing(start + 0.29);
+      start += 0.65;
+    }
+    if (b.ways.length > 2) {
+      crossing(end - 0.29);
+      end -= 0.65;
+    }
+  }
+  // An isolated short one-way link still needs a cue even if the junctions
+  // consume the whole length. Reserve the middle for a compact arrow.
+  if (!twoWay && end - start < 1) {
+    start = Math.min(start, total * 0.24);
+    end = Math.max(end, total * 0.76);
+  }
+  if (end <= start) return;
+  for (let i = 1; i < count; i++) {
+    const d = lane * (i - count / 2);
+    const center = twoWay && d === 0;
+    const path = [];
+    function cut(s) {
+      const p = at(s);
+      return { x: p.x - d * Math.sin(p.angle), z: p.z + d * Math.cos(p.angle) };
+    }
+    path.push(start === 0 ? offset(0, d) : cut(start));
+    for (let j = 1; j < points.length - 1; j++) {
+      if (lengths[j] > start && lengths[j] < end) path.push(offset(j, d));
+    }
+    path.push(end === total ? offset(points.length - 1, d) : cut(end));
+    if (center && count > 2) stroke(c, path, 0.105, '#ffdc76');
+    else stroke(c, path, center ? 0.081 : 0.064, '#fff9ec', [0.45, 0.44]);
+  }
+  if (!twoWay) {
+    const length = end - start,
+      n = Math.max(1, Math.round(length / 3.95));
+    for (let i = 0; i < n; i++) {
+      const s = start + ((i + 0.5) * length) / n;
+      const p = at(s);
+      // Average the local tangent across the arrow, not the whole road.
+      const prev = at(Math.max(start, s - 0.34)),
+        next = at(Math.min(end, s + 0.34));
+      arrow(c, p.x, p.z, Math.atan2(next.z - prev.z, next.x - prev.x), count, Math.min(1, length * 0.88));
     }
   }
 }
 
-const width = 64,
-  depth = 44,
-  density = 48;
+function drawStreets(c, g) {
+  const runs = streetRuns(g);
+  // Paint the entire network one layer at a time so intersecting streets
+  // open into one another regardless of their individual lane counts.
+  for (const [extra, color] of [
+    [null, '#726f65'],
+    [0.44, '#e1d7c6'],
+    [0.22, '#f4e7cf'],
+    [0.12, '#525e6c'],
+    [0.026, '#f7f3e5'],
+    [-0.093, '#596472'],
+  ]) {
+    for (const run of runs)
+      stroke(c, run.points, extra === null ? run.width : run.count * lane + extra, color);
+  }
+  for (const run of runs) markings(c, run);
+}
+
+// Size the GPU texture to the streets, independent of the tracking area.
+// Cap both individual dimensions and the combined texel budget on Quest.
+function redraw(roads, town) {
+  const map = roads.material.map,
+    canvas = map.image;
+  const margin = 0.1 + Math.max(...town.edges.map(roadWidth)) / 2;
+  const xs = town.nodes.map((n) => n.x),
+    zs = town.nodes.map((n) => n.z);
+  const x0 = Math.floor(Math.min(...xs) - margin),
+    z0 = Math.floor(Math.min(...zs) - margin);
+  const width = Math.ceil(Math.max(...xs) + margin) - x0,
+    depth = Math.ceil(Math.max(...zs) + margin) - z0;
+  const density = Math.min(48, 4096 / width, 4096 / depth, Math.sqrt(9e6 / (width * depth)));
+  const w = Math.min(4096, Math.ceil(width * density)),
+    h = Math.min(4096, Math.ceil(depth * density));
+  if (canvas.width !== w || canvas.height !== h) {
+    map.dispose();
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const c = canvas.getContext('2d', { alpha: true });
+  c.setTransform(w / width, 0, 0, h / depth, (-x0 * w) / width, (-z0 * h) / depth);
+  c.clearRect(x0, z0, width, depth);
+  drawStreets(c, town);
+  roads.scale.set(width, 1, depth);
+  roads.position.set(x0 + width / 2, 0, z0 + depth / 2);
+  map.needsUpdate = true;
+}
 
 export function landscape(world) {
-  // 8 m x 5.5 m at 0.125 m per unit. Transparent texels leave the camera
-  // image untouched. The only other surface is a shadow catcher.
-  const canvas = document.createElement('canvas');
-  canvas.width = width * density;
-  canvas.height = depth * density;
-  const c = canvas.getContext('2d', { alpha: true });
-  c.scale(density, density);
-  c.translate(width / 2, depth / 2);
-  const map = new T.CanvasTexture(canvas);
+  const map = new T.CanvasTexture(document.createElement('canvas'));
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 2;
-  const floor = new T.PlaneGeometry(width, depth).rotateX(-Math.PI / 2);
+  const floor = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const roads = new T.Mesh(
     floor,
     new T.MeshBasicMaterial({
@@ -137,13 +280,26 @@ export function landscape(world) {
       depthWrite: false,
     }),
   );
+  shadows.scale.set(2 * HALF_X, 1, 2 * HALF_Z);
   shadows.receiveShadow = true;
+  const selection = new T.Mesh(
+    new T.BufferGeometry(),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      color: 0x00e4ed,
+      opacity: 0.43,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  selection.visible = false;
   // Render the shadows over both the paint and the physical carpet, below
   // the transparent drawing guides. Neither surface writes to the depth buffer.
-  roads.renderOrder = -2;
+  roads.renderOrder = -3;
+  selection.renderOrder = -2;
   shadows.renderOrder = -1;
   roads.visible = shadows.visible = false;
-  world.add(roads, shadows);
+  world.add(roads, shadows, selection);
 
   const animated = new T.Group();
   world.add(animated);
@@ -159,23 +315,57 @@ export function landscape(world) {
     toyKey,
     hasRoads = false,
     roadsVisible = true;
+  let network,
+    selected = null,
+    selectionKey;
+  function highlight(edge) {
+    selected = edge;
+    const sections = edge ? (Array.isArray(edge) ? edge : [edge]) : [];
+    const keyOf = (e) => (e.a < e.b ? e.a + '-' + e.b : e.b + '-' + e.a);
+    const keys = new Set(sections.map(keyOf)),
+      key = Array.from(keys).join('/');
+    if (key !== selectionKey) {
+      selectionKey = key;
+      const edges = network?.edges.filter((e) => keys.has(keyOf(e))) ?? [];
+      const vertices = [],
+        indices = [];
+      // A single ribbon follows the bend, with shared vertices between
+      // segments. Changing selection never re-uploads the asphalt texture.
+      if (edges.length)
+        for (const { points, width } of streetRuns({ nodes: network.nodes, edges })) {
+          const { offset } = line(points);
+          for (let i = 0; i < points.length; i++) {
+            const base = vertices.length / 3;
+            const left = offset(i, -width / 2),
+              right = offset(i, width / 2);
+            vertices.push(left.x, 0.01, left.z, right.x, 0.01, right.z);
+            if (i < points.length - 1) indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          }
+        }
+      selection.geometry.dispose();
+      selection.geometry = new T.BufferGeometry();
+      selection.geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+      selection.geometry.setIndex(indices);
+    }
+    selection.visible = roads.visible && selection.geometry.index.count > 0;
+  }
   function setRoadsVisible(visible) {
     roadsVisible = visible;
     roads.visible = hasRoads && roadsVisible;
+    highlight(selected);
   }
 
   function rebuild(town) {
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
-    const network = JSON.stringify([town.nodes, town.edges]);
-    if (network !== streetKey) {
-      streetKey = network;
+    const key = JSON.stringify([town.nodes, town.edges]);
+    if (key !== streetKey) {
+      streetKey = key;
+      network = town;
+      selectionKey = undefined;
       hasRoads = town.edges.length > 0;
-      if (hasRoads) {
-        c.clearRect(-width / 2, -depth / 2, width, depth);
-        drawStreets(c, town);
-        map.needsUpdate = true;
-      }
+      if (hasRoads) redraw(roads, town);
+      else map.dispose();
       setRoadsVisible(roadsVisible);
     }
     shadows.visible = town.items.length > 0 || town.cars.length > 0 || hasRoads;
@@ -211,5 +401,5 @@ export function landscape(world) {
   function step(dt) {
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  return { rebuild, step, setRoadsVisible };
+  return { rebuild, step, setRoadsVisible, highlight };
 }
