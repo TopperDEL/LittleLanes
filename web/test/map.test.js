@@ -12,12 +12,10 @@ import {
   blocked,
   demo,
   distance,
-  inside,
+  validPoint,
   nearest,
   point as p,
   prune,
-  HALF_X,
-  HALF_Z,
   simplify,
   snap,
 } from '../src/map.js';
@@ -37,7 +35,7 @@ function checkGraph(g) {
   }
   for (const n of g.nodes) {
     assert.ok(degree(g, n) > 0, 'orphan node');
-    assert.ok(inside(n));
+    assert.ok(validPoint(n));
   }
 }
 
@@ -84,7 +82,7 @@ test('snapped endpoints share a node and a mid-street branch splits the old edge
   assert.deepEqual(snap(g, p(3.8, 0.1)), p(4, 0));
   assert.deepEqual(snap(g, p(1, 0.7)), p(1, 0));
   assert.deepEqual(snap(g, p(1, 2)), p(1, 2));
-  assert.ok(inside(snap(g, p(100, -100)), 0.9));
+  assert.ok(validPoint(snap(g, p(100, -100))));
   addPath(g, [p(1, 3), snap(g, p(1, 0.7))]);
   checkGraph(g);
   assert.equal(g.edges.length, 3);
@@ -184,27 +182,43 @@ test('erasing a branch prunes unused nodes, clearing the last street also remove
   assert.equal(nearest(g, p(0, 0)).d, Infinity);
 });
 
-test('the XR floor spans 20 by 20 metres with space for road caps on all sides', () => {
+test('building beyond the old rectangle never clips a street at the session origin', () => {
   const g = blank();
-  assert.equal(2 * HALF_X * 0.125, 20);
-  assert.equal(2 * HALF_Z * 0.125, 20);
-  for (const x of [-1, 1])
-    for (const z of [-1, 1]) {
-      assert.ok(inside(p(80 * x, 80 * z)));
-      assert.ok(!inside(p(80.01 * x, 80 * z)));
-      assert.ok(!inside(p(80 * x, 80.01 * z)));
-      assert.deepEqual(snap(g, p(30 * x, 20 * z)), p(30 * x, 20 * z));
-      assert.deepEqual(snap(g, p(100 * x, 100 * z)), p(78.9 * x, 78.9 * z));
-    }
+  for (const x of [-500, 500]) {
+    const start = p(x, -340),
+      end = p(x, 375);
+    assert.deepEqual(snap(g, start), start);
+    addPath(g, [start, end]);
+    assert.deepEqual(snap(g, end), end);
+    assert.ok(changeSection(g, g.edges.at(-1), { lanes: 3, direction: 'both' }));
+  }
+  checkGraph(g);
+});
+test('a short extension escapes the original end cap, even with six lanes', () => {
+  const g = blank();
+  addPath(g, [p(-8, 0), p(0, 0)], { lanes: 3, direction: 'both' });
+  const start = snap(g, p(-0.4, 0.8));
+  assert.deepEqual(start, p(0, 0));
+  const end = snap(g, p(0.75, 0), start);
+  assert.deepEqual(end, p(0.75, 0));
+  addPath(g, [start, end]);
+  assert.equal(g.edges.length, 2);
+});
+test('an outer lane can be targeted beside a narrower road', () => {
+  const g = blank();
+  addPath(g, [p(-6, 0), p(6, 0)], { lanes: 3, direction: 'both' });
+  addPath(g, [p(-6, 3.8), p(6, 3.8)], { lanes: 1, direction: 'forward' });
+  assert.equal(nearest(g, p(0, 2.3)).edge.lanes, 3);
+  assert.deepEqual(snap(g, p(0, 2.3)), p(0, 0));
 });
 
-test('scenery respects the floor edge and occupied plots', () => {
+test('scenery rejects invalid positions and occupied plots', () => {
   const tree = (x, z) => ({ type: 'tree', x, z });
   assert.equal(blocked(tree(0, 0), []), false);
   assert.equal(blocked(tree(11.5, 0), []), false);
   assert.equal(blocked(tree(29, 19), []), false);
-  assert.equal(blocked(tree(80, 0), []), true);
-  assert.equal(blocked(tree(0, -80), []), true);
+  assert.equal(blocked(tree(180, 0), []), false);
+  assert.equal(blocked(tree(0, Infinity), []), true);
   assert.equal(blocked(tree(1, 0), [{ type: 'house', x: 0, z: 0 }]), true);
 });
 
@@ -277,5 +291,5 @@ test('wide roads are selectable across all six lanes and respect buildings', () 
   assert.deepEqual(snap(g, p(0, 2.4)), p(0, 0));
   assert.ok(!onRoad(nearest(g, p(0, 2.9))));
   assert.ok(roadWidth(wide) > 5);
-  assert.ok(inside(snap(g, p(200, 100), wide), roadWidth(wide) / 2));
+  assert.deepEqual(snap(g, p(200, 100)), p(200, 100));
 });

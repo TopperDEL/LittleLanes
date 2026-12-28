@@ -2,7 +2,6 @@ import * as T from 'three';
 import {
   profile,
   roadWidth,
-  limitPoint,
   streetOverlaps,
   sectionOf,
   changeSection,
@@ -10,7 +9,7 @@ import {
   blank,
   demo,
   clamp,
-  inside,
+  validPoint,
   distance,
   addPath,
   nearest,
@@ -20,6 +19,7 @@ import {
   radius,
   blocked,
 } from './map.js';
+import { DEFAULT_SIZE, sizeOf, scaleControls, resized, applyScale } from './scale.js';
 import { Traffic } from './traffic.js';
 import { makeModel } from './models.js';
 import { landscape, batch } from './land.js';
@@ -38,8 +38,11 @@ function start() {
   const canvas = $('game'),
     scene = new T.Scene(),
     camera = new T.PerspectiveCamera(36, 1, 0.1, 360);
-  const world = new T.Group();
-  scene.add(world);
+  // Keep the room pose independent of the model scale and its pivot.
+  const root = new T.Group(),
+    world = new T.Group();
+  scene.add(root);
+  root.add(world);
   let renderer;
   try {
     renderer = new T.WebGLRenderer({
@@ -58,8 +61,6 @@ function start() {
   const sun = new T.DirectionalLight(0xffefd7, 2.24);
   sun.position.set(-72, 104, 49);
   sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -115, right: 115, top: 115, bottom: -115, near: 1, far: 270 });
-  sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.021;
   sun.shadow.bias = -0.00015;
@@ -200,6 +201,8 @@ function start() {
   }
 
   function rebuild(resetCars = true, terrain = true) {
+    applyScale(world, town);
+    if (!terrain) land.resizeShadows();
     if (terrain) {
       land.rebuild(town);
       markSelection();
@@ -299,14 +302,14 @@ function start() {
   function hover(p) {
     if (drag) return;
     if (roadStart) {
-      if (p) preview([roadStart, snap(town, p, drawing)]);
+      if (p) preview([roadStart, snap(town, p, roadStart)]);
       else {
         trace.clear();
         handle(roadStart);
       }
       return;
     }
-    if (!p || !inside(p) || !current()) {
+    if (!p || !validPoint(p) || !current()) {
       hideGhost();
       return;
     }
@@ -379,17 +382,17 @@ function start() {
 
   function down(p) {
     hideGhost();
-    if (!inside(p)) return notify('Hier endet der Spielteppich.');
+    if (!validPoint(p)) return;
 
     notify('');
-    drag = { start: p, points: [roadStart || snap(town, p, drawing)] };
+    drag = { start: p, points: [roadStart || snap(town, p)] };
     if (tool === 'road') handle(drag.points[0]);
   }
   function move(p) {
     if (!drag || tool !== 'road') return;
-    const q = limitPoint(p, drawing);
+    const q = p;
     if (!roadStart && distance(q, drag.points.at(-1)) > 0.32 && drag.points.length < 170) drag.points.push(q);
-    preview([...drag.points, snap(town, p, drawing)]);
+    preview([...drag.points, snap(town, p, drag.points[0])]);
   }
   function up(p) {
     if (!drag) return;
@@ -398,25 +401,35 @@ function start() {
     trace.clear();
     handle(null);
     if (tool !== 'road') return place(start);
-    const end = snap(town, p, drawing);
+    const end = snap(town, p, points[0]);
     if (!roadStart && distance(start, p) < 0.36 && points.length < 3) {
       roadStart = points[0];
       handle(roadStart);
       tone(335);
       return notify('Wähle den Endpunkt deiner Straße.');
     }
-    roadStart = null;
+    function retry(message) {
+      if (roadStart) handle(roadStart);
+      notify(message);
+    }
     if (points.length > 1 && distance(points.at(-1), end) < 1.1) points.pop();
     const path = simplify([...points, end]);
-    if (path.length === 2 && distance(path[0], end) < 0.55) return;
+    if (path.length === 2 && distance(path[0], end) < 0.55)
+      return retry('Wähle einen etwas weiter entfernten Endpunkt.');
     const next = structuredClone(town);
-    if (next.edges.length + path.length > 500) return notify('Entferne zuerst eine Straße.');
-    const test = blank();
-    addPath(test, path, drawing);
-    if (next.items.some((o) => streetOverlaps(test, o)))
-      return notify('Hier steht etwas im Weg. Nutze zuerst „Löschen“.');
+    const stroke = next.serial;
     addPath(next, path, drawing);
-    if (next.edges.length > 500) return notify('Entferne zuerst eine Straße.');
+    const added = { nodes: next.nodes, edges: next.edges.filter((e) => e.stroke === stroke) };
+    if (!added.edges.length) return retry('Hier liegt bereits eine Straße. Wähle einen anderen Endpunkt.');
+    if (next.edges.length > 500) return retry('500 Straßenabschnitte erreicht. Entferne zuerst eine Straße.');
+    const obstacle = next.items.find((o) => streetOverlaps(added, o));
+    if (obstacle)
+      return retry(
+        obstacle.type === 'tree'
+          ? 'Ein Baum ist im Weg. Wähle eine andere Strecke.'
+          : 'Ein Gebäude ist im Weg. Wähle eine andere Strecke.',
+      );
+    roadStart = null;
     edit(next);
   }
   const api = {
@@ -431,6 +444,12 @@ function start() {
     notify,
     hover,
     unsupported,
+    resize(step) {
+      const next = resized(town, step);
+      if (next === town) return;
+      cancel();
+      edit(next, false, false);
+    },
     lanes() {
       configure('lanes');
     },
@@ -446,7 +465,7 @@ function start() {
     },
     reset(id) {
       setTool('road');
-      edit(id === 'sample' ? demo() : blank());
+      edit({ ...(id === 'sample' ? demo() : blank()), size: sizeOf(town) });
     },
     begin() {
       cancel();
@@ -458,7 +477,7 @@ function start() {
       saved = readSave();
       handleId = null;
       height = 0;
-      town = blank();
+      town = { ...blank(), size: saved?.size ?? DEFAULT_SIZE };
       history.length = future.length = 0;
       roadsVisible = true;
       land.setRoadsVisible(true);
@@ -487,6 +506,7 @@ function start() {
     state: () => ({
       tool,
       ...profile(selection() || drawing),
+      ...scaleControls(town, selection() || drawing),
       selected: !!selection(),
       paused,
       roadsVisible,
@@ -500,8 +520,8 @@ function start() {
   };
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  land = landscape(world);
-  const updateXR = setupXR({ renderer, scene, world, camera, button: $('xr'), api });
+  land = landscape(world, sun);
+  const updateXR = setupXR({ renderer, scene, world: root, content: world, camera, button: $('xr'), api });
   let last = 0;
   renderer.setAnimationLoop((time) => {
     if (!renderer.xr.isPresenting) return;
@@ -509,7 +529,7 @@ function start() {
     last = time;
     updateXR();
     if (!traffic) return;
-    if (world.visible && !paused) {
+    if (root.visible && !paused) {
       traffic.update(dt);
       land.step(dt);
     }

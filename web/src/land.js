@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { makeModel } from './models.js';
-import { HALF_X, HALF_Z, LANE_WIDTH as lane, distance, profile, roadWidth } from './map.js';
+import { LANE_WIDTH as lane, distance, profile, roadWidth } from './map.js';
 
 // All static toy parts share a single draw call. Bake transforms, normals and
 // paint instead of keeping a mesh and a scene graph node for every window.
@@ -257,7 +257,7 @@ function redraw(roads, town) {
   map.needsUpdate = true;
 }
 
-export function landscape(world) {
+export function landscape(world, sun) {
   const map = new T.CanvasTexture(document.createElement('canvas'));
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 2;
@@ -280,8 +280,41 @@ export function landscape(world) {
       depthWrite: false,
     }),
   );
-  shadows.scale.set(2 * HALF_X, 1, 2 * HALF_Z);
   shadows.receiveShadow = true;
+  const sunlight = sun.position.clone().sub(sun.target.position).normalize();
+  const normalBias = sun.shadow.normalBias;
+
+  function resizeShadows() {
+    // The light and target inherit the room transform, but Three's shadow
+    // camera and its normal offset use metres. Recompute from local lengths
+    // each time so repeated changes of scale do not accumulate drift.
+    const radius = Math.hypot(shadows.scale.x / 2, shadows.scale.z / 2, 3.4);
+    sun.target.position.copy(shadows.position);
+    sun.position.copy(shadows.position).addScaledVector(sunlight, 2 * radius);
+    const r = radius * world.scale.x;
+    const { camera } = sun.shadow;
+    Object.assign(camera, { left: -r, right: r, top: r, bottom: -r, near: r, far: 3 * r });
+    camera.updateProjectionMatrix();
+    sun.shadow.normalBias = normalBias * world.scale.x;
+    sun.shadow.needsUpdate = true;
+  }
+
+  function fitShadows(town) {
+    // Roads include every driveable point. Include freestanding toys too,
+    // leaving room for the widest lane and the shadow of a windmill.
+    const points = [...town.nodes, ...town.items];
+    shadows.visible = points.length > 0;
+    if (!points.length) points.push({ x: 0, z: 0 });
+    const xs = points.map((p) => p.x),
+      zs = points.map((p) => p.z);
+    const x0 = Math.min(...xs),
+      x1 = Math.max(...xs);
+    const z0 = Math.min(...zs),
+      z1 = Math.max(...zs);
+    shadows.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    shadows.scale.set(x1 - x0 + 9, 1, z1 - z0 + 9);
+    resizeShadows();
+  }
   const selection = new T.Mesh(
     new T.BufferGeometry(),
     new T.MeshBasicMaterial({
@@ -368,7 +401,7 @@ export function landscape(world) {
       else map.dispose();
       setRoadsVisible(roadsVisible);
     }
-    shadows.visible = town.items.length > 0 || town.cars.length > 0 || hasRoads;
+    fitShadows(town);
     const items = JSON.stringify(town.items);
     if (items === toyKey) return;
     toyKey = items;
@@ -401,5 +434,5 @@ export function landscape(world) {
   function step(dt) {
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  return { rebuild, step, setRoadsVisible, highlight };
+  return { rebuild, step, setRoadsVisible, highlight, resizeShadows };
 }

@@ -1,10 +1,8 @@
-// Planar road graph. One unit on the XR floor is 0.125 m.
-export const HALF_X = 80,
-  HALF_Z = 80;
+// Planar road graph in model units. Its extent grows with the player.
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 export const point = (x, z) => ({ x, z });
-export const inside = (p, r = 0) => Math.abs(p.x) <= HALF_X - r && Math.abs(p.z) <= HALF_Z - r;
+export const validPoint = (p) => Number.isFinite(p.x) && Number.isFinite(p.z);
 export const blank = () => ({ nodes: [], edges: [], items: [], cars: [], serial: 1 });
 
 // Saves from the first browser version have neither field.
@@ -23,11 +21,6 @@ export function roadWidth(edge) {
 export function onRoad(hit, margin = 0) {
   return !!hit.edge && hit.d <= roadWidth(hit.edge) / 2 + margin;
 }
-export function limitPoint(p, settings) {
-  const margin = Math.max(1.1, roadWidth(settings) / 2);
-  return point(clamp(p.x, -HALF_X + margin, HALF_X - margin), clamp(p.z, -HALF_Z + margin, HALF_Z - margin));
-}
-
 // Clearance uses the outer edge of every road, including a wider but more
 // distant street at an intersection. A small allowance covers garden plots.
 export function streetOverlaps(graph, obj) {
@@ -69,8 +62,7 @@ export function changeSection(graph, edge, settings) {
   if (!section.length) return false;
   if (roadWidth(shape) > roadWidth(edge)) {
     const wider = { nodes: graph.nodes, edges: section.map((e) => ({ ...e, ...shape })) };
-    const ends = new Set(section.flatMap((e) => [e.a, e.b]));
-    if (graph.nodes.some((n) => ends.has(n.id) && !inside(n, roadWidth(shape) / 2))) return false;
+
     if (graph.items.some((o) => streetOverlaps(wider, o))) return false;
   }
   for (const e of section) Object.assign(e, shape);
@@ -86,24 +78,36 @@ function project(p, a, b) {
 
 export function nearest(graph, p) {
   const dict = new Map(graph.nodes.map((n) => [n.id, n]));
-  let best = { d: Infinity };
+  let best = { d: Infinity },
+    onSurface = false;
   for (const edge of graph.edges) {
     const a = dict.get(edge.a),
       b = dict.get(edge.b),
       at = project(p, a, b),
       d = distance(p, at);
-    if (d < best.d) best = { edge, at, d, a, b };
+    const contains = d <= roadWidth(edge) / 2;
+    if ((contains && !onSurface) || (contains === onSurface && d < best.d)) {
+      onSurface = contains;
+      best = { edge, at, d, a, b };
+    }
   }
   return best;
 }
 
-export function snap(graph, p, settings) {
-  const q = limitPoint(p, settings);
+export function snap(graph, q, start = null) {
   const hit = nearest(graph, q);
   if (!onRoad(hit)) return q;
-  for (const node of [hit.a, hit.b].sort((a, b) => distance(a, q) - distance(b, q)))
-    if (distance(q, node) < 0.57) return point(node.x, node.z);
-  return hit.at;
+  let target = hit.at;
+  for (const node of [hit.a, hit.b].sort((a, b) => distance(a, hit.at) - distance(b, hit.at))) {
+    if (distance(hit.at, node) < 0.57) {
+      target = point(node.x, node.z);
+      break;
+    }
+  }
+  // End caps can be wider than a short extension. Do not trap that stroke
+  // inside the magnet of the very node the player is trying to extend.
+  if (start && distance(start, target) < 0.12 && distance(start, q) >= 0.55) return q;
+  return target;
 }
 
 function crossing(a, b, c, d) {
@@ -195,7 +199,7 @@ export function simplify(samples, tolerance = 0.18) {
 export const radius = (type) => (type === 'tree' ? 0.51 : 1.28);
 export function blocked(p, items) {
   const r = radius(p.type);
-  return !inside(p, r) || items.some((item) => distance(item, p) < r + radius(item.type));
+  return !validPoint(p) || items.some((item) => distance(item, p) < r + radius(item.type));
 }
 
 export function demo() {

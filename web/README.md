@@ -10,7 +10,7 @@ Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeu
 
 Blendet die Quest beim Verlassen des stationären Bereichs auch die Werkzeugleiste aus, stelle die Grenze **bei laufendem Spiel** um. Öffne mit der rechten Meta-Taste den Navigator und wähle oben in der Statusleiste **Grenze → Zu Roomscale wechseln**. Zeichne den freien, sicheren Bereich im Zimmer ein. Die Quest kann für die Startumgebung und für Apps verschiedene Grenzen verwenden. [Anleitung von Meta](https://www.meta.com/help/quest/463504908043519/)
 
-Das Spiel verändert die Systemgrenze nicht. Seine virtuelle Baufläche von 20 × 20 m lässt sich auch von einem festen Standort aus mit dem Zielstrahl nutzen. Das ist keine Aussage über die Größe des sicheren Bewegungsbereichs.
+Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 Gebäude oder Bäume und 32 Fahrzeuge enthalten.
 
 ## Die erste Straße
 
@@ -19,6 +19,14 @@ Das Spiel verändert die Systemgrenze nicht. Seine virtuelle Baufläche von 20 �
 3. **Autos** wählen, bei Bedarf das Modell wechseln und auf die Straße zeigen. Ein weiteres Drücken setzt das Auto ein. Häuser und Bäume auf freien Flächen platzieren. **Beispiel** zweimal wählen, um eine fertige Stadt zu laden. Dieser Schritt ersetzt die aktuelle Stadt und lässt sich rückgängig machen.
 4. Über **Höhe** die ganze Stadt auf eine andere Ebene bringen. Hand oder Controller neben die gewünschte Höhe halten und dort erneut auslösen. **Boden** setzt die Ebene zurück. **Belag aus** lässt die Autos etwa über einen bedruckten Spielteppich fahren.
 5. Mit **Beenden** zurück zur Startseite. Die Brille braucht eine freie Spielfläche. Das Spiel erkennt keine Möbel, Wände oder Stufen.
+
+## Maßstab auf dem Spielteppich
+
+Die Tasten **−** und **+** verändern die Größe der gesamten Stadt in Schritten von fünf Prozentpunkten. Die Mitte der vorhandenen Stadt bleibt dabei am selben Ort. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.
+
+Neue Städte starten mit 35 %. Gespeicherte Städte aus früheren Versionen öffnen sich in der ursprünglichen Größe von 100 %. Beim nächsten Öffnen gilt der zuletzt gespeicherte Maßstab. Die Zentimeteranzeige zeigt die Breite der eingestellten Straße einschließlich Rand. Eine Straße mit je einer Spur pro Richtung ist bei 20 % etwa 5,5 cm breit, bei 35 % etwa 9,5 cm und bei 100 % etwa 27,3 cm.
+
+Am besten zuerst den Maßstab wählen und dann die aufgedruckten Straßen nachzeichnen. Über **Belag aus** lässt sich der Asphalt ausblenden.
 
 ## Hand, Fahrspuren und Richtung
 
@@ -31,7 +39,7 @@ Die gelbe Markierung bei **Hand wechseln** zeigt die aktive Hand. Zum Wechseln m
 
 ## Wie die Stadt an ihrem Platz bleibt
 
-Die Stadt kann sich vom Ursprung jeweils bis zu zehn Meter in alle vier Richtungen erstrecken. Ein Meter entspricht acht Spieleinheiten. Der erste Aufbau orientiert sich am Standort und an der Blickrichtung beim Start. Nach der ersten Änderung legt Little Lanes einen Bodenanker an und speichert dessen dauerhafte Kennung zusammen mit Straßennetz, Fahrzeugen, Objekten und zusätzlicher Höhe im lokalen Browserspeicher. Es gibt einen automatisch gespeicherten Spielstand. Die App sendet keine Raumdaten an einen Server.
+Die Straßen liegen in einem lokalen Koordinatensystem. Bei 100 % entspricht ein Meter acht Spieleinheiten. Der erste Aufbau orientiert sich am Standort und an der Blickrichtung beim Start. Nach der ersten Änderung legt Little Lanes einen Bodenanker an und speichert dessen dauerhafte Kennung zusammen mit Straßennetz, Fahrzeugen, Objekten und zusätzlicher Höhe im lokalen Browserspeicher. Es gibt einen automatisch gespeicherten Spielstand. Die App sendet keine Raumdaten an einen Server.
 
 Beim nächsten Start im selben Profil auf derselben Quest unter derselben Webadresse sucht WebXR den Anker. Nur eine verfügbare, getrackte Pose lässt die Stadt erscheinen. Die Quest kann die Position beim Wiederfinden korrigieren. Bei einer kurzen Lücke im Ankertracking bleibt die Stadt bis zu 1,2 Sekunden sichtbar, solange die Quest den Bodenbezug noch verfolgt. Bearbeiten ist in dieser Pause gesperrt. Dauert die Unterbrechung länger, blendet das Spiel die Stadt aus. **Laden** ruft den Stand vom Sitzungsbeginn ab. Falls der Ort fehlt, zuerst im Raum umsehen und die Suche mit **Laden** wiederholen. **Hierher** zweimal drücken verlegt die Stadt bewusst an den aktuellen Standort und richtet sie nach der Blickrichtung aus.
 

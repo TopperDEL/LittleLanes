@@ -29,3 +29,13 @@ Sammlung für spätere Erweiterungen. Die Reihenfolge ist offen. Die Ideen gehö
 - Ein Kind baut Straßen, ein anderes fährt mit einem ausgewählten Auto hindurch.
 - Städte als Baupläne teilen. Den Standort im Zimmer legt jede Familie selbst fest.
 - Die eigene Stadt aus dem Fahrzeug oder aus der Luft erkunden.
+
+## Vorhandene Spielteppiche übernehmen
+
+1. Einen flach liegenden Teppich möglichst vollständig von oben fotografieren und das Bild importieren.
+2. Perspektive entzerren, Straßenverläufe erkennen und daraus Mittellinien und Kreuzungen erzeugen.
+3. In der Quest die vier Ecken des echten Teppichs markieren und Maßstab, Drehung und Lage darauf abstimmen.
+4. Eine Vorschau zeigen. Falsch verbundene Strecken, Parkplätze und Kreisverkehre von Hand korrigieren lassen.
+5. Asphalt ausblenden, Probefahrt starten und das Straßennetz mit dem Raumanker speichern.
+
+Als spätere Variante den direkten Scan im Headset prüfen. Voraussetzung ist verlässlicher Zugriff auf die Kamerabilder im Quest-Browser.

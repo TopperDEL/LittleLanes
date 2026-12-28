@@ -1,11 +1,10 @@
-import { HALF_X, HALF_Z } from './map.js';
 import { Room } from './room.js';
 import { HandInput } from './input.js';
 import * as THREE from 'three';
 
-// One road unit is 12.5 cm. The town stays in local-floor space while the
-// toolbar follows the player independently.
-const SCALE = 0.125;
+// Avoid projecting almost horizontal rays to remote points. This range
+// travels with the controller and never constrains the town's coordinates.
+const MAX_RAY_METRES = 15;
 const INK = '#223954';
 const TOOLS = [
   ['road', 'Straße', 'M7 3L3 21M17 3L21 21M12 4v3M12 11v3M12 18v3'],
@@ -67,6 +66,10 @@ function makeToolbar() {
       direction = 'both',
       selected,
       hand,
+      size,
+      widthCm,
+      smaller,
+      bigger,
     } = state;
     const active = heightMode ? 'height' : tool;
     const key = [
@@ -83,6 +86,10 @@ function makeToolbar() {
       direction,
       selected,
       hand,
+      size,
+      widthCm,
+      smaller,
+      bigger,
       height,
       hint,
       ...hover,
@@ -161,8 +168,26 @@ function makeToolbar() {
       house: 'Wähle einen freien Platz für dein Gebäude',
       tree: 'Wähle einen freien Platz für deinen Baum',
     };
-    if (hint || heightMode) box(26, 394, 1450, 72, '#ffe6ad', 23);
-    text(hint || defaults[active], 750, 433, 1420);
+    if (hint || heightMode) box(26, 391, 771, 80, '#ffe6ad', 23);
+    const help = hint || defaults[active];
+    if (help.length > 41) {
+      // Wrap long placement and tracking messages without shrinking the
+      // size controls or changing the positions of other targets.
+      const middle = Math.floor(help.length / 2);
+      const before = help.lastIndexOf(' ', middle);
+      const after = help.indexOf(' ', middle);
+      const at = after < 0 || middle - before < after - middle ? before : after;
+      text(help.slice(0, at), 411, 414, 744, 30);
+      text(help.slice(at + 1), 411, 449, 744, 30);
+    } else text(help, 411, 433, 744, 32);
+    box(812, 391, 652, 80, '#f4eee0', 23);
+    button('smaller', 812, 388, 120, 86, '#ffcf39', smaller && !locked);
+    text('−', 872, 433, 88, 55);
+    button('bigger', 1344, 388, 120, 86, '#ffcf39', bigger && !locked);
+    text('+', 1404, 433, 88, 55);
+    ctx.globalAlpha = 1;
+    const cm = widthCm.toFixed(1).replace('.', ',');
+    text(size + ' % · ' + cm + ' cm Straße', 1138, 433, 396, 32);
     text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1624, 433, 266);
     map.needsUpdate = true;
   }
@@ -204,20 +229,9 @@ function makePointer() {
   return { group, draw };
 }
 
-function adjustShadows(world, scale) {
-  world.traverse((light) => {
-    if (!light.isDirectionalLight || !light.castShadow) return;
-    const { camera } = light.shadow;
-    for (const key of ['left', 'right', 'top', 'bottom', 'near', 'far']) camera[key] *= scale;
-    light.shadow.normalBias *= scale;
-    camera.updateProjectionMatrix();
-    light.shadow.needsUpdate = true;
-  });
-}
-
 // Read targetRaySpace for both Touch controllers and hand pinches. Using the
 // event frame gives the pose at select time, even between animation frames.
-function playSession({ renderer, scene, world, camera, api }, session) {
+function playSession({ renderer, scene, world, content, camera, api }, session) {
   const xr = renderer.xr;
   const space = xr.getReferenceSpace();
   const desktop = camera.clone(false);
@@ -226,8 +240,6 @@ function playSession({ renderer, scene, world, camera, api }, session) {
   renderer.setClearColor(0x000000, 0);
   camera.near = 0.025;
   camera.far = 30;
-  adjustShadows(world, SCALE);
-  world.scale.setScalar(SCALE);
   api.cancel();
 
   const room = new Room(session, space, world, api);
@@ -313,11 +325,11 @@ function playSession({ renderer, scene, world, camera, api }, session) {
       return;
     }
     const distance = point.distanceTo(ray.origin);
-    world.worldToLocal(point);
-    if (Math.abs(point.x) > HALF_X || Math.abs(point.z) > HALF_Z) {
+    if (distance > MAX_RAY_METRES) {
       if (draw) pointer.draw(ray);
-      return;
+      return { tooFar: true };
     }
+    content.worldToLocal(point);
     if (draw) pointer.draw(ray, distance, !!drag);
     return { x: point.x, z: point.z };
   }
@@ -357,6 +369,8 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     roads: () => api.toggleRoads(),
     lanes: () => api.lanes(),
     direction: () => api.direction(),
+    smaller: () => api.resize(-1),
+    bigger: () => api.resize(1),
     hand: () => {
       const side = input.swap(performance.now());
       if (side)
@@ -378,7 +392,8 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     const confirmed = pending?.action === action && performance.now() < pending.until;
     // Preserve selected segments and pending road starts while adjusting
     // parameters. The editor also handles undo of a pending start itself.
-    if (!['undo', 'lanes', 'direction', 'pause', 'roads', 'hand'].includes(action)) cancel();
+    if (!['undo', 'lanes', 'direction', 'pause', 'roads', 'hand', 'smaller', 'bigger'].includes(action))
+      cancel();
     else {
       pending = feedback = null;
       heightMode = false;
@@ -387,6 +402,12 @@ function playSession({ renderer, scene, world, camera, api }, session) {
       pending = { action, until: performance.now() + 5000 };
     } else if (actions[action]) actions[action]();
     else api.setTool(action);
+  }
+  function outOfReach() {
+    feedback = {
+      text: 'Das Ziel ist über 15 m entfernt. Wähle einen näheren Punkt.',
+      until: performance.now() + 3000,
+    };
   }
   function start({ frame, inputSource }) {
     if (drag || !initialized || session.visibilityState !== 'visible') return;
@@ -398,6 +419,7 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     }
     pending = feedback = null;
     if (heightMode) return measure(frame, inputSource);
+    if (hit?.tooFar) return outOfReach();
     if (!hit) {
       feedback = { text: 'Ziele auf die Spielfläche in deiner Nähe.', until: performance.now() + 2300 };
       return;
@@ -406,10 +428,16 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     api.down(hit);
   }
   function move(hit, release) {
+    if (hit?.tooFar) {
+      cancel();
+      return outOfReach();
+    }
     if (!hit || hit.ui) return cancel();
     const { origin } = drag;
-    // Suppress hand jitter around the starting point of a tap.
-    if (Math.hypot(hit.x - origin.x, hit.z - origin.z) > 0.25) drag.moved = true;
+    // At small scales the tap tolerance must still cover a little physical
+    // pinch jitter, regardless of how many road units that represents.
+    const movement = Math.hypot(hit.x - origin.x, hit.z - origin.z) * content.scale.x;
+    if (movement > Math.max(0.018, 0.25 * content.scale.x)) drag.moved = true;
     if (release) {
       api.up(drag.moved ? hit : origin);
       drag = null;
@@ -469,8 +497,6 @@ function playSession({ renderer, scene, world, camera, api }, session) {
       camera.copy(desktop, false);
       world.position.set(0, 0, 0);
       world.quaternion.identity();
-      world.scale.setScalar(1);
-      adjustShadows(world, 1 / SCALE);
     },
     { once: true },
   );
@@ -501,7 +527,7 @@ function playSession({ renderer, scene, world, camera, api }, session) {
     if (!drag && tracked.some((source) => source !== active && aim(frame, source)?.action === 'hand')) {
       hover.add('hand');
     }
-    api.hover(drag || heightMode || hit?.ui ? null : (hit ?? null));
+    api.hover(drag || heightMode || hit?.ui || hit?.tooFar ? null : (hit ?? null));
     if (pending && now >= pending.until) pending = null;
     if (feedback && now >= feedback.until) feedback = null;
     const state = api.state();
