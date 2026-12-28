@@ -1,57 +1,65 @@
-﻿using MagicCARpet.Contracts.Models;
+using MagicCARpet.Contracts.Models;
 
-namespace MagicCARpet.Services
+namespace MagicCARpet.Services;
+
+public sealed class PathFinderService
 {
-    public class PathFinderService
+    public List<Node> FindShortestPath(Node start, Node target, IReadOnlyList<Node> nodes)
     {
-        public List<Node> FindShortestPath(Node start, Node target, List<Node> nodes)
+        var allowed = nodes.ToHashSet();
+        if (!allowed.Contains(start) || !allowed.Contains(target)) return [];
+        return Reconstruct(start, target, Search(start, allowed));
+    }
+
+    internal List<Node> FindTrip(Node start, HashSet<Node> endpoints, Random random)
+    {
+        // A single directed search gives us both reachable destinations and their routes.
+        var parents = Search(start);
+        if (parents.Count == 0) return [];
+
+        var destinations = parents.Keys.ToList();
+        if (random.Next(4) != 0 && destinations.Any(endpoints.Contains))
+            destinations.RemoveAll(n => !endpoints.Contains(n));
+
+        return Reconstruct(start, destinations[random.Next(destinations.Count)], parents);
+    }
+
+    private static Dictionary<Node, Node> Search(Node start, HashSet<Node>? allowed = null)
+    {
+        var distances = new Dictionary<Node, float> { [start] = 0 };
+        var parents = new Dictionary<Node, Node>();
+        var pending = new PriorityQueue<Node, float>();
+        pending.Enqueue(start, 0);
+
+        while (pending.TryDequeue(out var current, out var distance))
         {
-            Dictionary<Node, float> distance = new Dictionary<Node, float>();
-            Dictionary<Node, Node> previous = new Dictionary<Node, Node>();
-            List<Node> unvisited = new List<Node>();
-
-            foreach (var node in nodes)
+            if (distance > distances[current]) continue;
+            foreach (var exit in current.Connections)
             {
-                distance[node] = int.MaxValue;
-                previous[node] = null;
-                unvisited.Add(node);
+                if (allowed != null && !allowed.Contains(exit.Target)) continue;
+
+                var next = distance + exit.Length;
+                if (distances.TryGetValue(exit.Target, out var best) && next >= best) continue;
+                distances[exit.Target] = next;
+                parents[exit.Target] = current;
+                pending.Enqueue(exit.Target, next);
             }
-
-            distance[start] = 0;
-
-            while (unvisited.Count > 0)
-            {
-                Node current = null;
-                foreach (var node in unvisited)
-                {
-                    if (current == null || distance[node] < distance[current])
-                    {
-                        current = node;
-                    }
-                }
-
-                unvisited.Remove(current);
-
-                foreach (var (neighbor, weight) in current.Connections)
-                {
-                    float alt = distance[current] + weight;
-                    if (alt < distance[neighbor])
-                    {
-                        distance[neighbor] = alt;
-                        previous[neighbor] = current;
-                    }
-                }
-            }
-
-            List<Node> path = new List<Node>();
-            Node temp = target;
-            while (temp != null)
-            {
-                path.Insert(0, temp);
-                temp = previous[temp];
-            }
-
-            return path;
         }
+
+        return parents;
+    }
+
+    private static List<Node> Reconstruct(Node start, Node target, Dictionary<Node, Node> parents)
+    {
+        if (start != target && !parents.ContainsKey(target)) return [];
+        var path = new List<Node> { target };
+        while (target != start)
+        {
+            target = parents[target];
+            path.Add(target);
+        }
+
+        path.Reverse();
+        return path;
     }
 }
