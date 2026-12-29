@@ -18,7 +18,24 @@ Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen.
 2. Mit dem Controller oder dem Handstrahl auf den Boden zielen. Mit dem Auslöser oder einem Pinch zwei Punkte setzen oder gedrückt halten und ziehen. Kreuzungen verbinden sich. **Zurück** verwirft auch einen begonnenen Abschnitt.
 3. **Autos** wählen, bei Bedarf das Modell wechseln und auf die Straße zeigen. Ein weiteres Drücken setzt das Auto ein. Häuser und Bäume auf freien Flächen platzieren. **Beispiel** zweimal wählen, um eine fertige Stadt zu laden. Dieser Schritt ersetzt die aktuelle Stadt und lässt sich rückgängig machen.
 4. Über **Höhe** die ganze Stadt auf eine andere Ebene bringen. Hand oder Controller neben die gewünschte Höhe halten und dort erneut auslösen. **Boden** setzt die Ebene zurück. **Belag aus** lässt die Autos etwa über einen bedruckten Spielteppich fahren.
-5. Mit **Beenden** zurück zur Startseite. Die Brille braucht eine freie Spielfläche. Das Spiel erkennt keine Möbel, Wände oder Stufen.
+5. Mit **Beenden** zurück zur Startseite. Halte deine Laufwege frei. Das Spiel warnt dich nicht vor Möbeln, Wänden oder Stufen.
+
+## Wenn echte Dinge die Stadt verdecken
+
+Stelle einen offenen Papptunnel über eine Straße und schau von oben auf die Autos. Mit einer aktuellen Tiefenkarte der Quest verschwinden die Autos unter dem Dach und tauchen auf der anderen Seite wieder auf. Hebst du den Tunnel an, siehst du die Straße wieder. Die Autos fahren auf ihren gewohnten Wegen weiter. Die Verdeckung verändert weder die Verkehrsregeln noch den Verlauf der Straßen.
+
+Tippe unten rechts in der Werkzeugleiste auf **Verdeckung**, um die Einstellung zu wechseln. Sie gilt für die ganze Stadt. Werkzeugleiste und Zielstrahl bleiben sichtbar.
+
+| Einstellung | Wann sie hilft |
+| --- | --- |
+| Normal | Voreinstellung. Gleicht kleine Messfehler am Boden oder auf dem Tisch aus (etwa 2 cm). |
+| Teppich | Wenn die Straße auf einem unebenen Teppich flackert, vergrößert sich die Toleranz auf etwa 4 cm. |
+| Aus | Zeigt die Stadt vollständig, auch hinter echten Gegenständen. |
+| Fein | Für flache Gegenstände auf ebenem Untergrund. Die Toleranz beträgt etwa 7 mm. |
+
+Die Werte sind Toleranzen für die Darstellung. Sehr dünne, glänzende oder durchsichtige Dinge und schnelle Bewegungen können Lücken an den Kanten hinterlassen. Stelle über **Höhe** zuerst die richtige Spielfläche ein. Eine falsche Höhe kann die Straße im Untergrund verschwinden lassen.
+
+**Ohne Tiefe** bedeutet, dass der Browser in dieser Sitzung keine unterstützte Tiefenerfassung freigegeben hat. **Warte …** erscheint, solange die Tiefenbilder fehlen. Du kannst in beiden Fällen weiterspielen. Die Verdeckung setzt bei neuen Messdaten automatisch wieder ein. Die App verarbeitet die Tiefenbilder nur für die aktuelle Darstellung und speichert oder überträgt sie nicht.
 
 ## Maßstab auf dem Spielteppich
 
@@ -68,5 +85,8 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 
 - Eine Kurve zeichnen, einen Abzweig setzen und nur die Kurve bis zur Kreuzung auf Einbahn umstellen. Beide Pfeilrichtungen und die Spurenzahl mit tatsächlichem Verkehr vergleichen.
 - Die aktive Hand kurz aus dem Sichtfeld nehmen. Mit der anderen Hand darf keine Straße entstehen, bis die Hand bewusst gewechselt wird.
+- Bei 35 % und 100 % einen Karton zwischen Brille und Stadt bewegen. Prüfen, ob beide Augen die passende Kante sehen und ob Autos, Straße, Schatten und Bäume dahinter verschwinden. Vor dem Karton müssen die Autos sichtbar bleiben. Auch mit verdeckter Stadt müssen Menü und Zielstrahl bedienbar sein.
+- Auf dem Boden und auf einer über **Höhe** gewählten Tischplatte alle vier Stufen durchschalten. **Aus** muss die vollständige Stadt zeigen. Ein Wechsel darf keine angefangene Straße löschen.
+- Die Sitzung unterbrechen, wieder aufnehmen und neu starten. Ohne Tiefenfreigabe und bei vorübergehend fehlenden Messwerten darf kein altes Tiefenbild die Stadt verdecken.
 
 Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am physischen Gerät stehen aus.

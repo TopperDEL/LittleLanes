@@ -521,7 +521,16 @@ function start() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   land = landscape(world, sun);
-  const updateXR = setupXR({ renderer, scene, world: root, content: world, camera, button: $('xr'), api });
+  const updateXR = setupXR({
+    renderer,
+    scene,
+    world: root,
+    content: world,
+    camera,
+    button: $('xr'),
+    api,
+    materials: [...land.materials, pathMesh.material, ghostPaint],
+  });
   let last = 0;
   renderer.setAnimationLoop((time) => {
     if (!renderer.xr.isPresenting) return;

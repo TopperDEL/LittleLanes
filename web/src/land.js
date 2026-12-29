@@ -434,5 +434,6 @@ export function landscape(world, sun) {
   function step(dt) {
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  return { rebuild, step, setRoadsVisible, highlight, resizeShadows };
+  const materials = [paint, roads.material, selection.material, shadows.material];
+  return { rebuild, step, setRoadsVisible, highlight, resizeShadows, materials };
 }

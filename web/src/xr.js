@@ -1,5 +1,6 @@
 import { Room } from './room.js';
 import { HandInput } from './input.js';
+import { createOcclusion, requestAR } from './occlusion.js';
 import * as THREE from 'three';
 
 // Avoid projecting almost horizontal rays to remote points. This range
@@ -30,8 +31,15 @@ function makeToolbar() {
   const mesh = new THREE.Mesh(
     // Keep the original two rows at their familiar pointing heights.
     new THREE.PlaneGeometry(1.5, 0.41).translate(0, -0.045, 0),
-    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }),
+    new THREE.MeshBasicMaterial({
+      map,
+      transparent: true,
+      toneMapped: false,
+      depthTest: false,
+      depthWrite: false,
+    }),
   );
+  mesh.renderOrder = 90;
   mesh.visible = false;
 
   function box(x, y, w, h, color, radius) {
@@ -70,6 +78,7 @@ function makeToolbar() {
       widthCm,
       smaller,
       bigger,
+      depth,
     } = state;
     const active = heightMode ? 'height' : tool;
     const key = [
@@ -90,6 +99,7 @@ function makeToolbar() {
       widthCm,
       smaller,
       bigger,
+      depth.label,
       height,
       hint,
       ...hover,
@@ -168,7 +178,7 @@ function makeToolbar() {
       house: 'Wähle einen freien Platz für dein Gebäude',
       tree: 'Wähle einen freien Platz für deinen Baum',
     };
-    if (hint || heightMode) box(26, 391, 771, 80, '#ffe6ad', 23);
+    if (hint || heightMode) box(26, 391, 692, 80, '#ffe6ad', 23);
     const help = hint || defaults[active];
     if (help.length > 41) {
       // Wrap long placement and tracking messages without shrinking the
@@ -177,18 +187,22 @@ function makeToolbar() {
       const before = help.lastIndexOf(' ', middle);
       const after = help.indexOf(' ', middle);
       const at = after < 0 || middle - before < after - middle ? before : after;
-      text(help.slice(0, at), 411, 414, 744, 30);
-      text(help.slice(at + 1), 411, 449, 744, 30);
-    } else text(help, 411, 433, 744, 32);
-    box(812, 391, 652, 80, '#f4eee0', 23);
-    button('smaller', 812, 388, 120, 86, '#ffcf39', smaller && !locked);
-    text('−', 872, 433, 88, 55);
-    button('bigger', 1344, 388, 120, 86, '#ffcf39', bigger && !locked);
-    text('+', 1404, 433, 88, 55);
+      text(help.slice(0, at), 372, 414, 663, 30);
+      text(help.slice(at + 1), 372, 449, 663, 30);
+    } else text(help, 372, 433, 663, 32);
+    box(724, 391, 526, 80, '#f4eee0', 23);
+    button('smaller', 724, 388, 108, 86, '#ffcf39', smaller && !locked);
+    text('−', 778, 433, 88, 55);
+    button('bigger', 1142, 388, 108, 86, '#ffcf39', bigger && !locked);
+    text('+', 1196, 433, 88, 55);
     ctx.globalAlpha = 1;
     const cm = widthCm.toFixed(1).replace('.', ',');
-    text(size + ' % · ' + cm + ' cm Straße', 1138, 433, 396, 32);
-    text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1624, 433, 266);
+    text(size + ' % · ' + cm + ' cm Straße', 987, 433, 296, 29);
+    text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1356, 433, 190, 29);
+    button('depth', 1460, 388, 318, 86, depth.label === 'Aus' ? '#e3eaf7' : '#cfece5', depth.available);
+    text('Verdeckung', 1619, 416, 276, 29);
+    text(depth.label, 1619, 448, 276, 28);
+    ctx.globalAlpha = 1;
     map.needsUpdate = true;
   }
   function actionAt(uv) {
@@ -231,7 +245,7 @@ function makePointer() {
 
 // Read targetRaySpace for both Touch controllers and hand pinches. Using the
 // event frame gives the pose at select time, even between animation frames.
-function playSession({ renderer, scene, world, content, camera, api }, session) {
+function playSession({ renderer, scene, world, content, camera, api }, session, depth) {
   const xr = renderer.xr;
   const space = xr.getReferenceSpace();
   const desktop = camera.clone(false);
@@ -273,8 +287,7 @@ function playSession({ renderer, scene, world, content, camera, api }, session) 
     room.setHeight(height);
     plane.constant = -height;
   }
-  function followHead(frame, now) {
-    const viewer = frame.getViewerPose(space);
+  function followHead(viewer, now) {
     if (!viewer) return;
     const { position, orientation } = viewer.transform;
     head.copy(position);
@@ -367,6 +380,9 @@ function playSession({ renderer, scene, world, content, camera, api }, session) 
     pause: () => api.pause(),
     cycle: () => api.cycle(),
     roads: () => api.toggleRoads(),
+    depth: () => {
+      feedback = { text: depth.cycle(), until: performance.now() + 2600 };
+    },
     lanes: () => api.lanes(),
     direction: () => api.direction(),
     smaller: () => api.resize(-1),
@@ -392,7 +408,9 @@ function playSession({ renderer, scene, world, content, camera, api }, session) 
     const confirmed = pending?.action === action && performance.now() < pending.until;
     // Preserve selected segments and pending road starts while adjusting
     // parameters. The editor also handles undo of a pending start itself.
-    if (!['undo', 'lanes', 'direction', 'pause', 'roads', 'hand', 'smaller', 'bigger'].includes(action))
+    if (
+      !['undo', 'lanes', 'direction', 'pause', 'roads', 'hand', 'smaller', 'bigger', 'depth'].includes(action)
+    )
       cancel();
     else {
       pending = feedback = null;
@@ -505,11 +523,13 @@ function playSession({ renderer, scene, world, content, camera, api }, session) 
     const frame = xr.getFrame();
     if (!frame) return;
     const now = performance.now();
-    followHead(frame, now);
+    const viewer = frame.getViewerPose(space);
+    followHead(viewer, now);
     if (initialized) {
       room.update(frame, head, Math.atan2(-forward.x, -forward.z));
       plane.constant = -world.position.y;
     }
+    depth.update(viewer, world.position.y);
     if (room.locked && drag) cancel();
     hover.clear();
     pointer.group.visible = false;
@@ -534,6 +554,7 @@ function playSession({ renderer, scene, world, content, camera, api }, session) 
     state.locked = room.locked;
     state.canMove = room.canMove;
     state.hand = input.side;
+    state.depth = depth;
     const missing = !active && tracked.length ? 'Mit der anderen Hand auf „Hand wechseln“ zielen.' : '';
     const hint = prompts[pending?.action] || room.hint || feedback?.text || missing || state.message;
     toolbar.paint(state, hover, heightMode, room.height, hint);
@@ -542,6 +563,7 @@ function playSession({ renderer, scene, world, content, camera, api }, session) 
 
 export function setupXR(context) {
   const { renderer, button, api } = context;
+  const startDepth = createOcclusion(renderer, context.materials);
   button.hidden = false;
   let update;
   renderer.xr.enabled = true;
@@ -551,15 +573,12 @@ export function setupXR(context) {
     button.disabled = true;
     let session;
     try {
-      session = await navigator.xr.requestSession('immersive-ar', {
-        requiredFeatures: ['local-floor'],
-        optionalFeatures: ['hand-tracking', 'anchors'],
-      });
+      session = await requestAR(navigator.xr);
       if (session.environmentBlendMode !== 'alpha-blend') {
         throw new Error('Passthrough unavailable');
       }
       await renderer.xr.setSession(session);
-      update = playSession(context, session);
+      update = playSession(context, session, startDepth(session));
       session.addEventListener(
         'end',
         () => {
