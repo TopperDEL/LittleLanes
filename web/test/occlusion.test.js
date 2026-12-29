@@ -13,15 +13,32 @@ test('depth is optional and a legacy session keeps hands, room anchors and floor
       return 'started';
     },
   });
-  assert.equal(result, 'started');
+  assert.deepEqual(result, { session: 'started', depthError: 'NotSupportedError' });
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0].requiredFeatures, ['local-floor']);
   assert.ok(calls[0].optionalFeatures.includes('depth-sensing'));
   assert.deepEqual(calls[0].depthSensing.usagePreference, ['gpu-optimized']);
-  assert.deepEqual(calls[0].depthSensing.dataFormatPreference, ['float32']);
+  assert.deepEqual(calls[0].depthSensing.dataFormatPreference, ['unsigned-short', 'float32']);
   assert.equal(calls[0].depthSensing.matchDepthView, true);
   assert.deepEqual(calls[1].optionalFeatures, ['hand-tracking', 'anchors']);
   assert.equal(calls[1].depthSensing, undefined);
+  const session = Object.assign(new EventTarget(), { enabledFeatures: ['anchors'] });
+  const depth = createOcclusion({ xr: {} }, [])(session, result.depthError);
+  assert.equal(depth.diagnostics[1], 'Tiefenanfrage · NotSupportedError');
+});
+
+test('older WebXR implementations rejecting the new enum can still grant float32', async () => {
+  const attempts = [];
+  const result = await requestAR({
+    async requestSession(type, options) {
+      const formats = options.depthSensing.dataFormatPreference;
+      attempts.push(formats);
+      if (formats.includes('unsigned-short')) throw new TypeError('Unknown format');
+      return 'legacy';
+    },
+  });
+  assert.deepEqual(result, { session: 'legacy' });
+  assert.deepEqual(attempts, [['unsigned-short', 'float32'], ['float32']]);
 });
 
 test('refusing the XR session never triggers a second permission request', async () => {
@@ -46,14 +63,15 @@ test('without a grant the app does not touch protected depth APIs or modify mate
   depth.update({ views: [{}, {}] }, 0);
   assert.equal(depth.available, false);
   assert.equal(depth.label, 'Ohne Tiefe');
+  assert.deepEqual(depth.diagnostics, ['Browser ohne Tiefenzugriff', 'WebXR ohne depth-sensing']);
   assert.equal(material.version, 0);
 });
 
-function fixture() {
+function fixture(format = 'float32') {
   const session = Object.assign(new EventTarget(), {
     enabledFeatures: ['depth-sensing'],
     depthUsage: 'gpu-optimized',
-    depthDataFormat: 'float32',
+    depthDataFormat: format,
     visibilityState: 'visible',
     depthActive: true,
   });
@@ -117,6 +135,76 @@ function compile(paint, source = ShaderLib.lambert) {
   paint.onBeforeCompile(shader);
   return shader;
 }
+
+test('linear unsigned-short uses integer sampling and a compatible empty texture during gaps', () => {
+  const { step, paint, depth, session } = fixture('unsigned-short');
+  const linear = {
+    textureType: 'texture-array',
+    texture: {},
+    rawValueToMeters: 0.001,
+    width: 256,
+    height: 192,
+  };
+  step(linear);
+  const { uniforms: u, fragmentShader } = compile(paint);
+  assert.match(fragmentShader, /uniform highp usampler2DArray roomDepth/);
+  assert.deepEqual(u.depthParams.value.toArray(), [0, 1, 0.001]);
+  assert.equal(u.roomDepth.value.sourceTexture, linear.texture);
+  assert.deepEqual(depth.diagnostics, ['Tiefenbilder aktiv · linear', 'GPU · unsigned-short · 256 × 192']);
+  step(null);
+  const empty = u.roomDepth.value;
+  assert.ok(empty.image.data instanceof Uint16Array);
+  assert.equal(u.floorTolerance.value, 0);
+  step(linear);
+  assert.equal(u.roomDepth.value.sourceTexture, linear.texture);
+  depth.cycle();
+  depth.cycle();
+  step(linear);
+  assert.equal(u.roomDepth.value, empty);
+  assert.equal(depth.diagnostics[0], 'Verdeckung ausgeschaltet');
+  depth.cycle();
+  step(linear);
+  session.dispatchEvent(new Event('end'));
+  assert.equal(u.roomDepth.value, empty);
+  assert.equal(u.floorTolerance.value, 0);
+});
+
+test('projected unsigned-short depth uses the normalized sampler and near/far conversion', () => {
+  const { step, paint, depth } = fixture('unsigned-short');
+  step({ texture: {}, rawValueToMeters: 0.001 });
+  const linearKey = paint.customProgramCacheKey();
+  step(sample);
+  const { uniforms: u, fragmentShader } = compile(paint);
+  assert.notEqual(paint.customProgramCacheKey(), linearKey);
+  assert.match(fragmentShader, /uniform highp sampler2DArray roomDepth/);
+  assert.deepEqual(u.depthParams.value.toArray(), [0.1, 0.99, 1]);
+  assert.deepEqual(depth.diagnostics, ['Tiefenbilder aktiv · projiziert', 'GPU · unsigned-short']);
+});
+
+test('diagnostics distinguish an unsupported format from a missing depth grant', () => {
+  const { depth, paint } = fixture('luminance-alpha');
+  assert.equal(depth.available, false);
+  assert.equal(depth.label, 'Ohne Tiefe');
+  assert.deepEqual(depth.diagnostics, ['Unbekanntes Tiefenformat', 'GPU · luminance-alpha']);
+  assert.equal(paint.version, 0);
+});
+
+test('diagnostics report missing frames, errors and pauses, then show active depth on recovery', () => {
+  const { step, depth, session } = fixture();
+  step(null);
+  assert.equal(depth.label, 'Warte …');
+  assert.deepEqual(depth.diagnostics, ['Warte auf Tiefenbilder', 'GPU · float32']);
+  step({ ...sample, textureType: 'texture' });
+  assert.equal(depth.diagnostics[0], 'Kein Stereo-Array · texture');
+  step(new DOMException('Unavailable', 'InvalidStateError'));
+  assert.equal(depth.diagnostics[0], 'Sensorfehler · InvalidStateError');
+  session.depthActive = false;
+  step(sample);
+  assert.equal(depth.diagnostics[0], 'Tiefenerfassung pausiert');
+  session.depthActive = true;
+  step(sample);
+  assert.deepEqual(depth.diagnostics, ['Tiefenbilder aktiv · projiziert', 'GPU · float32']);
+});
 
 test('live stereo data uses each eye viewport, physical table height and refreshed array texture', () => {
   const { step, counts, paint, cameras, depth } = fixture();

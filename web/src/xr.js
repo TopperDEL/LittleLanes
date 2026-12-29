@@ -58,6 +58,7 @@ function makeToolbar() {
   ctx.lineWidth = 2.2;
   ctx.lineCap = ctx.lineJoin = 'round';
   let previous;
+  let showDepthInfo = false;
   let targets = [];
   function paint(state, hover, heightMode, height, hint) {
     const {
@@ -80,6 +81,7 @@ function makeToolbar() {
       bigger,
       depth,
     } = state;
+    const diagnostics = showDepthInfo ? depth.diagnostics : null;
     const active = heightMode ? 'height' : tool;
     const key = [
       locked,
@@ -100,6 +102,7 @@ function makeToolbar() {
       smaller,
       bigger,
       depth.label,
+      diagnostics,
       height,
       hint,
       ...hover,
@@ -190,18 +193,33 @@ function makeToolbar() {
       text(help.slice(0, at), 372, 414, 663, 30);
       text(help.slice(at + 1), 372, 449, 663, 30);
     } else text(help, 372, 433, 663, 32);
-    box(724, 391, 526, 80, '#f4eee0', 23);
-    button('smaller', 724, 388, 108, 86, '#ffcf39', smaller && !locked);
-    text('−', 778, 433, 88, 55);
-    button('bigger', 1142, 388, 108, 86, '#ffcf39', bigger && !locked);
-    text('+', 1196, 433, 88, 55);
-    ctx.globalAlpha = 1;
-    const cm = widthCm.toFixed(1).replace('.', ',');
-    text(size + ' % · ' + cm + ' cm Straße', 987, 433, 296, 29);
-    text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1356, 433, 190, 29);
-    button('depth', 1460, 388, 318, 86, depth.label === 'Aus' ? '#e3eaf7' : '#cfece5', depth.available);
-    text('Verdeckung', 1619, 416, 276, 29);
-    text(depth.label, 1619, 448, 276, 28);
+    if (diagnostics) {
+      box(724, 391, 724, 80, '#dfe9fa', 23);
+      text(diagnostics[0], 1086, 416, 682, 30);
+      text(diagnostics[1], 1086, 448, 682, 28);
+    } else {
+      box(724, 391, 526, 80, '#f4eee0', 23);
+      button('smaller', 724, 388, 108, 86, '#ffcf39', smaller && !locked);
+      text('−', 778, 433, 88, 55);
+      button('bigger', 1142, 388, 108, 86, '#ffcf39', bigger && !locked);
+      text('+', 1196, 433, 88, 55);
+      ctx.globalAlpha = 1;
+      const cm = widthCm.toFixed(1).replace('.', ',');
+      text(size + ' % · ' + cm + ' cm Straße', 987, 433, 296, 29);
+      text(height ? 'Höhe ' + Math.round(height * 100) + ' cm' : 'Am Boden', 1356, 433, 190, 29);
+    }
+    button('depth', 1454, 388, 228, 86, depth.label === 'Aus' ? '#e3eaf7' : '#cfece5', depth.available);
+    text('Verdeckung', 1568, 416, 204, 29);
+    text(depth.label, 1568, 448, 204, 28);
+    // Keep diagnostics accessible even when the browser declined depth.
+    button('depthInfo', 1684, 388, 94, 86, showDepthInfo ? '#ffcf39' : '#dfe9fa', true);
+    if (!showDepthInfo) {
+      ctx.strokeStyle = INK;
+      ctx.beginPath();
+      ctx.arc(1731, 431, 24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    text(showDepthInfo ? '×' : 'i', 1731, 433, 65, showDepthInfo ? 49 : 35);
     ctx.globalAlpha = 1;
     map.needsUpdate = true;
   }
@@ -210,7 +228,10 @@ function makeToolbar() {
       py = (1 - uv.y) * canvas.height;
     return targets.find(({ x, y, w, h }) => px >= x && px <= x + w && py >= y && py <= y + h)?.id;
   }
-  return { mesh, paint, actionAt };
+  function toggleDepthInfo() {
+    showDepthInfo = !showDepthInfo;
+  }
+  return { mesh, paint, actionAt, toggleDepthInfo };
 }
 
 function makePointer() {
@@ -405,6 +426,7 @@ function playSession({ renderer, scene, world, content, camera, api }, session, 
     empty: () => api.reset('empty'),
   };
   function choose(action) {
+    if (action === 'depthInfo') return toolbar.toggleDepthInfo();
     const confirmed = pending?.action === action && performance.now() < pending.until;
     // Preserve selected segments and pending road starts while adjusting
     // parameters. The editor also handles undo of a pending start itself.
@@ -573,12 +595,13 @@ export function setupXR(context) {
     button.disabled = true;
     let session;
     try {
-      session = await requestAR(navigator.xr);
+      const request = await requestAR(navigator.xr);
+      session = request.session;
       if (session.environmentBlendMode !== 'alpha-blend') {
         throw new Error('Passthrough unavailable');
       }
       await renderer.xr.setSession(session);
-      update = playSession(context, session, startDepth(session));
+      update = playSession(context, session, startDepth(session, request.depthError));
       session.addEventListener(
         'end',
         () => {

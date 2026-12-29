@@ -35,7 +35,13 @@ Tippe unten rechts in der Werkzeugleiste auf **Verdeckung**, um die Einstellung 
 
 Die Werte sind Toleranzen für die Darstellung. Sehr dünne, glänzende oder durchsichtige Dinge und schnelle Bewegungen können Lücken an den Kanten hinterlassen. Stelle über **Höhe** zuerst die richtige Spielfläche ein. Eine falsche Höhe kann die Straße im Untergrund verschwinden lassen.
 
-**Ohne Tiefe** bedeutet, dass der Browser in dieser Sitzung keine unterstützte Tiefenerfassung freigegeben hat. **Warte …** erscheint, solange die Tiefenbilder fehlen. Du kannst in beiden Fällen weiterspielen. Die Verdeckung setzt bei neuen Messdaten automatisch wieder ein. Die App verarbeitet die Tiefenbilder nur für die aktuelle Darstellung und speichert oder überträgt sie nicht.
+Tippe auf **ⓘ** neben **Verdeckung**, um die Diagnose einzublenden. Sie ersetzt vorübergehend die Größen- und Höhenanzeige. Mit **×** schließt du sie wieder. Die Einstellung und eine angefangene Straße bleiben erhalten.
+
+- **Tiefenbilder aktiv** zeigt die Art der Messwerte (linear oder projiziert), das vom Browser gewählte GPU-Format (`unsigned-short` oder `float32`) und die Auflösung, sofern verfügbar.
+- **Ohne Tiefe** bedeutet, dass die Sitzung keinen nutzbaren Tiefenzugriff hat. **WebXR ohne depth-sensing** heißt, dass WebXR die Funktion für diese Sitzung nicht meldet. Der genaue Grund ist dann unbekannt. Hat der Browser die Tiefenanfrage mit einem Fehler abgelehnt oder ein unbekanntes Format geliefert, zeigt die Diagnose das an.
+- **Warte …** bedeutet, dass der Zugriff eingerichtet ist, aber gerade keine nutzbaren Bilder vorliegen. Die Verdeckung setzt mit neuen Messwerten automatisch wieder ein.
+
+Du kannst auch ohne Tiefenbilder weiterspielen. Die App verarbeitet sie nur für die aktuelle Darstellung und speichert oder überträgt sie nicht.
 
 ## Maßstab auf dem Spielteppich
 
@@ -87,6 +93,7 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - Die aktive Hand kurz aus dem Sichtfeld nehmen. Mit der anderen Hand darf keine Straße entstehen, bis die Hand bewusst gewechselt wird.
 - Bei 35 % und 100 % einen Karton zwischen Brille und Stadt bewegen. Prüfen, ob beide Augen die passende Kante sehen und ob Autos, Straße, Schatten und Bäume dahinter verschwinden. Vor dem Karton müssen die Autos sichtbar bleiben. Auch mit verdeckter Stadt müssen Menü und Zielstrahl bedienbar sein.
 - Auf dem Boden und auf einer über **Höhe** gewählten Tischplatte alle vier Stufen durchschalten. **Aus** muss die vollständige Stadt zeigen. Ein Wechsel darf keine angefangene Straße löschen.
+- Die Diagnose über **ⓘ** öffnen und beide Zeilen prüfen. Auch bei **Ohne Tiefe** muss sie sich öffnen lassen. Nach **×** müssen die Tasten für den Maßstab wieder funktionieren.
 - Die Sitzung unterbrechen, wieder aufnehmen und neu starten. Ohne Tiefenfreigabe und bei vorübergehend fehlenden Messwerten darf kein altes Tiefenbild die Stadt verdecken.
 
 Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am physischen Gerät stehen aus.

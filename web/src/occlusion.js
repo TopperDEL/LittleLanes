@@ -1,22 +1,34 @@
-import { ExternalTexture, Vector3, Vector4 } from 'three';
+import {
+  DataArrayTexture,
+  ExternalTexture,
+  RedIntegerFormat,
+  UnsignedShortType,
+  Vector3,
+  Vector4,
+} from 'three';
+
+const formats = ['unsigned-short', 'float32'];
 
 export async function requestAR(xr) {
   const options = { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'anchors'] };
-  try {
-    return await xr.requestSession('immersive-ar', {
-      ...options,
-      optionalFeatures: [...options.optionalFeatures, 'depth-sensing'],
-      depthSensing: {
-        usagePreference: ['gpu-optimized'],
-        dataFormatPreference: ['float32'],
-        matchDepthView: true,
-      },
-    });
-  } catch (error) {
-    // Older runtimes can reject the configuration even for an optional feature.
-    if (!['NotSupportedError', 'TypeError'].includes(error.name)) throw error;
-    return xr.requestSession('immersive-ar', options);
+  let depthError;
+  for (const dataFormatPreference of [formats, ['float32']]) {
+    try {
+      const session = await xr.requestSession('immersive-ar', {
+        ...options,
+        optionalFeatures: [...options.optionalFeatures, 'depth-sensing'],
+        depthSensing: { usagePreference: ['gpu-optimized'], dataFormatPreference, matchDepthView: true },
+      });
+      return { session };
+    } catch (error) {
+      // Older WebIDL implementations reject unknown enum values before
+      // negotiating any features. Only retry that case with the old enum.
+      depthError = error.name;
+      if (error.name === 'NotSupportedError') break;
+      if (error.name !== 'TypeError') throw error;
+    }
   }
+  return { session: await xr.requestSession('immersive-ar', options), depthError };
 }
 
 // Physical metres above the play surface, independent of the town's scale.
@@ -27,11 +39,9 @@ const modes = [
   ['Fein', 0.007, 'Auch flache Gegenstände können Autos verdecken.'],
 ];
 
-// Quest supplies a screen-aligned, projected depth array. Convert each sample
-// to metres BEFORE comparing it with the fragment. Interpolate visibility,
+// Convert each sample to metres before the comparison. Interpolate visibility,
 // not distances, so a toy behind an edge cannot bleed through the foreground.
 const depthShader = /* glsl */ `
-uniform highp sampler2DArray roomDepth;
 uniform vec4 eyeViewport;
 uniform int eyeLayer;
 uniform vec3 depthParams;
@@ -40,7 +50,7 @@ uniform float floorTolerance;
 varying float fragmentHeight;
 
 float coverAt(ivec2 pixel, float virtualZ) {
-  float raw = texelFetch(roomDepth, ivec3(pixel, eyeLayer), 0).r;
+  float raw = float(texelFetch(roomDepth, ivec3(pixel, eyeLayer), 0).r);
   if (!(raw > 0.0)) return 0.0;
   float realZ = raw * depthParams.z;
   if (depthParams.x > 0.0) {
@@ -70,7 +80,9 @@ float roomVisibility() {
 }
 `;
 
-function applyDepth(material, uniforms, xr) {
+function applyDepth(material, uniforms, xr, integer) {
+  const sampler = integer ? 'usampler2DArray' : 'sampler2DArray';
+  material.customProgramCacheKey = () => 'room-depth-' + sampler;
   // The town uses shared materials. Patch each once, including future clones
   // of the toy meshes. The toolbar, pointer and placement ring stay untouched.
   material.onBeforeRender = (_, scene, camera) => {
@@ -89,6 +101,7 @@ function applyDepth(material, uniforms, xr) {
     // Opaque toys write premultiplied RGBA directly to the transparent XR
     // target. Roads, shadows and previews already use normal alpha blending.
     shader.fragmentShader =
+      `uniform highp ${sampler} roomDepth;\n` +
       depthShader +
       shader.fragmentShader.replace(
         '#include <colorspace_fragment>',
@@ -112,7 +125,7 @@ function applyDepth(material, uniforms, xr) {
 function depthReader(xr, session, enabled) {
   const binding = xr.getBinding();
   const original = binding?.getDepthInformation;
-  if (!binding || !original) return null;
+  if (typeof original !== 'function') return null;
   let frame, eye, sample;
   function read(view) {
     if (!enabled() || session.visibilityState !== 'visible' || session.depthActive === false) return null;
@@ -124,15 +137,13 @@ function depthReader(xr, session, enabled) {
     sample = null;
     try {
       const info = original.call(binding, view);
-      if (
-        info &&
-        info.isValid !== false &&
-        info.texture &&
-        (!info.textureType || info.textureType === 'texture-array')
-      )
-        sample = info;
-    } catch {
-      // Temporarily unavailable. Keep rendering and try the next frame.
+      if (!info) read.problem = 'Warte auf Tiefenbilder';
+      else if (info.isValid === false || !info.texture) read.problem = 'Ungültiges Tiefenbild';
+      else if (info.textureType && info.textureType !== 'texture-array')
+        read.problem = 'Kein Stereo-Array · ' + info.textureType;
+      else sample = info;
+    } catch (error) {
+      read.problem = 'Sensorfehler · ' + error.name;
     }
     return sample;
   }
@@ -161,21 +172,43 @@ export function createOcclusion(renderer, materials) {
     surfaceHeight: { value: 0 },
   };
   let mode = 0,
-    installed = false;
+    integerShader,
+    emptyInteger;
 
   function resetFrame() {
     uniforms.floorTolerance.value = 0;
-    uniforms.roomDepth.value = texture.sourceTexture = null;
+    texture.sourceTexture = null;
+    // WebGL validates sampler types even if the shader skips the depth test.
+    // Three's default empty texture is incompatible with a usampler2DArray.
+    uniforms.roomDepth.value = integerShader ? emptyInteger : null;
   }
 
-  return function start(session) {
-    let automaticMesh;
+  return function start(session, depthError) {
+    let automaticMesh,
+      read,
+      format,
+      size = '',
+      projection = '';
+    let problem = 'Browser ohne Tiefenzugriff';
+    let details = depthError ? 'Tiefenanfrage · ' + depthError : 'WebXR ohne depth-sensing';
     let lastDepth = -Infinity;
-    const read =
-      session.enabledFeatures?.includes('depth-sensing') &&
-      session.depthUsage === 'gpu-optimized' &&
-      session.depthDataFormat === 'float32' &&
-      depthReader(xr, session, () => modes[mode][1] > 0);
+    if (!session.enabledFeatures && !depthError) details = 'WebXR ohne enabledFeatures';
+    if (session.enabledFeatures?.includes('depth-sensing')) {
+      try {
+        const usage = session.depthUsage;
+        format = session.depthDataFormat;
+        details = (usage === 'gpu-optimized' ? 'GPU' : usage) + ' · ' + format;
+        if (usage !== 'gpu-optimized') problem = 'Keine GPU-Tiefenbilder';
+        else if (!formats.includes(format)) problem = 'Unbekanntes Tiefenformat';
+        else {
+          read = depthReader(xr, session, () => modes[mode][1] > 0);
+          problem = read ? 'Warte auf Tiefenbilder' : 'WebGL-Tiefenzugriff fehlt';
+        }
+      } catch (error) {
+        problem = 'Tiefenzugriff fehlgeschlagen';
+        details = error.name;
+      }
+    }
     session.addEventListener(
       'end',
       () => {
@@ -199,19 +232,43 @@ export function createOcclusion(renderer, materials) {
         renderer.clear();
       }
       const tolerance = modes[mode][1];
-      if (!read || !tolerance || viewer?.views.length !== 2) return;
-      const info = read(viewer.views[0]);
-      if (!info) return;
-      lastDepth = performance.now();
-      texture.sourceTexture = info.texture;
-      if (!installed) {
-        for (const material of materials) applyDepth(material, uniforms, xr);
-        installed = true;
+      if (!read || !tolerance) return;
+      if (session.depthActive === false) {
+        problem = 'Tiefenerfassung pausiert';
+        return;
       }
-      const { depthNear: near, depthFar: far, rawValueToMeters: scale } = info;
+      if (viewer?.views.length !== 2 || session.visibilityState !== 'visible') {
+        problem = 'Warte auf Stereoansicht';
+        return;
+      }
+      const info = read(viewer.views[0]);
+      if (!info) {
+        problem = read.problem;
+        return;
+      }
+      lastDepth = performance.now();
+      const { depthNear: near, depthFar: far, rawValueToMeters: scale, width, height: rows } = info;
+      size = width && rows ? ` · ${width} × ${rows}` : '';
+      // The Quest projection-layer sample requests unsigned-short yet
+      // samples a normalized Z buffer with clip planes. Standard linear
+      // unsigned-short data is R16UI and needs an unsigned integer sampler.
+      const projected = near > 0;
+      const integer = format === 'unsigned-short' && !projected;
+      projection = projected ? 'projiziert' : 'linear';
+      texture.sourceTexture = info.texture;
+      if (integerShader !== integer) {
+        if (integer && !emptyInteger) {
+          emptyInteger = new DataArrayTexture(new Uint16Array(2), 1, 1, 2);
+          emptyInteger.format = RedIntegerFormat;
+          emptyInteger.type = UnsignedShortType;
+          emptyInteger.needsUpdate = true;
+        }
+        for (const material of materials) applyDepth(material, uniforms, xr, integer);
+        integerShader = integer;
+      }
       // Quest may use an infinite far plane. Without projection metadata,
-      // aligned float depth values are already linear in raw sensor units.
-      uniforms.depthParams.value.set(near || 0, far > near ? 1 - near / far : 1, scale || 1);
+      // aligned depth values are already linear in raw sensor units.
+      uniforms.depthParams.value.set(projected ? near : 0, far > near ? 1 - near / far : 1, scale || 1);
       uniforms.surfaceHeight.value = height;
       uniforms.floorTolerance.value = tolerance;
       uniforms.roomDepth.value = texture;
@@ -229,6 +286,12 @@ export function createOcclusion(renderer, materials) {
         if (!read) return 'Ohne Tiefe';
         // Brief gaps immediately drop the mask but needn't repaint the toolbar.
         return modes[mode][1] && performance.now() - lastDepth > 600 ? 'Warte …' : modes[mode][0];
+      },
+      get diagnostics() {
+        if (!read) return [problem, details];
+        if (!modes[mode][1]) return ['Verdeckung ausgeschaltet', details];
+        if (performance.now() - lastDepth > 600) return [problem, details];
+        return ['Tiefenbilder aktiv · ' + projection, details + size];
       },
       cycle() {
         mode = (mode + 1) % modes.length;
