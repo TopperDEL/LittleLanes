@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff9ec">
+<title>Little Lanes · Deine Stadt im Wohnzimmer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='55'%3E%F0%9F%9A%97%3C/text%3E%3C/svg%3E">
+<style>/* style */</style></head>
+<body>
+<main>
+<div class="art" role="img" aria-label="Illustration einer Spielzeugstadt mit kleinen Autos auf dem Wohnzimmerboden"></div>
+<section>
+<div class="logo" role="img" aria-label="Little Lanes">
+<svg viewBox="0 0 88 64" aria-hidden="true">
+<g stroke="#203655" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path stroke="white" d="M7 25h11M4 35h8M5 45h11"/>
+<path fill="#f84938" d="M17 41q0-12 8-14l8-14q2-4 9-4h13q6 0 10 8l6 12q11 1 11 12v5q0 5-6 5H23q-6 0-6-10Z"/>
+<path fill="#abebff" d="M29 27l8-13h8v13Zm21-13h6q3 0 6 6l4 8H50Z" stroke-width="2.5"/>
+<path stroke="#fff5c3" d="M76 37h3M24 33h3"/>
+<circle cx="32" cy="50" r="9" fill="#334862"/><circle cx="67" cy="50" r="9" fill="#334862"/>
+<g fill="#f6f7ee" stroke="none"><circle cx="32" cy="50" r="4"/><circle cx="67" cy="50" r="4"/></g>
+</g></svg><span>Little <b>Lanes</b></span>
+</div>
+
+<h1>Deine Stadt im Wohnzimmer</h1>
+<p>Zeichne Straßen auf deinen Boden, setze Häuser und lass die ersten Autos losfahren.</p>
+<div class="buttons">
+<button id="xr" disabled>
+<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M7 5h18q4 0 5 5l1 9q0 4-4 4h-5l-6-5-6 5H5q-4 0-4-4l1-9q1-5 5-5Z"/><circle cx="9" cy="14" r="2"/><circle cx="23" cy="14" r="2"/></svg>In XR starten</button>
+<button id="copy" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>Spiel-Link kopieren</button>
+<button id="help">So geht’s</button>
+</div>
+<p id="status">Für Meta Quest 3 mit Passthrough · Zum Umhergehen auf der Quest „Roomscale“ wählen.</p>
+<p id="toast" role="status" hidden></p>
+</section>
+</main>
+<dialog id="guide">
+<button id="close" aria-label="Schließen">×</button>
+<h2>So geht’s</h2>
+<p>Öffne diese Seite im Browser deiner Quest 3, wähle <b>In XR starten</b> und erlaube Mixed Reality. Du siehst deinen Raum und die Werkzeugleiste.</p>
+<ol>
+<li><b>Im Raum bewegen</b><br>Bei laufendem Spiel die rechte Meta-Taste drücken und oben in der Statusleiste „Grenze → Zu Roomscale wechseln“ wählen. Zeichne den freien Spielbereich ein.</li>
+<li><b>Zielen und bauen</b><br>Zeige mit dem Controller oder der Hand auf den Boden. Drücke den Auslöser oder schließe Daumen und Zeigefinger. Setze zwei Punkte oder halte gedrückt und ziehe eine Straße.</li>
+<li><b>Spielzeuge auswählen</b><br>Tippe auf Autos, Häuser oder Bäume. Wähle dein Spielzeug am Bild aus. Autos gehören auf die Straße, Häuser und Bäume auf freie Flächen. Der Radierer entfernt einzelne Dinge. Zurück macht den letzten Schritt rückgängig.</li>
+<li><b>Straßen anpassen</b><br>Tippe die gelbe Straße noch einmal an. Jetzt kannst du Spuren und Richtung wählen. Über Straße ändern kannst du einen vorhandenen Abschnitt antippen und ändern.</li>
+<li><b>Am Zahnrad einstellen</b><br>Unter Spielfläche findest du Boden, Höhe, Größe und Straßenbelag. Unter Verdeckung wählst du, wie echte Dinge deine Stadt verdecken. Über Diagnose öffnen prüfst du die Tiefenbilder. Das Zahnrad und Hand wechseln lassen sich mit beiden Händen bedienen.</li>
+<li><b>Weiterspielen</b><br>Die Stadt wird im Browser gespeichert. Beim Start sucht die Quest ihren Platz. Unter Meine Stadt kannst du auch eine Beispielstadt öffnen. Halte deine Laufwege frei. Die Autos fahren durch echte Hindernisse hindurch.</li>
+</ol>
+<p>Halte deine Laufwege frei. Die Verdeckung kann Lücken haben. Autos fahren durch Hindernisse hindurch.</p>
+</dialog>
+<canvas hidden id="game"></canvas>
+<noscript>Bitte aktiviere JavaScript in deinem Quest-Browser.</noscript>
+<!-- licenses -->
+<script>/* bundle */</script>
+</body></html>

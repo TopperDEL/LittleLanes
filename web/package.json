@@ -1,0 +1,17 @@
+{
+  "name": "magiccarpet-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "5.2.6",
+    "@fontsource/nunito": "5.2.6",
+    "three": "0.181.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11"
+  }
+}
