@@ -2,7 +2,7 @@
 
 [In der Quest 3 öffnen](https://topperdel.github.io/MagicCARpet/)
 
-Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den Quest-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung. Die native StereoKit-Version liegt weiterhin im Hauptverzeichnis.
+Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den Quest-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung.
 
 [Ideen für spätere Erweiterungen](IDEEN.md)
 

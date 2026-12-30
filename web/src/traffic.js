@@ -1,4 +1,4 @@
-// Port of the native DrivingPath and TrafficSimulation for a directed lane graph.
+// Fixed-step traffic simulation on a directed lane graph.
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
 import { distance as dist, LANE_WIDTH, profile } from './map.js';
 
