@@ -29,7 +29,9 @@ export function welcome() {
   $('help').onclick = () => $('guide').showModal();
   $('close').onclick = () => $('guide').close();
   $('copy').onclick = async () => {
-    const url = 'https://topperdel.github.io/MagicCARpet/';
+    const url = location.hostname === 'topperdel.github.io'
+      ? new URL('.', location.href).href
+      : 'https://little-lanes.com/';
     try {
       await navigator.clipboard.writeText(url);
       $('status').textContent = 'Link kopiert. Öffne ihn im Browser deiner Quest 3.';

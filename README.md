@@ -1,6 +1,6 @@
 # Little Lanes on Meta Quest 3
 
-[Play in Quest Browser](https://topperdel.github.io/MagicCARpet/) · [Spielanleitung und Quest-Test](web/README.md) · [Spielideen](web/IDEEN.md)
+[Play in Quest Browser](https://topperdel.github.io/LittleLanes/) · [Spielanleitung und Quest-Test](web/README.md) · [Spielideen](web/IDEEN.md)
 
 Draw streets on the floor or a tabletop, add houses and trees, and watch toy cars drive around your room. Use the picture buttons to pick a model with a controller or a hand pinch. Open the gear to adjust the play surface, scale and real-world occlusion.
 
