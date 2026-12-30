@@ -71,7 +71,7 @@ function start() {
   let town = blank(),
     paused = false,
     tool = 'road',
-    index = 0,
+    models = { car: 0, house: 0, tree: 0 },
     audio,
     timer;
   let roadsVisible = true,
@@ -123,7 +123,7 @@ function start() {
     osc.start(t);
     osc.stop(t + 0.15);
   }
-  const current = () => variants[tool]?.[index];
+  const current = () => variants[tool]?.[models[tool]];
   let traffic, land, drag, roadStart;
   let drawing = profile(),
     selected = null;
@@ -267,12 +267,12 @@ function start() {
       roadsVisible = true;
       land.setRoadsVisible(true);
     }
-    index = 0;
     tone(350);
   }
   function choose(i) {
+    if (!variants[tool]?.[i]) return;
     hideGhost();
-    index = i;
+    models[tool] = i;
     tone(395);
   }
   function pause() {
@@ -438,6 +438,7 @@ function start() {
     up,
     cancel,
     setTool,
+    choose,
     undo,
     redo,
     pause,
@@ -456,9 +457,6 @@ function start() {
     direction() {
       configure('direction');
     },
-    cycle() {
-      if (current()) choose((index + 1) % variants[tool].length);
-    },
     toggleRoads() {
       roadsVisible = !roadsVisible;
       land.setRoadsVisible(roadsVisible);
@@ -472,7 +470,7 @@ function start() {
       tool = 'road';
       drawing = profile();
       selected = null;
-      index = 0;
+      models = { car: 0, house: 0, tree: 0 };
       paused = false;
       saved = readSave();
       handleId = null;
@@ -513,7 +511,8 @@ function start() {
       message: $('toast').textContent,
       occupied: !!(town.edges.length || town.items.length),
       hasSave: !!(saved?.items.length || saved?.edges.length),
-      variantName: current()?.[2] || '',
+      choices: models,
+      roadStarted: !!roadStart,
       undo: !!(history.length || roadStart),
       redo: !!future.length,
     }),

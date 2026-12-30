@@ -287,3 +287,20 @@ test('switching modes changes floor tolerance and skips sensor reads when off', 
   assert.equal(counts.reads, 4);
   assert.equal(counts.clears, 5);
 });
+
+test('the settings menu can select any depth mode directly even while waiting for frames', () => {
+  const { step, depth, counts } = fixture();
+  step(null);
+  assert.equal(depth.label, 'Warte …');
+  depth.select(3);
+  assert.equal(depth.mode, 3);
+  step(sample);
+  assert.equal(depth.label, 'Fein');
+  depth.select(2);
+  step(sample);
+  assert.equal(counts.reads, 2);
+  assert.equal(depth.label, 'Aus');
+  depth.select(0);
+  step(sample);
+  assert.equal(depth.label, 'Normal');
+});

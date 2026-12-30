@@ -12,7 +12,7 @@ export const variants = {
     ['house', 1, 'Blau'],
     ['house', 2, 'Gelb'],
     ['house', 3, 'Grün'],
-    ['shop', 0, 'Laden'],
+    ['shop', 0, 'Eisdiele'],
     ['barn', 0, 'Hof'],
     ['windmill', 0, 'Mühle'],
   ],

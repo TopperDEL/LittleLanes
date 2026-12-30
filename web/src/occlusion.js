@@ -38,6 +38,7 @@ const modes = [
   ['Aus', 0, 'Verdeckung aus. Die ganze Stadt bleibt sichtbar.'],
   ['Fein', 0.007, 'Auch flache Gegenstände können Autos verdecken.'],
 ];
+export const depthModes = modes.map(([label]) => label);
 
 // Convert each sample to metres before the comparison. Interpolate visibility,
 // not distances, so a toy behind an edge cannot bleed through the foreground.
@@ -282,6 +283,9 @@ export function createOcclusion(renderer, materials) {
     return {
       update,
       available: !!read,
+      get mode() {
+        return mode;
+      },
       get label() {
         if (!read) return 'Ohne Tiefe';
         // Brief gaps immediately drop the mask but needn't repaint the toolbar.
@@ -293,9 +297,13 @@ export function createOcclusion(renderer, materials) {
         if (performance.now() - lastDepth > 600) return [problem, details];
         return ['Tiefenbilder aktiv · ' + projection, details + size];
       },
-      cycle() {
-        mode = (mode + 1) % modes.length;
+      select(index) {
+        if (!read || !modes[index]) return;
+        mode = index;
         return modes[mode][2];
+      },
+      cycle() {
+        return this.select((mode + 1) % modes.length);
       },
     };
   };
