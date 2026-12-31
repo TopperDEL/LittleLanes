@@ -2,7 +2,7 @@
 
 [Im XR-Browser öffnen](https://little-lanes.com/)
 
-Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den XR-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung.
+Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den XR-Browser. Zum Bauen brauchst du eine WebXR-Sitzung mit Passthrough. Die Probefahrt und die Spielzeugkiste laufen auch auf Geräten mit WebGL 2 ohne Headset. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung.
 
 [Spieltest, Preise und Pack-Reihenfolge](ERWEITERUNGEN.md)
 
@@ -16,7 +16,7 @@ Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen.
 
 ## Die erste Straße
 
-1. Im normalen Browserprofil der Quest die HTTPS-Seite öffnen. **In XR starten** wählen und den Zugriff auf Mixed Reality erlauben. Die Spielfläche beginnt leer. Bei bereits gespeichertem Ort kurz im Raum umsehen.
+1. Im normalen Browserprofil des XR-Geräts die HTTPS-Seite öffnen. **In XR starten** wählen und den Zugriff auf Mixed Reality erlauben. Die Spielfläche beginnt leer. Bei bereits gespeichertem Ort kurz im Raum umsehen.
 2. Mit dem Controller oder dem Handstrahl auf den Boden zielen. Mit dem Auslöser oder einem Pinch zwei Punkte setzen oder gedrückt halten und ziehen. Kreuzungen verbinden sich. **Zurück** verwirft auch einen begonnenen Abschnitt.
 3. **Autos** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Modelle aus **Häuser** und **Natur** kommen auf freie Flächen. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
 4. Mit dem **Radierer** einzelne Spielzeuge oder Straßen entfernen. **Zurück** macht die letzte Änderung rückgängig. Dann erscheint **Vor** zum Wiederholen. Über das Pausensymbol neben dem Zahnrad kannst du den Verkehr anhalten und fortsetzen.
@@ -116,6 +116,10 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am physischen Gerät stehen aus.
 
 ## Offener Test der Erweiterungen
+
+**Zahnrad → Meine Stadt → Probefahrt mit allen Packs** öffnet eine eigene Vorführstadt. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. Die separate Funktion **Beispielstadt öffnen** ersetzt dagegen nach Bestätigung und Platzierung weiterhin die persönliche Stadt.
+
+Unter **Häuser → Jahrmarkt** stehen ein Riesenrad mit acht aufrecht hängenden Gondeln, ein Pferdekarussell, die Tassenfahrt und vier Stände. Das Pausensymbol hält die Fahrgeschäfte an.
 
 Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Häuser → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Figuren. Die Tiere sind frei platzierbare Spielzeuge. Das zuletzt gewählte Modell jeder Gruppe bleibt während der Sitzung ausgewählt.
 

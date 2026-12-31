@@ -35,8 +35,15 @@ function setup() {
     choose(i) {
       state.choices[state.tool] = i;
     },
-    previewSample() {
-      calls.push('preview');
+    previewSample(testPacks) {
+      state.demo = testPacks;
+      calls.push(testPacks ? 'tour' : 'preview');
+    },
+    placeSample() {
+      return state.demo ? 'trial' : true;
+    },
+    pauseTrial() {
+      calls.push('pauseTrial');
     },
     scaleSample(step) {
       calls.push(step);
@@ -252,8 +259,8 @@ test('picking a road section enables lane changes and locked tracking leaves rec
 test('a repeated pinch at the same position cannot confirm a reset or relocation', (t) => {
   const { hit, tap, draw, state, menu } = canvasUI(t);
   for (const [action, y] of [
-    ['restore', 230],
-    ['sample', 384],
+    ['restore', 308],
+    ['sample', 423],
     ['empty', 561],
   ]) {
     menu.choose('settings');
@@ -322,4 +329,27 @@ test('a late selection from a hidden tab cannot change the active toy', () => {
   assert.equal(menu.page, 'models');
   menu.choose('model:10');
   assert.equal(state.choices.car, 10);
+});
+
+test('the open pack tour stays modal and always goes back without replacing the town', () => {
+  const { menu, state, calls } = setup();
+  for (const end of ['close', 'tracking']) {
+    menu.choose('settings');
+    menu.choose('town');
+    menu.choose('tour');
+    assert.equal(menu.page, 'place');
+    menu.place();
+    assert.equal(menu.page, 'trial');
+    assert.equal(menu.modal, true);
+    menu.choose('empty');
+    menu.choose('confirm');
+    menu.choose('pause');
+    if (end === 'close') menu.choose('close');
+    else {
+      state.locked = true;
+      menu.sync();
+    }
+    assert.equal(menu.page, 'build');
+  }
+  assert.deepEqual(calls, ['tour', 'pauseTrial', 'cancel', 'tour', 'pauseTrial', 'cancel']);
 });

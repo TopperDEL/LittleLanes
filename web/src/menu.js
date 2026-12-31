@@ -16,7 +16,7 @@ export class BuildMenu {
   }
 
   close() {
-    if (this.page === 'place') this.api.cancel();
+    if (this.page === 'place' || this.page === 'trial') this.api.cancel();
     this.page = 'build';
     this.tab = 0;
     this.pending = null;
@@ -36,9 +36,20 @@ export class BuildMenu {
     if (this.pending === 'relocate' && !this.room.canMove) this.close();
   }
 
+  place() {
+    if (this.page !== 'place' || this.room.locked) return;
+    const result = this.api.placeSample();
+    if (result === 'trial') this.page = 'trial';
+    else if (result) this.close();
+  }
+
   choose(action) {
     const { api, room, depth } = this;
     if (action === 'close') return this.close();
+    if (this.page === 'trial') {
+      if (action === 'pause') api.pauseTrial();
+      return;
+    }
     if (this.page === 'place') {
       if (action === 'smaller' || action === 'bigger') api.scaleSample(action === 'smaller' ? -1 : 1);
       return;
@@ -82,6 +93,11 @@ export class BuildMenu {
       } else if (!room.locked && confirmed === 'empty') {
         api.reset(confirmed);
       }
+      return;
+    }
+    if (action === 'tour' && this.page === 'town' && !room.locked) {
+      api.previewSample(true);
+      this.page = 'place';
       return;
     }
     if (Object.hasOwn(confirmations, action)) {

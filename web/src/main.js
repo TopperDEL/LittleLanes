@@ -1,3 +1,4 @@
+import { showcase } from './showcase.js';
 import { Services, access } from './services.js';
 import { usageLabel } from './usage.js';
 import * as T from 'three';
@@ -210,13 +211,23 @@ function start() {
     }
     handle(points.at(-1));
   }
-  let sample, sampleTarget;
+  let sample, sampleTarget, trial;
   function cancel() {
     if (sample) {
       sample = null;
-      world.visible = true;
-      land.setRoadsVisible(roadsVisible);
-      rebuild();
+      if (trial) {
+        traffic = trial.traffic;
+        trial = null;
+        for (const obj of vehicles.values()) world.remove(obj);
+        vehicles.clear();
+        world.visible = true;
+        land.setRoadsVisible(roadsVisible);
+        rebuild(false);
+      } else {
+        world.visible = true;
+        land.setRoadsVisible(roadsVisible);
+        rebuild();
+      }
     }
     hideGhost();
     drag = roadStart = undefined;
@@ -494,13 +505,19 @@ function start() {
       setTool('road');
       edit({ ...blank(), size: sizeOf(town) });
     },
-    previewSample() {
+    previewSample(testPacks = false) {
       setTool('road');
       sampleTarget = null;
-      sample = { ...demo(), size: sizeOf(town) };
+      if (testPacks) {
+        // Only the renderer is shared. Never replace the player's layout,
+        // driver positions, pause state, history, route progress or save.
+        trial = { traffic, routes: new Services(() => {}), paused: false, running: false };
+        sample = showcase();
+      } else sample = { ...demo(), size: sizeOf(town) };
       land.setRoadsVisible(true);
       world.visible = false;
       rebuild(true, true, sample);
+      if (trial) trial.routes.sync(sample, traffic.cars);
     },
     moveSample(target) {
       if (!sample) return;
@@ -516,8 +533,15 @@ function start() {
       applyScale(world, sample);
       land.resizeShadows();
     },
+    pauseTrial() {
+      if (trial) trial.paused = !trial.paused;
+    },
     placeSample() {
       if (!sample?.offset) return false;
+      if (trial) {
+        trial.running = true;
+        return 'trial';
+      }
       routes.clear();
       const next = sample;
       sample = null;
@@ -574,6 +598,8 @@ function start() {
       occupied: !!(town.edges.length || town.items.length),
       hasSave: !!(saved?.items.length || saved?.edges.length),
       choices: models,
+      trialTours: trial?.routes.completed,
+      trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
       roadStarted: !!roadStart,
       undo: !!(history.length || roadStart),
@@ -601,10 +627,11 @@ function start() {
     last = time;
     updateXR();
     if (!traffic) return;
-    if (root.visible && !paused && !sample) {
+    if (root.visible && (trial ? trial.running && !trial.paused : !paused && !sample)) {
+      const currentRoutes = trial?.routes ?? routes;
       traffic.update(dt);
-      routes.step(dt, traffic);
-      land.step(dt, routes.stops);
+      currentRoutes.step(dt, traffic);
+      land.step(dt, currentRoutes.stops);
     }
     for (const car of traffic.cars) {
       const obj = vehicles.get(car.id);
