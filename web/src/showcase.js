@@ -71,6 +71,7 @@ export function showcase() {
   put('neighbourhood', 2, 13.23, -7.64, -0.8);
   put('neighbourhood', 3, 13.23, 7.64, -2.31);
   put('neighbourhood', 4, 0, 11.39, back);
+  put('construction', 0, 8.86, -12.41);
 
   // A small farm south of the airport.
   put('barn', 0, -11.89, 6.39, 0.5);

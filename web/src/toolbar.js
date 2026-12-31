@@ -1,4 +1,4 @@
-import { services, firstServiceCar } from './services.js';
+import { services, firstServiceCar, isBuilder, buildJob } from './services.js';
 import * as T from 'three';
 import { makePreviews } from './previews.js';
 import { packs, variants } from './packs.js';
@@ -308,9 +308,11 @@ export function makeToolbar() {
         const [type, variant] = selected;
         if (type === 'airfield') tip = 'Setze die Startbahn auf eine große freie Fläche.';
         if (type === 'stop') tip = 'Am Straßenrand platzieren für ' + services[variant][0] + '.';
-        if (type === 'depot') tip = 'Setze die Station an den Straßenrand.';
+        if (type === 'depot') tip = variant === buildJob
+          ? 'Drei Lieferungen bauen dein Haus. Wähle einen Platz am Straßenrand.'
+          : 'Setze die Station an den Straßenrand.';
         if (type === 'car' && variant >= firstServiceCar) {
-          const [, station, target] = services[variant - firstServiceCar];
+          const [, station, target] = services[isBuilder(variant) ? buildJob : variant - firstServiceCar];
           tip = 'Meine Tour: ' + target + ' → ' + station;
         }
       }

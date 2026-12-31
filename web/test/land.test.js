@@ -87,3 +87,26 @@ test('the playground swings around the overhead pivot and stops on pause', (t) =
   land.step(1.5);
   assert.ok(seats.rotation.x < 0);
 });
+
+test('each delivery raises one level from the floor and the crane turns', (t) => {
+  globalThis.document = { createElement: () => ({}) };
+  t.after(() => delete globalThis.document);
+  const world = new Group();
+  const land = landscape(world, new DirectionalLight());
+  const town = blank();
+  const plot = { type: 'depot', id: 8, variant: 12, x: 2, z: 3, yaw: 0.1 };
+  town.items.push(plot, { type: 'construction', variant: 0, x: 6, z: 3 });
+  land.rebuild(town);
+  const sites = new Map([[8, plot]]);
+  const floors = [1, 2, 3].map(i => world.getObjectByName('level' + i));
+  assert.ok(floors.every(floor => !floor.visible));
+  for (let level = 1; level <= 3; level++) {
+    plot.level = level;
+    land.step(0.2, null, sites);
+    assert.equal(floors.filter(f => f.visible).length, level);
+    assert.ok(floors[level - 1].scale.y < 1);
+    land.step(0.6, null, sites);
+    assert.equal(floors[level - 1].scale.y, 1);
+  }
+  assert.ok(world.getObjectByName('crane').rotation.y > 0);
+});

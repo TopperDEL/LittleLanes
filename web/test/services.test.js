@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, point, addPath } from '../src/map.js';
-import { stationFor, firstServiceCar, services, Services } from '../src/services.js';
+import { buildJob, stationFor, firstServiceCar, services, Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 import { batch } from '../src/land.js';
 import { makeModel } from '../src/models.js';
@@ -10,7 +10,7 @@ function setup(variant, car = variant) {
   const town = blank(), messages = [];
   addPath(town, [point(0, 0), point(18, 0)]);
   const target = { type: 'stop', variant, id: town.serial++, x: 5, z: 2 };
-  const base = { type: 'depot', variant: stationFor(variant), x: 11, z: 2.6 };
+  const base = { type: 'depot', id: town.serial++, variant: stationFor(variant), x: 11, z: 2.6 };
   town.items.push(target, base);
   town.cars.push({ id: town.serial++, variant: firstServiceCar + car, x: 1, z: 0.42 });
   const traffic = new Traffic(town, town.cars);
@@ -41,7 +41,7 @@ for (const [i, [vehicle, station]] of services.entries()) {
     run(6);
     assert.equal(routes.completed, 1);
     assert.equal(messages.length, 2);
-    assert.ok(messages[1].includes(station));
+    assert.ok(messages[1].includes(i === buildJob ? 'Erdgeschoss' : station));
     run(5);
     assert.ok(routes.stops.get(target.id).cooldown <= 0);
     run(20);
@@ -98,4 +98,25 @@ test('a different ice cream flavour cannot serve the waiting customers', () => {
   assert.equal(stationFor(10), 9);
   assert.equal(stationFor(11), 9);
   assert.equal(stationFor(8), 6);
+});
+
+test('all three construction vehicles finish exactly three levels, including after reload', () => {
+  for (const vehicle of [12, 13, 14]) {
+    const { town, base, run, routes, messages } = setup(buildJob, vehicle);
+    const levels = [];
+    routes.saveConstruction = () => levels.push(base.level);
+    run(110);
+    assert.deepEqual(levels, [1, 2, 3]);
+    assert.equal(routes.completed, 3);
+    assert.equal(messages.at(-1), 'Das Haus ist fertig!');
+    const copy = JSON.parse(JSON.stringify(town));
+    const next = new Traffic(copy, copy.cars);
+    const loaded = new Services(() => assert.fail('Unexpected pickup for a finished building'));
+    loaded.sync(copy, next.cars);
+    assert.equal(loaded.sites.get(base.id).level, 3);
+    for (let frame = 0; frame < 600; frame++) {
+      next.update(1 / 60);
+      loaded.step(1 / 60, next);
+    }
+  }
 });

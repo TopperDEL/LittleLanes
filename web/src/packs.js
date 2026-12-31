@@ -51,6 +51,14 @@ export const packs = {
     pack('city-services', 'Stadtdienst', 'car', services.slice(0, 6).map(s => s[0]), firstServiceCar),
     fleet('road-crew', 'Straßenpflege', 6),
     fleet('ice-cream', 'Eisrunde', 9),
+    {
+      id: 'construction', title: 'Baustelle',
+      toys: [
+        ['car', 23, 'Kipper'], ['car', 24, 'Mischer'], ['car', 25, 'Bagger'],
+        ['stop', 12, 'Baustoffe'], ['depot', 12, 'Bauplatz'],
+        ['construction', 0, 'Drehkran'], ['construction', 1, 'Bauwagen'],
+      ],
+    },
   ],
   house: [
     { id: 'base', title: 'Dorf', toys: base.house },

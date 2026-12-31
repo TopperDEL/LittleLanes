@@ -13,6 +13,7 @@ test('the showcase is a fresh town with a single loop, clear plots and distinct 
   assert.equal(town.size, 35);
   const { nodes, edges, items, cars } = town;
   assert.ok(items.some(o => o.type === 'park' && o.variant === 4));
+  assert.ok(items.some(o => o.type === 'construction' && o.variant === 0 && o.yaw === 0));
   assert.equal(edges.length, nodes.length);
   assert.equal(new Set(edges.map(e => e.a)).size, nodes.length);
   edges.forEach(({ b }, i) => assert.equal(b, edges[(i + 1) % edges.length].a));
