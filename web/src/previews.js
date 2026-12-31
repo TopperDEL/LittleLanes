@@ -1,53 +1,35 @@
 import * as T from 'three';
 import { makeModel } from './models.js';
 import { batch } from './land.js';
-import { variants } from './ui.js';
 
-// Photograph the actual toys in one pass on the still-hidden game canvas.
-// Do this before XR and depth setup, once per page, never per hand movement.
-export function makePreviews(renderer) {
-  const width = 216,
-    height = 180,
-    columns = 5;
-  const atlas = document.createElement('canvas');
-  const toys = Object.values(variants).flat();
-  atlas.width = columns * width;
-  atlas.height = Math.ceil(toys.length / columns) * height;
-  const scene = new T.Scene();
-  const camera = new T.OrthographicCamera(0, atlas.width, atlas.height, 0, 1, 1000);
-  camera.position.z = 500;
-  const sun = new T.DirectionalLight(0xffefd7, 2.4);
-  sun.position.set(-5, 9, 6);
-  scene.add(sun, new T.HemisphereLight(0xfffaff, 0xd1d3da, 1.96));
-
-  const cells = new Map();
-  toys.forEach((variant, i) => {
-    const [type, index] = variant;
-    const mesh = batch(makeModel(type, index));
-    const geometry = mesh.geometry;
-    geometry.rotateY(type === 'car' ? -0.91 : -0.41);
-    geometry.rotateX(0.38);
-    geometry.center();
+// Cache one geometry per toy. A selected model may appear twice at once.
+export function makePreviews() {
+  const cache = new Map();
+  const material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true });
+  function model(variant, height) {
+    if (!cache.has(variant)) {
+      const [type, index] = variant;
+      const { geometry } = batch(makeModel(type, index));
+      geometry.rotateY(type === 'car' ? -0.91 : -0.41);
+      geometry.rotateX(0.38);
+      geometry.center();
+      cache.set(variant, geometry);
+    }
+    const geometry = cache.get(variant);
     const size = geometry.boundingBox.getSize(new T.Vector3());
-    mesh.scale.setScalar(0.96 * Math.min(width / size.x, height / size.y));
-    const x = (i % columns) * width,
-      y = Math.floor(i / columns) * height;
-    mesh.position.set(x + width / 2, atlas.height - y - height / 2, 0);
-    scene.add(mesh);
-    cells.set(variant, [x, y]);
-  });
-
-  const previous = renderer.getSize(new T.Vector2());
-  renderer.setSize(atlas.width, atlas.height, false);
-  renderer.render(scene, camera);
-  atlas.getContext('2d').drawImage(renderer.domElement, 0, 0, atlas.width, atlas.height);
-  renderer.setSize(previous.x, previous.y, false);
-  // Only the batched copies belong to this pass. The game shares the paint.
-  for (const mesh of scene.children) mesh.geometry?.dispose();
-
-  return (ctx, variant, x, y, h) => {
-    const [sx, sy] = cells.get(variant);
-    const w = (h * width) / height;
-    ctx.drawImage(atlas, sx, sy, width, height, x - w / 2, y - h / 2, w, h);
+    const mesh = new T.Mesh(geometry, material);
+    mesh.scale.setScalar((0.86 * height) / Math.max(size.y, size.x / 1.2));
+    // Shallow relief keeps the silhouette inside its button at oblique angles.
+    mesh.scale.z *= 0.4;
+    mesh.position.z = 0.029 + (size.z * mesh.scale.x) / 2;
+    mesh.renderOrder = 94;
+    return mesh;
+  }
+  return {
+    model,
+    dispose() {
+      for (const geometry of cache.values()) geometry.dispose();
+      material.dispose();
+    },
   };
 }

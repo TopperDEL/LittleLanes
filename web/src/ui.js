@@ -34,7 +34,7 @@ export function welcome() {
       : 'https://little-lanes.com/';
     try {
       await navigator.clipboard.writeText(url);
-      $('status').textContent = 'Link kopiert. Öffne ihn im Browser deiner Quest 3.';
+      $('status').textContent = 'Link kopiert. Öffne ihn im Browser deines XR-Geräts.';
     } catch {
       $('status').textContent = url;
     }
@@ -43,5 +43,5 @@ export function welcome() {
 export function unsupported() {
   $('xr').hidden = true;
   $('copy').hidden = false;
-  $('status').textContent = 'Nur in Mixed Reality spielbar. Öffne den Link im Browser deiner Meta Quest 3.';
+  $('status').textContent = 'Öffne den Link auf einem XR-Gerät mit Passthrough in einem Browser mit WebXR-Unterstützung.';
 }

@@ -1,4 +1,4 @@
-import { roadWidth } from './map.js';
+import { roadWidth, project, radius } from './map.js';
 
 // Percent of the original 12.5 cm per model unit. Older saved layouts must
 // never change size relative to the room without an explicit user action.
@@ -17,27 +17,60 @@ export function scaleControls(town, style) {
   };
 }
 
-// Scale the contents about the centre of the town. The XR anchor and
-// vertical offset stay untouched. Store the translation in anchor metres.
-export function resized(town, step) {
-  const size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, sizeOf(town) + 5 * step));
-  if (size === sizeOf(town)) return town;
-  const next = { ...town, size };
-  const points = [...town.nodes, ...town.items];
-  const delta = metres(town) - metres(next);
-  const offset = { x: 0, z: 0 };
-  if (points.length) {
-    for (const axis of ['x', 'z']) {
-      const values = points.map((p) => p[axis]);
-      const centre = (Math.min(...values) + Math.max(...values)) / 2;
-      offset[axis] = (town.offset?.[axis] ?? 0) + centre * delta;
-    }
-  }
-  next.offset = offset;
-  return next;
-}
 export function applyScale(content, town) {
   content.position.set(town.offset?.x ?? 0, 0, town.offset?.z ?? 0);
   content.scale.setScalar(metres(town));
   content.updateMatrixWorld(true);
+}
+
+// Keep model-space lane widths and vehicle physics consistent. Convert all
+// positions to the new units, leaving the room transform and offset intact.
+export function resized(town, step, liveCars = []) {
+  const size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, sizeOf(town) + 5 * step));
+  if (size === sizeOf(town)) return town;
+  const ratio = sizeOf(town) / size;
+  const convert = (p) => ({ ...p, x: p.x * ratio, z: p.z * ratio });
+  const nodes = town.nodes.map(convert);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const items = town.items.map((item) => {
+    // Remember the original plot in anchor-relative metres so narrowing
+    // a road lets its neighbours return without accumulating displacement.
+    const plot = item.plot ?? { x: item.x * metres(town), z: item.z * metres(town) };
+    const unit = metres({ size });
+    const p = { ...item, plot, x: plot.x / unit, z: plot.z / unit };
+    // Resolve against each verge, including different widths at junctions.
+    for (let pass = 0; pass < 4; pass++) {
+      let moved = false;
+      for (const edge of town.edges) {
+        const a = byId.get(edge.a),
+          b = byId.get(edge.b);
+        const q = project(p, a, b);
+        const dx = p.x - q.x,
+          dz = p.z - q.z;
+        const d = Math.hypot(dx, dz);
+        const min = radius(item.type) + roadWidth(edge) / 2 - 0.13;
+        if (d >= min || !d) continue;
+        p.x = q.x + (dx * (min + 1e-6)) / d;
+        p.z = q.z + (dz * (min + 1e-6)) / d;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return p;
+  });
+  const live = new Map(liveCars.map((car) => [car.id, car]));
+  const cars = town.cars.map((car) => convert({ ...car, ...live.get(car.id) }));
+  return { ...town, size, nodes, items, cars };
+}
+
+// Anchor-local metres. Centre the whole asymmetric layout on the pointer,
+// including the outlying plots and the road leading out of town.
+export function sampleOffset(layout, target) {
+  const points = [...layout.nodes, ...layout.items];
+  const offset = {};
+  for (const axis of ['x', 'z']) {
+    const values = points.map((p) => p[axis]);
+    offset[axis] = target[axis] - (metres(layout) * (Math.max(...values) + Math.min(...values))) / 2;
+  }
+  return offset;
 }

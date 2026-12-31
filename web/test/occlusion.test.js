@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshLambertMaterial, ShaderLib, Vector4 } from 'three';
-import { createOcclusion, requestAR } from '../src/occlusion.js';
+import { createOcclusion, requestAR, resetDepthUnpack } from '../src/occlusion.js';
 
 test('depth is optional and a legacy session keeps hands, room anchors and floor tracking', async () => {
   const calls = [];
@@ -17,10 +17,11 @@ test('depth is optional and a legacy session keeps hands, room anchors and floor
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0].requiredFeatures, ['local-floor']);
   assert.ok(calls[0].optionalFeatures.includes('depth-sensing'));
+  assert.ok(calls[0].optionalFeatures.includes('light-estimation'));
   assert.deepEqual(calls[0].depthSensing.usagePreference, ['gpu-optimized']);
   assert.deepEqual(calls[0].depthSensing.dataFormatPreference, ['unsigned-short', 'float32']);
   assert.equal(calls[0].depthSensing.matchDepthView, true);
-  assert.deepEqual(calls[1].optionalFeatures, ['hand-tracking', 'anchors']);
+  assert.deepEqual(calls[1].optionalFeatures, ['hand-tracking', 'anchors', 'light-estimation']);
   assert.equal(calls[1].depthSensing, undefined);
   const session = Object.assign(new EventTarget(), { enabledFeatures: ['anchors'] });
   const depth = createOcclusion({ xr: {} }, [])(session, result.depthError);
@@ -80,10 +81,10 @@ function fixture(format = 'float32') {
   const counts = { reads: 0, clears: 0, rebinds: 0 };
   let frame, info, alpha;
   const mesh = { visible: true, geometry: { dispose() {} }, material: { dispose() {} } };
-  function original() {
+  function original(view) {
     counts.reads++;
     if (info instanceof Error) throw info;
-    return info;
+    return typeof info === 'function' ? info(view) : info;
   }
   const binding = { getDepthInformation: original };
   const renderer = {
@@ -111,9 +112,9 @@ function fixture(format = 'float32') {
   };
   const paint = new MeshLambertMaterial();
   const depth = createOcclusion(renderer, [paint])(session);
-  function step(next, height = 0) {
+  function step(next, height = 0, currentFrame = {}) {
     info = next;
-    frame = {};
+    frame = currentFrame;
     alpha = 1;
     // Like WebXRManager, read the first eye before invoking the app.
     binding.getDepthInformation(viewer.views[0]);
@@ -223,7 +224,7 @@ test('live stereo data uses each eye viewport, physical table height and refresh
   assert.deepEqual(u.depthParams.value.toArray(), [0.1, 1, 1]);
   assert.equal(u.roomDepth.value.sourceTexture, texture);
   assert.equal(u.surfaceHeight.value, 0);
-  assert.deepEqual(counts, { reads: 2, clears: 2, rebinds: 4 });
+  assert.deepEqual(counts, { reads: 4, clears: 2, rebinds: 4 });
   assert.equal(depth.label, 'Normal');
   assert.equal(paint.version, 1);
 });
@@ -234,7 +235,7 @@ test('toy, road and shadow shader hooks all run after colour output', () => {
   for (const source of [ShaderLib.lambert, ShaderLib.basic, ShaderLib.shadow]) {
     const shader = compile(paint, source);
     assert.match(shader.vertexShader, /fragmentHeight = /);
-    assert.match(shader.fragmentShader, /#include <colorspace_fragment>[\s\S]*roomVisibility\(\)/);
+    assert.match(shader.fragmentShader, /#include <colorspace_fragment>[\s\S]*roomVisibility\(measured\)/);
     assert.match(shader.fragmentShader, /gl_FragColor.a \*= visibility/);
   }
 });
@@ -284,7 +285,7 @@ test('switching modes changes floor tolerance and skips sensor reads when off', 
     assert.equal(u.floorTolerance.value, metres);
     if (!metres) assert.equal(u.roomDepth.value, null);
   }
-  assert.equal(counts.reads, 4);
+  assert.equal(counts.reads, 8);
   assert.equal(counts.clears, 5);
 });
 
@@ -298,9 +299,66 @@ test('the settings menu can select any depth mode directly even while waiting fo
   assert.equal(depth.label, 'Fein');
   depth.select(2);
   step(sample);
-  assert.equal(counts.reads, 2);
+  assert.equal(counts.reads, 3);
   assert.equal(depth.label, 'Aus');
   depth.select(0);
   step(sample);
   assert.equal(depth.label, 'Normal');
+});
+
+test('projected depth uses metric clipping planes independently of linear scale', () => {
+  const { step, paint, depth } = fixture('unsigned-short');
+  step({ ...sample, rawValueToMeters: 65535 });
+  const shader = compile(paint, ShaderLib.basic);
+  assert.match(shader.fragmentShader, /return depthParams.x \/ \(1.0 - raw \* depthParams.y\)/);
+  assert.match(depth.debugInfo, /65535/);
+  assert.equal(shader.uniforms.depthDebug.value, false);
+});
+
+test('both eyes use their own sensor transforms, texture layers and UV mapping', () => {
+  const { step, paint, cameras } = fixture();
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const shifted = [...identity];
+  shifted[12] = 0.25;
+  step((view) =>
+    view.eye === 'left'
+      ? { ...sample, imageIndex: 1, projectionMatrix: identity, transform: { inverse: { matrix: shifted } } }
+      : { ...sample, imageIndex: 0, normDepthBufferFromNormView: { matrix: shifted } },
+  );
+  const { uniforms: u } = compile(paint);
+  paint.onBeforeRender(null, null, cameras[0]);
+  assert.equal(u.reproject.value, true);
+  assert.equal(u.eyeLayer.value, 1);
+  assert.equal(u.depthFromWorld.value.elements[12], 0.25);
+  paint.onBeforeRender(null, null, cameras[1]);
+  assert.equal(u.reproject.value, false);
+  assert.equal(u.eyeLayer.value, 0);
+  assert.equal(u.depthUV.value.elements[12], 0.25);
+});
+
+test('read both views every update even when the runtime reuses a frame and texture', () => {
+  const { step, paint, cameras, counts } = fixture();
+  const frame = {};
+  const initial = { ...sample };
+  step(initial, 0, frame);
+  const { uniforms: u } = compile(paint);
+  assert.equal(u.roomDepth.value.sourceTexture, initial.texture);
+  step(null, 0, frame);
+  assert.equal(u.roomDepth.value, null);
+  step({ ...initial, depthNear: 0.25 }, 0, frame);
+  for (const camera of cameras) {
+    paint.onBeforeRender(null, null, camera);
+    assert.equal(u.depthParams.value.x, 0.25);
+  }
+  assert.equal(counts.reads, 5);
+});
+
+test('return neutral unpack state to XR after rendering canvas textures', () => {
+  const values = new Map([[1, true], [2, true]]);
+  resetDepthUnpack({
+    UNPACK_FLIP_Y_WEBGL: 1,
+    UNPACK_PREMULTIPLY_ALPHA_WEBGL: 2,
+    pixelStorei: (key, value) => values.set(key, value),
+  });
+  assert.deepEqual([...values.values()], [false, false]);
 });

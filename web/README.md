@@ -25,8 +25,7 @@ Tippe auf das Zahnrad über der Bauleiste. Der Pfeil führt eine Seite zurück, 
 
 - **Spielfläche → Höhe festlegen** bringt die Stadt etwa auf den Tisch. Halte die Hand oder den Controller auf die gewünschte Höhe, ziele neben das Menü und löse erneut aus. **Boden** setzt die Ebene zurück. Hier kannst du auch die Größe ändern und den **Straßenbelag** ausblenden.
 - **Verdeckung** bestimmt, wie echte Gegenstände die Stadt verdecken. **Diagnose öffnen** zeigt die Tiefenmessung an.
-- **Hand wechseln** zeigt die aktive Seite und wechselt sie beim Antippen. Das funktioniert mit beiden Händen.
-- **Meine Stadt** bietet den Stand vom Spielstart, eine Beispielstadt und **Stadt leeren** an. Bestätige das Ersetzen oder wähle **Abbrechen**. Du kannst das Öffnen der Beispielstadt und das Leeren mit **Zurück** rückgängig machen.
+- **Meine Stadt** bietet den Stand vom Spielstart, eine Beispielstadt und **Stadt leeren** an. Über **Platz wählen** folgt die Vorschau dem Zielstrahl auf Boden oder Tisch. Mit **−** und **+** passt du die ganze Vorschau an. Erst ein Pinch oder der Auslöser am Ziel setzt sie ab. Alternativ wähle **Abbrechen**. Du kannst das Öffnen der Beispielstadt und das Leeren mit **Zurück** rückgängig machen.
 - **Beenden** führt nach Bestätigung zurück zur Startseite.
 
 Halte deine Laufwege frei. Das Spiel warnt dich nicht vor Möbeln, Wänden oder Stufen.
@@ -46,7 +45,7 @@ Wähle unter **Zahnrad → Verdeckung** eine der vier Einstellungen. Sie gilt f�
 
 Die Werte sind Toleranzen für die Darstellung. Sehr dünne, glänzende oder durchsichtige Dinge und schnelle Bewegungen können Lücken an den Kanten hinterlassen. Stelle unter **Spielfläche → Höhe festlegen** zuerst die richtige Höhe ein. Eine falsche Höhe kann die Straße im Untergrund verschwinden lassen.
 
-Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Tiefenbildern. Mit **×** gelangst du zurück zur Bauleiste. Die Einstellung und eine angefangene Straße bleiben erhalten.
+Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Tiefenbildern. Mit **×** gelangst du zurück zur Bauleiste. Die Einstellung und eine angefangene Straße bleiben erhalten. Bei geöffneter Diagnose zeigt Rot die verdeckten Teile der Stadt, Grün die sichtbaren und Pink Stellen ohne gültigen Messwert. **Entfernung** zeigt die gemessene Tiefe auf der Stadt unabhängig von der Verdeckung. Gelb bedeutet unter einem Meter, Blau ein bis zwei Meter, Violett mehr als zwei Meter. Schließe die Diagnose für die normale Verdeckung.
 
 - **Tiefenbilder aktiv** zeigt die Art der Messwerte (linear oder projiziert), das vom Browser gewählte GPU-Format (`unsigned-short` oder `float32`) und die Auflösung, sofern verfügbar.
 - **Ohne Tiefe** bedeutet, dass die Sitzung keinen nutzbaren Tiefenzugriff hat. **WebXR ohne depth-sensing** heißt, dass WebXR die Funktion für diese Sitzung nicht meldet. Der genaue Grund ist dann unbekannt. Hat der Browser die Tiefenanfrage mit einem Fehler abgelehnt oder ein unbekanntes Format geliefert, zeigt die Diagnose das an.
@@ -54,9 +53,13 @@ Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Ti
 
 Du kannst auch ohne Tiefenbilder weiterspielen. Die App verarbeitet sie nur für die aktuelle Darstellung und speichert oder überträgt sie nicht.
 
+## Licht und Schatten
+
+Im Zahnrad zeigt **Schattenrichtung · Raumlicht** an, dass WebXR eine nutzbare Hauptlichtquelle meldet. Die Schatten von Gebäuden, Bäumen und Fahrzeugen folgen ihrer Richtung mit kurzer Glättung. Bei **Standard** gilt die eingebaute Beleuchtung. Helligkeit und Farben der Spielzeuge bleiben gleich. Zum Test eine Lampe seitlich umstellen und die Richtung der Schatten vergleichen.
+
 ## Maßstab auf dem Spielteppich
 
-Unter **Zahnrad → Spielfläche** verändern **−** und **+** die Größe der gesamten Stadt in Schritten von fünf Prozentpunkten. Die Mitte der vorhandenen Stadt bleibt dabei am selben Ort. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.
+Unter **Zahnrad → Spielfläche** verändern **−** und **+** die Straßenbreite und die Größe der Spielzeuge in Schritten von fünf Prozentpunkten. Alle Straßenachsen und Kreuzungen bleiben im Raum fest. Häuser und Bäume am Rand weichen nur so weit aus, wie die Straße Platz braucht. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.
 
 Neue Städte starten mit 35 %. Gespeicherte Städte aus früheren Versionen öffnen sich in der ursprünglichen Größe von 100 %. Beim nächsten Öffnen gilt der zuletzt gespeicherte Maßstab. Die Zentimeteranzeige zeigt die Breite der eingestellten Straße einschließlich Rand. Eine Straße mit je einer Spur pro Richtung ist bei 20 % etwa 5,5 cm breit, bei 35 % etwa 9,5 cm und bei 100 % etwa 27,3 cm.
 
@@ -64,7 +67,7 @@ Am besten zuerst den Maßstab wählen und dann die aufgedruckten Straßen nachze
 
 ## Hand, Fahrspuren und Richtung
 
-Bei Bedarf mit einer der beiden Hände **Zahnrad → Hand wechseln** auswählen. Während eines Strichs bleibt die beginnende Hand zuständig.
+Drehe die linke oder rechte Handfläche zu deinem Gesicht. Halte den Daumen nach oben und die Finger seitlich. Die Bauleiste schwebt über dem Daumen, etwas weiter von dir entfernt, und dreht sich mit deiner Hand. Mit der anderen Hand wählst du aus und baust auch nach dem Absenken weiter. Zum Wechseln zeigst du die andere Handfläche. Während eines Strichs bleibt die beginnende Hand zuständig. Bei Controllern bleibt die Leiste im Blickfeld.
 
 - Die gelb markierte **Straße** erneut antippen, um die Optionen ein- oder auszublenden. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
 - Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.
@@ -102,6 +105,7 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - In **Meine Stadt** das Leeren abbrechen und neben das Menü tippen. Prüfen, dass sich die Stadt nicht verändert.
 - Eine Kurve zeichnen, einen Abzweig setzen und nur die Kurve bis zur Kreuzung auf Einbahn umstellen. Beide Pfeilrichtungen und die Spurenzahl mit tatsächlichem Verkehr vergleichen.
 - Die aktive Hand kurz aus dem Sichtfeld nehmen. Mit der anderen Hand darf keine Straße entstehen, bis die Hand bewusst gewechselt wird.
+- Bei 20 %, 35 % und 100 % dieselben Endpunkte und Kreuzungen am Boden vergleichen. Im flachen Blickwinkel den Kopf bewegen und Markierungen, Flimmern und Bildrate prüfen. Beide Handflächen ausprobieren und das Menü von der Seite betrachten.
 - Bei 35 % und 100 % einen Karton zwischen Brille und Stadt bewegen. Prüfen, ob beide Augen die passende Kante sehen und ob Autos, Straße, Schatten und Bäume dahinter verschwinden. Vor dem Karton müssen die Autos sichtbar bleiben. Auch mit verdeckter Stadt müssen Menü und Zielstrahl bedienbar sein.
 - Auf dem Boden und auf einer über **Höhe festlegen** gewählten Tischplatte alle vier Stufen direkt auswählen. **Aus** muss die vollständige Stadt zeigen. Ein Wechsel darf keine angefangene Straße löschen.
 - Unter **Verdeckung** die Diagnose öffnen und beide Zeilen prüfen. Auch bei **Ohne Tiefe** muss sie sich öffnen lassen. Nach **×** muss sich eine angefangene Straße weiterzeichnen lassen.

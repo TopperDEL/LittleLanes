@@ -19,11 +19,21 @@ import {
   radius,
   blocked,
 } from './map.js';
-import { DEFAULT_SIZE, sizeOf, scaleControls, resized, applyScale } from './scale.js';
+import {
+  MIN_SIZE,
+  MAX_SIZE,
+  DEFAULT_SIZE,
+  sizeOf,
+  scaleControls,
+  resized,
+  applyScale,
+  sampleOffset,
+} from './scale.js';
 import { Traffic } from './traffic.js';
 import { makeModel } from './models.js';
 import { landscape, batch } from './land.js';
 import { setupXR } from './xr.js';
+import { resetDepthUnpack } from './occlusion.js';
 import { welcome, unsupported, variants, $ } from './ui.js';
 
 welcome();
@@ -192,7 +202,14 @@ function start() {
     }
     handle(points.at(-1));
   }
+  let sample, sampleTarget;
   function cancel() {
+    if (sample) {
+      sample = null;
+      world.visible = true;
+      land.setRoadsVisible(roadsVisible);
+      rebuild();
+    }
     hideGhost();
     drag = roadStart = undefined;
     handle(null);
@@ -200,15 +217,15 @@ function start() {
     notify('');
   }
 
-  function rebuild(resetCars = true, terrain = true) {
-    applyScale(world, town);
+  function rebuild(resetCars = true, terrain = true, layout = town) {
+    applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
-      land.rebuild(town);
+      land.rebuild(layout);
       markSelection();
     }
     if (resetCars) {
-      traffic = new Traffic(town, town.cars);
+      traffic = new Traffic(layout, layout.cars);
       for (const obj of vehicles.values()) world.remove(obj);
       vehicles.clear();
     }
@@ -446,10 +463,10 @@ function start() {
     hover,
     unsupported,
     resize(step) {
-      const next = resized(town, step);
+      const next = resized(town, step, traffic.cars);
       if (next === town) return;
       cancel();
-      edit(next, false, false);
+      edit(next);
     },
     lanes() {
       configure('lanes');
@@ -461,9 +478,39 @@ function start() {
       roadsVisible = !roadsVisible;
       land.setRoadsVisible(roadsVisible);
     },
-    reset(id) {
+    reset() {
       setTool('road');
-      edit({ ...(id === 'sample' ? demo() : blank()), size: sizeOf(town) });
+      edit({ ...blank(), size: sizeOf(town) });
+    },
+    previewSample() {
+      setTool('road');
+      sampleTarget = null;
+      sample = { ...demo(), size: sizeOf(town) };
+      land.setRoadsVisible(true);
+      world.visible = false;
+      rebuild(true, true, sample);
+    },
+    moveSample(target) {
+      if (!sample) return;
+      sampleTarget = target;
+      sample.offset = sampleOffset(sample, target);
+      world.visible = true;
+      applyScale(world, sample);
+    },
+    scaleSample(step) {
+      if (!sample) return;
+      sample.size = clamp(sample.size + step * 5, MIN_SIZE, MAX_SIZE);
+      if (sampleTarget) sample.offset = sampleOffset(sample, sampleTarget);
+      applyScale(world, sample);
+      land.resizeShadows();
+    },
+    placeSample() {
+      if (!sample?.offset) return false;
+      const next = sample;
+      sample = null;
+      roadsVisible = true;
+      edit(next);
+      return true;
     },
     begin() {
       cancel();
@@ -504,7 +551,7 @@ function start() {
     state: () => ({
       tool,
       ...profile(selection() || drawing),
-      ...scaleControls(town, selection() || drawing),
+      ...scaleControls(sample ?? town, selection() || drawing),
       selected: !!selection(),
       paused,
       roadsVisible,
@@ -525,6 +572,7 @@ function start() {
     scene,
     world: root,
     content: world,
+    setDirection: land.setDirection,
     camera,
     button: $('xr'),
     api,
@@ -537,7 +585,7 @@ function start() {
     last = time;
     updateXR();
     if (!traffic) return;
-    if (root.visible && !paused) {
+    if (root.visible && !paused && !sample) {
       traffic.update(dt);
       land.step(dt);
     }
@@ -547,5 +595,6 @@ function start() {
       obj.rotation.y = car.yaw;
     }
     renderer.render(scene, camera);
+    resetDepthUnpack(renderer.getContext());
   });
 }
