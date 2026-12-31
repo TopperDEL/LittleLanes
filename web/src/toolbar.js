@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { makePreviews } from './previews.js';
 import { variants } from './ui.js';
 import { confirmations } from './menu.js';
 import { depthModes } from './occlusion.js';
@@ -36,9 +37,71 @@ const icons = {
   pause: 'M5 4h5v16H5ZM14 4h5v16h-5Z',
 };
 
-// One XR plane. Canvas coordinates are shared by painting and hit testing.
-// Transparent space between panels stays available to point at the town.
-export function makeToolbar(preview) {
+// Layout in design pixels, with physical depth in local metres.
+export function makeToolbar() {
+  const mesh = new T.Group();
+  const solids = new T.Group();
+  const toys = new T.Group();
+  const previews = makePreviews();
+  const shapes = new Map(),
+    paints = new Map();
+  const unit = 1 / 1200;
+  function place(obj, x, y) {
+    obj.position.x = (x - 900) * unit;
+    obj.position.y = (420 - y) * unit;
+  }
+  function preview(variant, x, y, height, action) {
+    const obj = previews.model(variant, height * unit);
+    place(obj, x, y);
+    obj.userData.action = action;
+    toys.add(obj);
+  }
+  function slab(x, y, w, h, radius, color, z, depth, action = null) {
+    const key = [w, h, radius, depth].join('/');
+    if (!shapes.has(key)) {
+      const shape = new T.Shape();
+      const a = w / 2,
+        b = h / 2,
+        r = Math.min(radius, a, b);
+      shape.moveTo(-a + r, -b);
+      shape.lineTo(a - r, -b);
+      shape.quadraticCurveTo(a, -b, a, -b + r);
+      shape.lineTo(a, b - r);
+      shape.quadraticCurveTo(a, b, a - r, b);
+      shape.lineTo(-a + r, b);
+      shape.quadraticCurveTo(-a, b, -a, b - r);
+      shape.lineTo(-a, -b + r);
+      shape.quadraticCurveTo(-a, -b, -a + r, -b);
+      const geometry = new T.ExtrudeGeometry(shape, {
+        depth: depth / unit,
+        bevelEnabled: false,
+        curveSegments: 5,
+      });
+      geometry.scale(unit, unit, unit);
+      shapes.set(key, geometry);
+    }
+    function paint(side) {
+      const id = color + side;
+      if (!paints.has(id))
+        paints.set(
+          id,
+          new T.MeshBasicMaterial({
+            color: new T.Color(color).multiplyScalar(side ? 0.57 : 1),
+            transparent: true,
+            depthTest: false,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+        );
+      return paints.get(id);
+    }
+    const obj = new T.Mesh(shapes.get(key), [paint(false), paint(true)]);
+    place(obj, x + w / 2, y + h / 2);
+    obj.position.z = z;
+    obj.renderOrder = 90 + z;
+    obj.userData.action = action;
+    solids.add(obj);
+  }
   const canvas = document.createElement('canvas');
   canvas.width = 1800;
   canvas.height = 720;
@@ -48,7 +111,7 @@ export function makeToolbar(preview) {
   ctx.lineCap = ctx.lineJoin = 'round';
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  const mesh = new T.Mesh(
+  const labels = new T.Mesh(
     new T.PlaneGeometry(1.5, 0.6).translate(0, 0.05, 0),
     new T.MeshBasicMaterial({
       map,
@@ -58,18 +121,23 @@ export function makeToolbar(preview) {
       depthWrite: false,
     }),
   );
-  mesh.renderOrder = 90;
+  labels.position.z = 0.028;
+  labels.renderOrder = 95;
+  mesh.add(solids, toys, labels);
   mesh.visible = false;
   let previous, hover;
-  const targets = [];
-  function actionAt(uv) {
-    const x = uv.x * canvas.width,
-      y = (1 - uv.y) * canvas.height;
-    // null consumes a ray on a panel or disabled control. undefined misses.
-    for (let i = targets.length - 1; i >= 0; i--) {
-      const t = targets[i];
-      if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) return t.id;
-    }
+  function hit(raycaster) {
+    // The transparent label sheet must never block a gap between panels.
+    const hit = raycaster.intersectObjects([solids, toys], true)[0];
+    if (hit) return { action: hit.object.userData.action, distance: hit.distance };
+  }
+  function dispose() {
+    for (const geometry of shapes.values()) geometry.dispose();
+    for (const material of paints.values()) material.dispose();
+    labels.geometry.dispose();
+    labels.material.dispose();
+    map.dispose();
+    previews.dispose();
   }
   function box(x, y, w, h, color, radius = 30) {
     ctx.beginPath();
@@ -94,15 +162,13 @@ export function makeToolbar(preview) {
     ctx.restore();
   }
   function panel(x, y, w, h, radius = 52) {
-    targets.push({ id: null, x, y, w, h });
-    box(x, y, w, h, ink, radius);
-    box(x + 7, y + 7, w - 14, h - 24, paper, radius - 7);
+    slab(x, y, w, h, radius, ink, -0.022, 0.028);
+    slab(x + 7, y + 7, w - 14, h - 14, radius - 7, paper, 0, 0.007);
   }
   function button(id, x, y, w, h, color, enabled = true, radius = 30) {
-    targets.push({ id: enabled ? id : null, x, y, w, h });
     ctx.globalAlpha = enabled ? 1 : 0.45;
-    if (enabled && hover.has(id)) box(x, y, w, h, ink, radius);
-    box(x + 7, y + 7, w - 14, h - 14, color, radius - 6);
+    if (enabled && hover.has(id)) slab(x, y, w, h, radius, ink, 0.008, 0.012, id);
+    slab(x + 7, y + 7, w - 14, h - 14, radius - 6, color, 0.01, 0.012, enabled ? id : null);
   }
   function label(id, value, x, y, w, color = grey, enabled = true) {
     button(id, x, y, w, 106, color, enabled);
@@ -150,7 +216,7 @@ export function makeToolbar(preview) {
       const active = state.tool === id || (id === 'road' && state.tool === 'edit');
       button(id, x, 402, w, 270, active ? gold : primary ? grey : paper, id !== 'undo' || state.undo, 44);
       const cx = x + w / 2;
-      if (variants[id]) preview(ctx, variants[id][state.choices[id]], cx, 504, 155);
+      if (variants[id]) preview(variants[id][state.choices[id]], cx, 493, 155, id);
       else symbol(id, cx, primary ? 504 : 514);
       text(id === 'road' && state.tool === 'edit' ? 'Ändern' : name, cx, 618, w - 28, primary ? 46 : 38);
       if (active) check(x + w - 30, 431);
@@ -167,7 +233,7 @@ export function makeToolbar(preview) {
       const x = left + 18 + i * 200,
         active = i === choices[tool];
       button('model:' + i, x, 115, 200, 201, active ? gold : grey);
-      preview(ctx, v, x + 100, 191, 118);
+      preview(v, x + 100, 191, 118, 'model:' + i);
       text(v[2], x + 100, 276, 174, 35);
       if (active) check(x + 170, 143);
     });
@@ -185,8 +251,7 @@ export function makeToolbar(preview) {
   function message(hint, y, width) {
     const w = Math.min(width, hint.length * 24 + 105);
     const x = 915;
-    targets.push({ id: null, x: x - w / 2, y, w, h: 92 });
-    box(x - w / 2, y, w, 92, ink, 40);
+    slab(x - w / 2, y, w, 92, 40, ink, -0.01, 0.018);
     if (hint.length > 49) {
       const mid = Math.floor(hint.length / 2);
       const before = hint.lastIndexOf(' ', mid),
@@ -241,7 +306,7 @@ export function makeToolbar(preview) {
     }
   }
   function dialog(state, menu, hint) {
-    const { locked, height, size, smaller, bigger, widthCm, depth, hand, roadsVisible, hasSave } = state;
+    const { locked, height, size, smaller, bigger, widthCm, depth, roadsVisible, hasSave } = state;
     const titles = {
       settings: 'Einstellungen',
       surface: 'Spielfläche',
@@ -272,16 +337,15 @@ export function makeToolbar(preview) {
       case 'settings':
         row('surface', 'Spielfläche', altitude + '   ›', 141, !locked);
         row('depth', 'Verdeckung', depth.label + '   ›', 248);
-        row('hand', 'Hand wechseln', hand === 'left' ? 'Links' : 'Rechts', 355);
-        row('town', 'Meine Stadt', '›', 462, !locked || hasSave);
-        row('exit', 'Beenden', '›', 569);
+        row('town', 'Meine Stadt', '›', 355, !locked || hasSave);
+        row('exit', 'Beenden', '›', 491);
         break;
       case 'surface': {
         label('floor', 'Boden', 323, 155, 564, height ? grey : gold);
         label('height', 'Höhe festlegen', 913, 155, 564, height ? gold : grey);
         row('asphalt', 'Straßenbelag', roadsVisible ? 'An' : 'Aus', 276);
         label('smaller', '−', 323, 399, 204, gold, smaller);
-        text('Größe   ' + size + ' %', 900, 454, 645, 46);
+        text('Straßenbreite   ' + size + ' %', 900, 454, 645, 46);
         label('bigger', '+', 1273, 399, 204, gold, bigger);
         const level = height ? 'Höhe ' + altitude : 'Am Boden';
         text('Straßenbreite ' + widthCm.toFixed(1).replace('.', ',') + ' cm   ·   ' + level, 900, 594, 1090);
@@ -347,7 +411,6 @@ export function makeToolbar(preview) {
       state.direction,
       state.selected,
       state.roadStarted,
-      state.hand,
       state.size,
       state.widthCm,
       state.height,
@@ -360,11 +423,12 @@ export function makeToolbar(preview) {
     if (key === previous) return;
     previous = key;
     hover = hovered;
-    targets.length = 0;
+    solids.clear();
+    toys.clear();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (menu.modal) dialog(state, menu, hint);
     else build(state, menu, hint);
     map.needsUpdate = true;
   }
-  return { mesh, paint, actionAt };
+  return { mesh, paint, hit, dispose };
 }

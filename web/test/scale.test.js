@@ -14,43 +14,50 @@ test('legacy saves retain the original scale, new cities start at carpet scale',
   assert.equal(scaleControls(fresh, { lanes: 1, direction: 'forward' }).widthCm, 5.9);
   assert.equal(scaleControls(fresh, { lanes: 3, direction: 'both' }).widthCm, 24.2);
 });
-test('scaling an offset town preserves its centre in a rotated room and leaves its street data alone', () => {
+test('every road node and spawn stays fixed through resize, save and reload', () => {
   const root = new Group(),
     content = new Group();
   root.position.set(1, 0.73, -3);
   root.rotation.y = 0.8;
   root.add(content);
-  const old = blank();
-  addPath(old, [point(34, 90), point(54, 34)]);
-  const centre = () => content.localToWorld(new Vector3(44, 0, 62));
-  applyScale(content, old);
-  const before = centre();
-  let city = old;
-  for (let i = 0; i < 16; i++) {
-    city = resized(city, -1);
+  const old = { ...blank(), offset: { x: 2, z: -7 } };
+  addPath(old, [point(34, 90), point(54, 34), point(57, 35)]);
+  old.cars.push(point(44, 62));
+  old.items.push({ type: 'tree', x: -30, z: -4 });
+  const positions = (city) => {
     applyScale(content, city);
-    assert.ok(centre().distanceTo(before) < 1e-10);
+    return [...city.nodes, ...city.cars, ...city.items].map((p) =>
+      content.localToWorld(new Vector3(p.x, 0, p.z)),
+    );
+  };
+  const before = positions(old);
+  let city = old;
+  for (const step of [-1, 1]) {
+    for (let i = 0; i < 16; i++) {
+      city = JSON.parse(JSON.stringify(resized(city, step)));
+      positions(city).forEach((p, j) => assert.ok(p.distanceTo(before[j]) < 1e-10));
+    }
+    assert.equal(resized(city, step), city);
   }
-  assert.equal(city.size, 20);
-  assert.equal(resized(city, -1), city);
-  assert.equal(scaleControls(city).smaller, false);
-  assert.deepEqual(city.nodes, old.nodes);
   assert.equal(old.size, undefined);
-  assert.equal(content.scale.x, 0.025);
-  const save = JSON.parse(JSON.stringify(city));
-  applyScale(content, save);
-  assert.ok(centre().distanceTo(before) < 1e-10);
-  const hit = content.worldToLocal(content.localToWorld(new Vector3(54, 0, 34)));
-  assert.ok(hit.distanceTo(new Vector3(54, 0, 34)) < 1e-10);
-  for (let i = 0; i < 16; i++) city = resized(city, 1);
-  assert.ok(Math.hypot(city.offset.x, city.offset.z) < 1e-9);
   assert.equal(city.size, 100);
+  assert.deepEqual(city.offset, old.offset);
 });
-test('a lone tree remains in place and an empty city has no pivot drift', () => {
-  let t = { ...blank(), size: 35 };
-  t = resized(t, -1);
-  assert.deepEqual(t.offset, { x: 0, z: 0 });
-  t.items.push({ x: -30, z: -4, type: 'tree' });
-  const next = resized(t, 1);
-  assert.ok(Math.abs(-30 * metres(next) + next.offset.x + 30 * metres(t)) < 1e-9);
+test('a roadside house moves only perpendicular to the verge and returns to its plot', () => {
+  const city = { ...blank(), size: 35 };
+  addPath(city, [point(0, 0), point(20, 0)]);
+  city.items.push({ type: 'house', x: 7, z: -2.25 });
+  const next = resized(city, 1);
+  const house = next.items[0];
+  assert.ok(Math.abs(house.x * metres(next) - 7 * metres(city)) < 1e-9);
+  assert.ok(house.z < -2.24);
+  assert.equal(resized(next, -1).items[0].z, -2.25);
+});
+
+test('resizing uses the moving vehicle position without mutating its saved spawn', () => {
+  const town = { ...blank(), size: 35, cars: [{ id: 8, x: 1, z: 2, variant: 1 }] };
+  const next = resized(town, 1, [{ id: 8, x: 9, z: 2 }]);
+  assert.ok(Math.abs(next.cars[0].x * metres(next) - 9 * metres(town)) < 1e-10);
+  assert.equal(next.cars[0].variant, 1);
+  assert.equal(town.cars[0].x, 1);
 });

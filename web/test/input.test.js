@@ -1,66 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Ray, Quaternion, Vector3 } from 'three';
-import { HandInput } from '../src/input.js';
+import { HandInput, palmPose } from '../src/input.js';
 
 const left = { handedness: 'left', hand: {} };
 const right = { handedness: 'right', hand: {} };
 const both = [left, right];
 
-function setup(t) {
-  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  const storage = new Map();
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: {
-      getItem: (key) => storage.get(key) ?? null,
-      setItem: (key, value) => storage.set(key, value),
-    },
-  });
-  t.after(() => {
-    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
-    else delete globalThis.localStorage;
-  });
-  return new HandInput();
-}
-
-test('prefer right, retain binding through occlusion and loss of the source', (t) => {
-  const input = setup(t);
-  assert.equal(input.pick([], []), null);
-  assert.equal(input.pick(both, both), right);
-  assert.equal(input.pick(both, [left]), null);
-  assert.equal(input.pick([left], [left]), null);
-  assert.equal(input.pick([], []), null);
-  assert.equal(input.pick([left], [left]), null);
-  assert.equal(input.side, 'right');
-  assert.equal(input.pick(both, both), right);
+test('mirrored palms open only towards the head, with hysteresis', () => {
+  for (const sign of [-1, 1]) {
+    const source = { handedness: sign === 1 ? 'right' : 'left', hand: { get: (k) => k } };
+    const joints = {
+      wrist: new Vector3(0, 0, -0.5),
+      'index-finger-phalanx-proximal': new Vector3(sign * 0.03, 0.08, -0.5),
+      'pinky-finger-phalanx-proximal': new Vector3(-sign * 0.03, 0.08, -0.5),
+    };
+    const frame = { getJointPose: (k) => ({ transform: { position: joints[k] } }) };
+    const pose = (x, z, held) => palmPose(frame, null, source, new Vector3(x, 0, z), held);
+    assert.ok(pose(0, 0));
+    assert.ok(!pose(0, -1));
+    assert.ok(!pose(0.6, 0));
+    assert.ok(pose(0.6, 0, true));
+    delete joints.wrist;
+    assert.ok(!pose(0, 0, true));
+  }
 });
 
-test('start left when only left is connected and keep left when right appears', (t) => {
-  const input = setup(t);
-  assert.equal(input.pick([left], [left]), left);
+test('the opposite hand keeps placing after lowering the menu, even across tracking loss', () => {
+  const input = new HandInput();
+  assert.equal(input.pick(both, both, null, right), left);
+  assert.equal(input.pick(both, [right]), null);
   assert.equal(input.pick(both, both), left);
-  assert.equal(input.pick([right], [right]), null);
-  assert.equal(input.side, 'left');
-  assert.equal(input.swap(20), 'right');
-  assert.equal(input.pick([right], [right]), right);
-});
-
-test('explicit switch survives re-entry, simultaneous pinches and tracking loss', (t) => {
-  const input = setup(t);
-  input.pick(both, both);
-  assert.equal(input.swap(20), 'left');
-  assert.equal(input.swap(30), undefined);
-  assert.equal(input.pick(both, both), left);
-  assert.equal(input.pick([right], [right]), null);
-  const reopened = new HandInput();
-  assert.equal(reopened.pick(both, both), left);
-  assert.equal(reopened.swap(70), 'right');
-  assert.equal(new HandInput().pick(both, both), right);
+  assert.equal(input.pick(both, both, left, left), left);
+  assert.equal(input.pick(both, both, null, left), right);
+  assert.equal(input.pick(both, both), right);
 });
 
 test('drag cannot jump to a different source on disconnect', (t) => {
-  const input = setup(t);
+  const input = new HandInput();
   assert.equal(input.pick([left], [left]), left);
   assert.equal(input.pick(both, both, left), left);
   const replacement = { ...left };
@@ -70,7 +47,7 @@ test('drag cannot jump to a different source on disconnect', (t) => {
 });
 
 test('filter small hand tremors without delaying jumps or filtering Touch controllers', (t) => {
-  const input = setup(t),
+  const input = new HandInput(),
     ray = new Ray();
   const pose = (x, angle) => ({
     transform: {

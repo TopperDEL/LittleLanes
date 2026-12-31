@@ -69,7 +69,7 @@ export function changeSection(graph, edge, settings) {
   return true;
 }
 
-function project(p, a, b) {
+export function project(p, a, b) {
   const x = b.x - a.x,
     z = b.z - a.z;
   const t = clamp(((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1), 0, 1);

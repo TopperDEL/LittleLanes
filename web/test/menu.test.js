@@ -1,6 +1,7 @@
+import { Raycaster, Vector3 } from 'three';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BuildMenu, eitherHand } from '../src/menu.js';
+import { BuildMenu } from '../src/menu.js';
 import { makeToolbar } from '../src/toolbar.js';
 import { variants } from '../src/ui.js';
 
@@ -64,12 +65,7 @@ function setup() {
       state.height = y;
     },
   });
-  const input = {
-    swap() {
-      calls.push('swap');
-    },
-  };
-  const menu = new BuildMenu(api, room, input, state.depth, () => calls.push('exit'));
+  const menu = new BuildMenu(api, room, state.depth, () => calls.push('exit'));
   menu.sync();
   return { menu, state, calls };
 }
@@ -89,26 +85,20 @@ test('direct model selection folds the tray and remembers a different toy in eac
   assert.equal(menu.page, 'build');
 });
 
-test('street options, diagnostics and hand changes keep a pending stroke and selected section', () => {
+test('street options, diagnostics keep a pending stroke and selected section', () => {
   const { menu, calls } = setup();
   menu.choose('road');
   assert.equal(menu.page, 'road');
   menu.choose('lanes');
   menu.choose('direction');
-  for (const action of ['settings', 'depth', 'info', 'back', 'hand', 'close']) menu.choose(action);
-  assert.deepEqual(calls, ['lanes', 'direction', 'swap']);
+  for (const action of ['settings', 'depth', 'info', 'back', 'close']) menu.choose(action);
+  assert.deepEqual(calls, ['lanes', 'direction']);
   menu.choose('edit');
   menu.choose('settings');
   menu.choose('close');
   menu.choose('direction');
   menu.choose('road');
   assert.deepEqual(calls.slice(-3), ['edit', 'direction', 'road']);
-});
-
-test('the inactive hand can always reach the hand switch but never confirm or build', () => {
-  for (const a of ['settings', 'close', 'back', 'hand']) assert.ok(eitherHand(a));
-  for (const a of ['undo', 'empty', 'confirm', 'road', 'model:1', 'floor', undefined])
-    assert.ok(!eitherHand(a));
 });
 
 test('replacing a town needs a separate confirmation, closing or backing out disarms it', () => {
@@ -154,7 +144,7 @@ test('tracking loss cancels edits and recovery cancels a stale relocation prompt
   assert.deepEqual(calls, ['cancel', 'relocate']);
 });
 
-// Exercise the same canvas and UV coordinates used by the XR raycaster.
+// Cast rays against the actual raised buttons and models.
 function canvasUI(t) {
   const labels = [];
   const noop = () => {};
@@ -184,9 +174,14 @@ function canvasUI(t) {
     delete globalThis.Path2D;
   });
   const { menu, state } = setup();
-  const toolbar = makeToolbar(noop);
+  const toolbar = makeToolbar();
+  t.after(toolbar.dispose);
   const draw = () => toolbar.paint(state, menu, new Set(), '');
-  const hit = (x, y) => toolbar.actionAt({ x: x / canvas.width, y: 1 - y / canvas.height });
+  const hit = (x, y) => {
+    toolbar.mesh.updateMatrixWorld(true);
+    const origin = new Vector3((x - 900) / 1200, (420 - y) / 1200, 1);
+    return toolbar.hit(new Raycaster(origin, new Vector3(0, 0, -1)))?.action;
+  };
   const tap = (x, y) => {
     const action = hit(x, y);
     assert.ok(action, 'Expected a button at ' + [x, y]);
@@ -218,6 +213,7 @@ test('floor and live diagnostics are reachable only inside settings, even withou
   tap(83, 248);
   assert.ok(menu.modal);
   assert.ok(labels.includes('Verdeckung'));
+  assert.ok(!labels.includes('Hand wechseln'));
   tap(732, 181);
   tap(577, 190);
   assert.equal(state.height, 0);

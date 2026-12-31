@@ -1,9 +1,8 @@
 import { Room } from './room.js';
-import { HandInput } from './input.js';
+import { HandInput, palmPose } from './input.js';
 import { createOcclusion, requestAR } from './occlusion.js';
-import { BuildMenu, eitherHand } from './menu.js';
+import { BuildMenu } from './menu.js';
 import { makeToolbar } from './toolbar.js';
-import { makePreviews } from './previews.js';
 import * as THREE from 'three';
 
 // Avoid projecting almost horizontal rays to remote points. This range
@@ -42,7 +41,7 @@ function makePointer() {
 
 // Read targetRaySpace for both Touch controllers and hand pinches. Using the
 // event frame gives the pose at select time, even between animation frames.
-function playSession({ renderer, scene, world, content, camera, api, preview }, session, depth) {
+function playSession({ renderer, scene, world, content, camera, api }, session, depth) {
   const xr = renderer.xr;
   const space = xr.getReferenceSpace();
   const desktop = camera.clone(false);
@@ -54,9 +53,9 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
   api.cancel();
 
   const room = new Room(session, space, world, api);
-  const toolbar = makeToolbar(preview);
+  const toolbar = makeToolbar();
   const input = new HandInput();
-  const menu = new BuildMenu(api, room, input, depth, () => session.end());
+  const menu = new BuildMenu(api, room, depth, () => session.end());
   const pointer = makePointer();
   const overlays = [toolbar.mesh, pointer.group];
   scene.add(...overlays);
@@ -83,8 +82,14 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
     room.setHeight(height);
     plane.constant = -height;
   }
-  function followHead(viewer, now) {
-    if (!viewer) return;
+  let holder,
+    handMode = false;
+  function followHead(viewer, now, sources, frameForHands) {
+    if (!viewer) {
+      toolbar.mesh.visible = false;
+      holder = null;
+      return;
+    }
     const { position, orientation } = viewer.transform;
     head.copy(position);
     forward.set(0, 0, -1).applyQuaternion(orientation);
@@ -97,6 +102,40 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
       world.rotation.y = yaw;
       origin.copy(head);
       panel.rotation.y = yaw;
+      initialized = true;
+    }
+    // Keep the last input mode across brief tracking gaps.
+    if (sources.length) handMode = sources.some((s) => s.hand);
+    if (handMode) {
+      panel.visible = false;
+      const previous = holder;
+      holder = null;
+      if (drag) return;
+      for (const source of new Set([previous, ...sources])) {
+        if (!source?.hand || !sources.includes(source)) continue;
+        const centre = palmPose(frameForHands, space, source, head, source === previous);
+        if (!centre) continue;
+        holder = source;
+        centre.y += 0.145;
+        panel.scale.setScalar(0.26);
+        panel.position.lerp(centre, previous === holder ? 1 - Math.exp(-24 * dt) : 1);
+        panel.lookAt(head);
+        panel.updateMatrixWorld(true);
+        panel.visible = true;
+        break;
+      }
+      return;
+    }
+    holder = null;
+    if (!panel.visible || panel.scale.x !== 1) {
+      panel.scale.setScalar(1);
+      panel.rotation.set(0, yaw, 0);
+      origin.copy(head);
+      panel.visible = true;
+      panel.position.copy(head);
+      panel.translateZ(-1.38);
+      panel.position.y += 0.035;
+      panel.updateMatrixWorld(true);
     }
     // Dead zones keep the controls stationary during small movements.
     // Turning or walking shifts only the toolbar, never the town.
@@ -105,7 +144,7 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
       distance = origin.distanceTo(head);
     if (angle > 0.55 || distance > 0.31) following = true;
     if (angle < 0.02 && distance < 0.02) following = false;
-    if (initialized && (!following || drag || (hover.size && angle < 1 && distance < 0.65))) return;
+    if (!following || drag || (hover.size && angle < 1 && distance < 0.65)) return;
     const weight = 1 - Math.exp(-5 * dt);
     origin.lerp(head, weight);
     panel.rotation.y += delta * weight;
@@ -113,7 +152,6 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
     panel.translateZ(-1.38);
     panel.position.y += 0.035;
     panel.updateMatrixWorld(true);
-    initialized = panel.visible = true;
   }
 
   function aim(frame, source, draw = false) {
@@ -122,9 +160,9 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
     if (!pose) return;
     const ray = raycaster.ray;
     input.aim(ray, source, pose, performance.now());
-    const hit = raycaster.intersectObject(toolbar.mesh)[0];
+    const hit = toolbar.mesh.visible && toolbar.hit(raycaster);
     if (hit) {
-      const action = toolbar.actionAt(hit.uv);
+      const action = hit.action;
       if (action !== undefined) {
         if (draw) pointer.draw(ray, hit.distance, true);
         return { ui: true, action };
@@ -174,8 +212,8 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
   }
   function start({ frame, inputSource }) {
     if (drag || !initialized || session.visibilityState !== 'visible') return;
+    if (inputSource !== input.source) return;
     const hit = aim(frame, inputSource);
-    if (inputSource !== input.source && !eitherHand(hit?.action)) return;
     if (hit?.ui) {
       if (hit.action) {
         const description = menu.choose(hit.action);
@@ -257,13 +295,11 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
       events.abort();
       cancel();
       scene.remove(...overlays);
-      for (const obj of overlays) {
-        obj.traverse((child) => {
-          child.geometry?.dispose();
-          child.material?.map?.dispose();
-          child.material?.dispose();
-        });
-      }
+      toolbar.dispose();
+      pointer.group.traverse((child) => {
+        child.geometry?.dispose();
+        child.material?.dispose();
+      });
       renderer.setClearColor(oldColor, oldAlpha);
       camera.copy(desktop, false);
       world.position.set(0, 0, 0);
@@ -277,7 +313,8 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
     if (!frame) return;
     const now = performance.now();
     const viewer = frame.getViewerPose(space);
-    followHead(viewer, now);
+    const sources = Array.from(session.inputSources);
+    followHead(viewer, now, sources, frame);
     if (initialized) {
       room.update(frame, head, Math.atan2(-forward.x, -forward.z));
       plane.constant = -world.position.y;
@@ -287,45 +324,37 @@ function playSession({ renderer, scene, world, content, camera, api, preview }, 
     menu.sync();
     hover.clear();
     pointer.group.visible = false;
-    const sources = Array.from(session.inputSources);
     const tracked =
-      session.visibilityState === 'visible'
+      viewer && session.visibilityState === 'visible'
         ? sources.filter((source) => frame.getPose(source.targetRaySpace, space))
         : [];
-    const active = input.pick(sources, tracked, drag?.inputSource);
+    const active = input.pick(sources, tracked, drag?.inputSource, holder);
     const hit = active && aim(frame, active, true);
     if (drag) move(hit, false);
     if (hit?.action) hover.add(hit.action);
-    // If the active hand disappears, show the other hand's ray only for
-    // reaching settings. The input binding itself never changes implicitly.
-    if (!drag) {
-      for (const source of tracked) {
-        if (source === active) continue;
-        const other = aim(frame, source, !active);
-        if (eitherHand(other?.action)) hover.add(other.action);
-      }
-    }
     api.hover(drag || menu.modal || hit?.ui || hit?.tooFar ? null : (hit ?? null));
     if (feedback && now >= feedback.until) feedback = null;
     const state = api.state();
     state.locked = room.locked;
     state.canMove = room.canMove;
-    state.hand = input.side;
+
     state.depth = depth;
     state.height = room.height;
-    const missing = !active && tracked.length ? 'Andere Hand? Zahnrad und „Hand wechseln“ wählen.' : '';
+    const missing = holder && !active ? 'Zeige mit der anderen Hand auf das Menü.' : '';
     const hint = menu.modal ? feedback?.text : room.hint || feedback?.text || missing || state.message;
-    toolbar.paint(state, menu, hover, hint);
+    if (toolbar.mesh.visible) toolbar.paint(state, menu, hover, hint);
   };
 }
 
 export function setupXR(context) {
   const { renderer, button, api } = context;
-  const preview = makePreviews(renderer);
   const startDepth = createOcclusion(renderer, context.materials);
   button.hidden = false;
   let update;
   renderer.xr.enabled = true;
+  // Three defaults to maximum peripheral resolution reduction. Roads often
+  // sit below the centre of view, especially when looking across a table.
+  renderer.xr.setFoveation(0.2);
   renderer.xr.setReferenceSpaceType('local-floor');
   button.disabled = false;
   button.addEventListener('click', async () => {
@@ -338,7 +367,7 @@ export function setupXR(context) {
         throw new Error('Passthrough unavailable');
       }
       await renderer.xr.setSession(session);
-      update = playSession({ ...context, preview }, session, startDepth(session, request.depthError));
+      update = playSession(context, session, startDepth(session, request.depthError));
       session.addEventListener(
         'end',
         () => {

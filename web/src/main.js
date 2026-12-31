@@ -446,10 +446,10 @@ function start() {
     hover,
     unsupported,
     resize(step) {
-      const next = resized(town, step);
+      const next = resized(town, step, traffic.cars);
       if (next === town) return;
       cancel();
-      edit(next, false, false);
+      edit(next);
     },
     lanes() {
       configure('lanes');

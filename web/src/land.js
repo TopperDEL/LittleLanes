@@ -240,7 +240,7 @@ function redraw(roads, town) {
     z0 = Math.floor(Math.min(...zs) - margin);
   const width = Math.ceil(Math.max(...xs) + margin) - x0,
     depth = Math.ceil(Math.max(...zs) + margin) - z0;
-  const density = Math.min(48, 4096 / width, 4096 / depth, Math.sqrt(9e6 / (width * depth)));
+  const density = Math.min(112, 4096 / width, 4096 / depth, Math.sqrt(9e6 / (width * depth)));
   const w = Math.min(4096, Math.ceil(width * density)),
     h = Math.min(4096, Math.ceil(depth * density));
   if (canvas.width !== w || canvas.height !== h) {
@@ -260,7 +260,8 @@ function redraw(roads, town) {
 export function landscape(world, sun) {
   const map = new T.CanvasTexture(document.createElement('canvas'));
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 2;
+  map.anisotropy = 8;
+  map.minFilter = T.LinearMipmapLinearFilter;
   const floor = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const roads = new T.Mesh(
     floor,

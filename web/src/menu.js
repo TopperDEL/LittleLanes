@@ -8,13 +8,9 @@ export const confirmations = {
   exit: ['Das Spiel verlassen?', 'Beenden'],
 };
 
-// Even if the bound controller is lost, the other hand can reach the switch.
-// It must never select a tool, edit the town or confirm a destructive action.
-export const eitherHand = (action) => ['settings', 'hand', 'back', 'close'].includes(action);
-
 export class BuildMenu {
-  constructor(api, room, input, depth, exit) {
-    Object.assign(this, { api, room, input, depth, exit });
+  constructor(api, room, depth, exit) {
+    Object.assign(this, { api, room, depth, exit });
     this.locked = room.locked;
     this.close();
   }
@@ -39,7 +35,7 @@ export class BuildMenu {
   }
 
   choose(action) {
-    const { api, room, input, depth } = this;
+    const { api, room, depth } = this;
     if (action === 'close') return this.close();
     if (action === 'back') {
       this.page = this.pending ? this.previous : 'settings';
@@ -53,7 +49,6 @@ export class BuildMenu {
       this.page = action;
       return;
     }
-    if (action === 'hand') return input.swap(performance.now());
     if (action === 'info') {
       this.diagnostics = !this.diagnostics;
       return;
