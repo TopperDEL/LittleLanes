@@ -1,3 +1,4 @@
+import { terrainConflict, validTerrain } from './terrain.js';
 import { validParking } from './parking.js';
 import { validNotes } from './music.js';
 import { ferryConflict } from './ferry.js';
@@ -75,7 +76,7 @@ function valid(town) {
       (n.signal === undefined || typeof n.signal === 'boolean'))) return false;
   if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b &&
       (e.structure === undefined || e.structure === 'bridge' || e.structure === 'tunnel'))) return false;
-  if (structureConflict(town) || !validWater(town)) return false;
+  if (structureConflict(town) || !validWater(town) || !validTerrain(town)) return false;
   if (!validRails(town) || town.rails?.some(line => !unique(line.id))) return false;
   const known = (type, variant) => (type === 'airfield' && variant === 1) ||
     (type === 'stop' && [6, 7, 8].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
@@ -84,10 +85,10 @@ function valid(town) {
     if (!unique(pair) || ends.length !== 2) return false;
   }
   for (const [pair, ends] of cablePairs(items)) {
-    if (!unique(pair) || ends.length !== 2) return false;
+    if (!unique(pair) || ends.length < 2) return false;
   }
   const plotsValid = items.every(item => {
-    if (!point(item) || ['car', 'fence', 'water'].includes(item.type) || !known(item.type, item.variant)) return false;
+    if (!point(item) || ['car', 'fence', 'water', 'terrain'].includes(item.type) || !known(item.type, item.variant)) return false;
     if (item.type === 'harbor' && item.variant < 2) return false;
     if (item.type === 'music' && item.variant !== 5) return false;
     if (item.type === 'dig') {
@@ -112,7 +113,7 @@ function valid(town) {
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
   if (!plotsValid || !validParking(town) || cableConflict(town) || waterConflict(town) || railConflict(town)) return false;
-  if (ferryConflict(town) || !validFreight(town)) return false;
+  if (ferryConflict(town) || !validFreight(town) || terrainConflict(town)) return false;
   if (!validNotes(town) || town.notes?.some(note => !unique(note.id))) return false;
   return !town.ferries?.some(route => !unique(route.id)) && !town.freighters?.some(route => !unique(route.id));
 }

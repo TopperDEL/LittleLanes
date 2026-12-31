@@ -76,6 +76,7 @@ export function resized(town, step, liveCars = []) {
     return current;
   });
   const next = { ...town, size, nodes, items, cars };
+  if (town.terrain) next.terrain = town.terrain.map(h => ({ ...convert(h), r: h.r * ratio }));
   if (town.notes) next.notes = town.notes.map(convert);
   if (town.fences) next.fences = town.fences.map(f => ({ ...convert(f), end: convert(f.end) }));
   if (town.rails) next.rails = town.rails.map(rail => ({
@@ -102,6 +103,7 @@ export function sampleOffset(layout, target) {
       high = Math.max(high, p[axis] + margin);
     }
     for (const p of points) include(p);
+    for (const hill of layout.terrain ?? []) include(hill, hill.r);
     for (const shape of layout.water ?? []) {
       const bank = shape.kind === 'river' ? RIVER_WIDTH / 2 : 0;
       for (const p of shape.points) include(p, bank);

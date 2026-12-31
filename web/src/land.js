@@ -18,9 +18,9 @@ import { signalDisplay } from './signals.js';
 import { structureModel, structureGrade, RAMP_LENGTH } from './structures.js';
 import * as T from 'three';
 import { metres } from './scale.js';
-import { makeModel, makeGarland, makeCable, parts } from './models.js';
+import { makeModel, makeGarland, parts } from './models.js';
 import { alpineLife } from './alpine.js';
-import { cablePairs } from './cable.js';
+import { terrainView, heightAt } from './terrain.js';
 import { garlands } from './garlands.js';
 import { LANE_WIDTH as lane, distance, profile, roadWidth } from './map.js';
 
@@ -429,6 +429,8 @@ export function landscape(world, sun) {
     // Roads include every driveable point. Include freestanding toys too,
     // leaving room for the widest lane and the shadow of a windmill.
     const points = [...town.nodes, ...town.items];
+    for (const { x, z, r } of town.terrain ?? [])
+      points.push({ x: x - r, z: z - r }, { x: x + r, z: z + r });
     for (const fence of town.fences ?? []) points.push(fence, fence.end);
     for (const shape of town.water ?? []) points.push(...shape.points);
     for (const rail of town.rails ?? []) points.push(...rail.points, ...(rail.branch ?? []));
@@ -542,6 +544,7 @@ export function landscape(world, sun) {
   const destinations = new T.Group(), stopModels = new Map();
   world.add(destinations);
   const flights = skyTraffic(world, batch);
+  const slopes = terrainView(world, batch, parts);
   const mountain = alpineLife(world, batch, parts);
   const water = waterView(world, batch, parts);
   const balloons = balloonView(world, batch, parts);
@@ -700,6 +703,7 @@ export function landscape(world, sun) {
   function rebuild(town, seconds = 0) {
     setEvening(town.evening);
     flights.sync(town.items);
+    slopes.sync(town);
     mountain.sync(town);
     water.sync(town);
     railway.sync(town);
@@ -726,7 +730,7 @@ export function landscape(world, sun) {
       setRoadsVisible(roadsVisible);
     }
     fitShadows(town);
-    const items = JSON.stringify([toys, town.fences]);
+    const items = JSON.stringify([toys, town.fences, town.terrain]);
     if (items === toyKey) return showAnimals();
     toyKey = items;
     rebuildAnimals(toys);
@@ -800,7 +804,7 @@ export function landscape(world, sun) {
       }
       const isMill = item.type === 'windmill';
       const o = isMill ? mill.clone() : makeModel(item.type, item.variant);
-      o.position.set(item.x, 0, item.z);
+      o.position.set(item.x, item.type === 'alpine' ? heightAt(town, item) : 0, item.z);
       o.rotation.y = item.yaw ?? 0;
       if (item.type === 'airfield') {
         o.remove(o.getObjectByName('plane'));
@@ -814,9 +818,6 @@ export function landscape(world, sun) {
         animated.add(sails);
       }
       group.add(o);
-    }
-    for (const [a, b] of cablePairs(town.items).values()) {
-      if (b) group.add(makeCable(a, b));
     }
     for (const [a, b] of garlands(town.items).values()) {
       if (!b) continue;
@@ -873,7 +874,7 @@ export function landscape(world, sun) {
   }
   const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
-    ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials];
+    ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials, ...slopes.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
     animals: wildlife.poses, showTraffic };
 }

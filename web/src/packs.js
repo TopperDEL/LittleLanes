@@ -62,7 +62,10 @@ export const packs = {
         ['construction', 0, 'Drehkran'], ['construction', 1, 'Bauwagen'],
       ],
     },
-    pack('railway', 'Eisenbahn', 'rail', ['Personenzug', 'Güterzug', 'Bahnhof', 'Weiche']),
+    { id: 'railway', title: 'Eisenbahn', toys: [
+      ['rail', 4, 'Gleis'], ['rail', 0, 'Personenzug'], ['rail', 1, 'Güterzug'],
+      ['rail', 2, 'Bahnhof'], ['rail', 3, 'Weiche'],
+    ] },
     pack('parking', 'Parkhaus', 'parking', ['Parkhaus', 'Ladesäule', 'Parkuhr']),
     pack('music-road', 'Musikautos', 'car', ['Glocke', 'Xylofon', 'Orgel', 'Trommel'], 26),
   ],
@@ -105,7 +108,10 @@ export const packs = {
     pack('woodland', 'Waldgeflüster', 'woodland', [
       'Fuchs', 'Reh', 'Igel', 'Eichhörnchen', 'Eule', 'Specht', 'Pilze', 'Baumstumpf',
     ]),
-    pack('mountain-rescue', 'Bergrettung', 'alpine', ['Heliport', 'Gipfel', 'Berghütte', 'Seilbahn']),
+    { id: 'mountain-rescue', title: 'Bergrettung', toys: [
+      ['alpine', 0, 'Heliport'], ['alpine', 1, 'Gipfel'], ['alpine', 2, 'Berghütte'], ['alpine', 3, 'Seilbahn'],
+      ['terrain', 0, 'Anheben'], ['terrain', 1, 'Absenken'],
+    ] },
     pack('water', 'Gewässer', 'water', ['Fluss', 'See']),
     pack('dinosaurs', 'Dinos', 'dig', ['Sandfeld', 'Pinsel', 'Museum', 'Triceratops', 'Stegosaurus', 'T-Rex']),
     pack('winter', 'Winter', 'winter', ['Rodelberg', 'Winterhütte', 'Schneemann', 'Festbaum']),

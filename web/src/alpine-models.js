@@ -46,20 +46,50 @@ function rescueBase(g, { round, box, group }) {
   }
 }
 
-function mountain(g, { round, leaves, box, group }) {
-  round(g, 0x69ac67, 0, 0.063, 0, 1.454, 0.126, 0.961, 13);
-  round(g, 0x8292ae, 0, 1.093, 0, 1.231, 2.012, 0.43, 7).rotation.y = 0.26;
-  round(g, ice, 0, 2.218, 0, 0.637, 0.382, 0.81, 7).rotation.y = 0.26;
-  round(g, snow, 0, 2.418, 0, 0.603, 0.264, 0.761, 7).rotation.y = 0.26;
-  // A second ridge of broken, snow-capped rock around the main summit.
-  for (let i = 0; i < 7; i++) {
-    const a = i * Math.PI * 2 / 7 + 0.163, h = [0.83, 1.48, 1.82, 1.39, 1.08, 1.66, 0.92][i];
-    const crag = group(g, Math.sin(a) * 0.768, 0.099, Math.cos(a) * 0.768);
-    crag.rotation.y = a;
-    crag.rotation.x = -0.16;
-    round(crag, [0x61738e, 0x8299ae, 0x9eb0bd][i % 3], 0, h / 2, 0, 0.596, h, 0.434, 5);
-    if (h > 1.1) round(crag, snow, 0, h + 0.12, 0, 0.308, 0.327, 0.186, 5);
+// Offset ridgelines and a broken snowline on the upper cliff. Reuse the
+// faceted mesh for hilltop peaks, old flat layouts and toolbar previews.
+let crags;
+function mountainRock() {
+  const mesh = new T.Group(), faces = new Map(), n = 14;
+  function triangle(c, a, b, d) {
+    if (!faces.has(c)) faces.set(c, []);
+    faces.get(c).push(...a, ...b, ...d);
   }
+  function ring(radius, y, roughness, tilt, rotate = 0) {
+    return Array.from({ length: n }, (_, i) => {
+      const a = i * 2 * Math.PI / n + rotate;
+      const r = radius * (1 + roughness * Math.sin(i * 2.71));
+      return [r * Math.sin(a), y + tilt * (0.6 * Math.sin(i * 2.57) + 0.4 * Math.cos(i * 4.7)),
+        r * Math.cos(a)];
+    });
+  }
+  const rings = [ring(1.276, 0.043, 0.106, 0), ring(1.029, 0.766, 0.171, 0.394, 0.125),
+    ring(0.758, 1.639, 0.248, 0.569), ring(0.514, 2.375, 0.15, 0.126, 0.151),
+    ring(0.418, 2.55, 0.046, 0)];
+  const colors = [[0x576b81, 0x7d8f9b, 0x889c9e], [0x788da6, 0x9caec6, 0x657d98],
+    [ice, 0xd7e9f4, snow], [snow, 0xe7f4ff, snow]];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    for (let layer = 0; layer < rings.length - 1; layer++) {
+      const low = rings[layer], high = rings[layer + 1], paints = colors[layer];
+      triangle(paints[(i * 2 + layer) % 3], low[i], low[j], high[i]);
+      triangle(paints[(i + 1) % 3], high[i], low[j], high[j]);
+    }
+    triangle(snow, rings.at(-1)[i], rings.at(-1)[j], [0, 2.55, 0]);
+  }
+  for (const [color, vertices] of faces) {
+    const shape = new T.BufferGeometry();
+    shape.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    shape.computeVertexNormals();
+    mesh.add(new T.Mesh(shape, new T.MeshLambertMaterial({ color })));
+  }
+  return mesh;
+}
+
+function mountain(g, { round, leaves, box, group }) {
+  round(g, 0xc3d0db, 0, 0.063, 0, 1.454, 0.126, 0.961, 13);
+  crags ??= mountainRock();
+  g.add(crags.clone());
   for (const [x, z, scale] of [[-0.557, 0.99, 1], [0.463, 1.106, 0.705], [1.052, -0.537, 0.815]]) {
     const fir = group(g, x, 0.107, z);
     fir.scale.setScalar(scale);

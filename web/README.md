@@ -184,16 +184,21 @@ Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge und ei
 ## Nachtmarkt und Waldgeflüster
 
 - Unter **Häuser → Nachtmarkt** kannst du Lampions, eine Laterne, einen Imbiss, einen Blumenmarkt und einen Leuchtpfeil aufstellen. Die **Lichterkette** spannst du zwischen zwei Punkten. Die Pfosten brauchen jeweils einen freien Platz und dürfen bei 35 % Größe rund 9 bis 52 cm auseinanderstehen. Eine Straße darf unter der Kette hindurchführen. **Zurück** bricht den ersten Pfosten ab. Mit dem Radierer entfernst du an einem der beiden Enden die ganze Kette.
-- Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Alle drei Probefahrten haben einen eigenen Schalter.
+- Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Alle vier Probefahrten haben einen eigenen Schalter.
 - Unter **Natur → Waldgeflüster** findest du sechs Waldtiere sowie Pilze und einen Baumstumpf. Fuchs, Reh und Igel laufen umher, das Eichhörnchen hüpft. Eule und Specht bewegen sich an ihrem Platz. In der Probefahrt findest du sie in zwei Baumgruppen beim Bauernhof und hinter dem Flughafen.
 
-## Bergrettung
+## Berge, Berghütte und Seilbahn
 
-Wähle **Natur → Bergrettung**. Setze einen Gipfel und einen Heliport an zwei freien Stellen. Eine Figur auf dem Gipfel wartet auf Hilfe. Der Hubschrauber startet, schwebt über ihr, lässt die Winde hinunter und fliegt mit ihr zurück. Sind mehrere Gipfel besetzt, wechselt der Hubschrauber das Ziel. Die Berghütte ist eine frei platzierbare Kulisse.
+Unter **Natur → Bergrettung** kannst du ein ganzes Bergdorf bauen.
 
-Ziehe mit **Seilbahn** eine Verbindung oder tippe nacheinander auf zwei freie Stellen. Bei 35 % Größe passen rund 18 bis 96 cm zwischen die Masten. Die Gondel pendelt selbstständig und hält an beiden Enden. Auf ebener Straße dürfen Autos unter ihr hindurchfahren. Halte die Strecke frei von Häusern, Flugbahnen und anderen Seilen. Mit dem Radierer entfernst du an einem der Masten die ganze Bahn. **Zurück** stellt sie wieder her.
+1. Wähle **Anheben** und tippe für einen Hügel auf die Spielfläche. Ziehe für einen Bergrücken über mehrere Stellen. Male noch einmal über eine Stelle, damit sie höher wird. Nach vier Stufen ist die maximale Höhe erreicht. Bei 35 % Größe sind das gut 26 cm. Felsen, Tannen und Schnee erscheinen je nach Höhe und Neigung. **Absenken** nimmt pro Bewegung eine Stufe weg. Der Radierer entfernt einen einzelnen Bergpunkt. **Zurück** macht den ganzen letzten Strich rückgängig.
+2. Ziele direkt auf den Hang und setze dort eine **Berghütte** oder einen **Gipfel**. Das Gelände wird an der Stelle eben. Ein Gipfel auf freiem Boden bringt seinen eigenen Berg mit. Stell unten im Tal einen **Heliport** auf. Der Hubschrauber holt die wartende Figur mit der Winde vom Gipfel. Sind mehrere Gipfel besetzt, wechselt er das Ziel.
+3. Wähle **Seilbahn**. Ziehe eine Strecke vom Tal über den Hang oder tippe nacheinander auf zwei Stellen. Längere Strecken erhalten automatisch Zwischenmasten. Ziehe von einem Endmast weiter oder verbinde zwei Bahnen. Bei 35 % Größe brauchen zwei Masten mindestens rund 18 cm Abstand. Die Gondel folgt den Kurven und fährt bis zum gegenüberliegenden Endmast. Häuser, Flugbahnen und andere Seile brauchen Abstand.
+4. Eine ebene Straße darf unter der Seilbahn hindurchführen. Für einen steilen Aufstieg kannst du zuerst einen Mast auf den Rücken setzen und die Strecke von dort weiterziehen. Die Masten folgen späteren Höhenänderungen. Die Gondel braucht Platz unter dem Seil. Beim Radieren eines Masts bleiben auf jeder Seite Teilstrecken aus mindestens zwei Masten erhalten.
 
-Die Stadt speichert die Standorte. Nach dem Laden beginnt ein neuer Einsatz. Unter **Probefahrt** kannst du Hubschrauber und Seilbahn auch ohne XR-Gerät beobachten.
+Berge brauchen Platz neben Straßen, Gleisen, Gewässern, Zäunen und den meisten Gebäuden. Hütten, Gipfel und Seilbahnmasten dürfen auf dem Gelände stehen. Ältere Städte mit Gipfeln behalten ihren bisherigen Boden. Mit **Anheben** kannst du einen Berg darunter malen.
+
+Unter **Probefahrt → Alpenbahn** oder im Headset unter **Zahnrad → Meine Stadt → Alpenbahn** siehst du die Seilbahn mit vier Masten, eine Berghütte, einen Bergsee und die Rettung am Gipfel.
 
 ## Flüsse und Seen
 
@@ -210,14 +215,16 @@ Die Probefahrt zeigt rechts neben der Klinik zwei Seen, die ein Fluss verbindet.
 
 ## Kleine Eisenbahn
 
-Wähle unter **Autos → Eisenbahn** einen **Personenzug** oder **Güterzug**. Ziehe ein Gleis mit sanften Bögen oder tippe Anfang und Ende an. Bei 35 % Größe muss die Strecke mindestens 44 cm lang sein. Zwischen den Prellböcken pendelt der Zug von selbst.
+Wähle **Autos → Eisenbahn → Gleis**. Ziehe die Strecke frei wie einen Fluss. Für ein gerades Stück tippe Anfang und Ende an. An einem offenen Ende kannst du in beide Richtungen weiterbauen, zwei Strecken verbinden oder den Kreis schließen. Weite Bögen lassen den Wagen Platz. Bei 35 % Größe reichen etwa 9 cm für das erste Gleisstück.
+
+Wähle jetzt **Personenzug** oder **Güterzug** und tippe auf das Gleis. Pro Strecke fährt je ein Zug jeder Art. Ein Zug braucht bei 35 % rund 29 cm, beide zusammen oder ein Rundkurs rund 44 cm. An Bahnübergängen kann mehr Platz nötig sein. Auf einem Rundkurs sind die Züge unabhängig unterwegs. Auf offenen Strecken fahren sie zusammen als Wendezug zwischen den Prellböcken.
 
 - **Bahnhof** neben die Strecke setzen, bei 35 % rund 9 bis 15 cm von der Gleismitte entfernt. Lass etwas Platz zu den Gleisenden. Der Zug bremst und hält in beiden Richtungen kurz am Bahnsteig.
-- **Weiche** auf dem Hauptgleis beginnen und schräg in Richtung des zweiten Gleisendes ziehen. Bei 35 % jeweils rund 22 cm bis zu beiden Enden freihalten und den Abzweig mindestens 22 cm lang machen. Pro Strecke ist eine Weiche möglich. Nach der Rückkehr zum Start steuert der Zug das jeweils andere Ziel an.
+- **Weiche** auf dem Hauptgleis beginnen und schräg in Richtung des zweiten Gleisendes ziehen. Bei 35 % jeweils rund 22 cm bis zu beiden Enden freihalten und den Abzweig mindestens 22 cm lang machen. Pro offener Strecke ist eine Weiche möglich. Nach der Rückkehr zum Start steuert der Zug das jeweils andere Ziel an.
 - Für einen **Bahnübergang** eine gerade Straße möglichst rechtwinklig kreuzen. Halte Abstand zu Straßenenden, Kreuzungen, Weichen und Prellböcken. Die Warnlichter blinken, Autos halten und die Schranken senken sich, sobald der Übergang frei ist. Eine Brücke oder ein Tunnel lassen beide unabhängig voneinander fahren.
-- Mit dem Radierer auf dem Abzweig entfernst du nur die Weiche. Auf dem Hauptgleis entfernst du die Strecke samt Zug. Den Bahnhof kannst du separat versetzen, indem du ihn entfernst und neu aufstellst.
+- Mit dem Radierer auf einen Wagen tippen, um nur diesen Zug zu entfernen. Auf einem freien Stück des Abzweigs entfernst du die Weiche. Auf dem freien Hauptgleis entfernst du die Strecke samt Zügen. Den Bahnhof kannst du separat versetzen, indem du ihn entfernst und neu aufstellst.
 
-In der Probefahrt pendelt ein Personenzug neben dem Flugplatz. Beim Laden deiner Stadt starten die Züge wieder am ersten Prellbock.
+In der Probefahrt **Alpenbahn** teilen sich Personen- und Güterzug einen Rundkurs. Beim Laden deiner Stadt starten die Züge neu. Ältere Gleise samt Zügen lassen sich weiterverwenden.
 
 ## Hafen und Fähre
 
@@ -236,7 +243,7 @@ Unter **Häuser → Ballonpost** den Postballon, den Karoballon oder die Honigbi
 
 Unter **Natur → Dinos** ein Sandfeld und ein Museum setzen. Mit dem Pinsel dreimal auf das Feld tippen. Mit jedem Fund wächst das T-Rex-Skelett im nächstgelegenen Museum mit freiem Platz. Ohne Museum bleiben die Funde im Sand. Sobald das Museum steht, die Funde mit dem Pinsel einzeln dorthin schicken. Die Stadt speichert den Fortschritt im Sandfeld und im Museum. Triceratops, Stegosaurus und T-Rex erkunden ihre Umgebung. Mit dem Zaun aus **Natur → Hoftiere** kannst du ein Gehege bauen.
 
-Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Hafeninsel** und **Winterdorf** wechseln. Auf der Hafeninsel siehst du die Fähre, zwei Kräne am Fluss, einen Bahnübergang mit Schranken, einen Güterzug mit Weiche, die Ballonpost und die Dinosaurier. Im Headset erreichst du die zweite Vorführung über **Zahnrad → Meine Stadt → Hafeninsel**. Die Probefahrten lassen deine Stadt unverändert.
+Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Hafeninsel**, **Winterdorf** und **Alpenbahn** wechseln. Auf der Hafeninsel siehst du die Fähre, zwei Kräne am Fluss, einen Bahnübergang mit Schranken, einen Güterzug mit Weiche, die Ballonpost und die Dinosaurier. Im Headset erreichst du die zweite Vorführung über **Zahnrad → Meine Stadt → Hafeninsel**. Die Probefahrten lassen deine Stadt unverändert.
 
 ## Winterdorf, Parkhaus und Musikstraße
 

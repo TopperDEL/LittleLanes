@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addCable, cableBlocks, cableConflict, cablePairs, MIN_CABLE, MAX_CABLE,
+  addCable, addCablePath, cableBlocks, cableConflict, cablePairs, cablePath, snapCable, removeCablePost,
+  MIN_CABLE, MAX_CABLE, CABLE_HEIGHT,
 } from '../src/cable.js';
+import { addTerrain, heightAt } from '../src/terrain.js';
+import { addWater } from '../src/water.js';
 import { addFence } from '../src/fences.js';
 import { addGarland, garlands, removeToy } from '../src/garlands.js';
-import { addPath, addStructure, blank, blocked, hitToy, point as p, radius, streetOverlaps } from '../src/map.js';
+import { addPath, addStructure, blank, blocked, distance, hitToy, point as p, radius, streetOverlaps } from '../src/map.js';
 import { metres, resized } from '../src/scale.js';
 import { runwayFrom } from '../src/runway.js';
 
@@ -130,4 +133,96 @@ test('both posts stay anchored during resize and out-of-range or blocked spans a
   assert.equal(addCable(town, a, b), '');
   assert.ok(cableConflict(resized(town, 1)));
   assert.ok(!cableConflict(resized(town, -1)));
+});
+
+test('both ends of a saved line snap, extend and join another line without duplicating posts', () => {
+  const town = blank();
+  assert.equal(addCable(town, p(1, 0), p(7, 0)), '');
+  const [left, right] = town.items;
+  assert.equal(snapCable(town, p(0.7, 0.3)), left);
+  assert.equal(snapCable(town, p(7.7, -0.5)), right);
+  const old = structuredClone(town);
+  // Like the controller preview, the draft may share all the old objects.
+  const draft = { ...town, items: town.items.slice() };
+  assert.equal(addCablePath(draft, [p(0.8, 0), p(-6, 0)]), '');
+  assert.deepEqual(town, old);
+  assert.equal(draft.serial, old.serial + 1);
+  assert.equal(draft.items.length, 3);
+  assert.equal(addCablePath(draft, [p(7, 7), p(7.4, 0)]), '');
+  assert.equal(addCablePath(draft, [p(20, 7), p(13, 7)]), '');
+  const before = draft.serial;
+  assert.equal(addCablePath(draft, [p(7, 7.3), p(12.8, 7)]), '');
+  assert.equal(draft.serial, before);
+  const lines = cablePairs(draft.items);
+  assert.equal(lines.size, 1);
+  const route = lines.get(left.pair);
+  assert.deepEqual(route.map(({ x, z }) => [x, z]), [[-6, 0], [1, 0], [7, 0], [7, 7], [13, 7], [20, 7]]);
+  assert.equal(route[1].id, left.id);
+  assert.equal(route[2].id, right.id);
+  assert.ok(!cableConflict(draft));
+  assert.ok(cableBlocks(draft, alpine(2, 15, 7)));
+  const copy = structuredClone(draft);
+  for (const bad of [[p(-6, 0), p(20, 7)], [p(7, 0), p(11, -6)], [p(20, 7), p(15, 7)]]) {
+    assert.ok(addCablePath(draft, bad));
+    assert.deepEqual(draft, copy);
+  }
+});
+
+test('one continuous drag creates supports at turns, on long stretches and on high ground', () => {
+  const town = blank();
+  const raw = [p(0, 0), p(7, 0.05), p(12, -0.15), p(34, 0), p(34, 8), p(46, 8)];
+  const posts = cablePath(town, raw);
+  assert.deepEqual(posts.map(q => [q.x, q.z]), [[0, 0], [17, 0], [34, 0], [34, 8], [46, 8]]);
+  assert.equal(addCablePath(town, raw), '');
+  assert.equal(town.items.length, posts.length);
+  assert.ok(!cableConflict(town));
+  assert.ok(cableConflict({ ...town, items: [...town.items, alpine(2, 34, 5)] }));
+
+  const hills = blank();
+  for (let i = 0; i < 2; i++) assert.equal(addTerrain(hills, 0, [p(0, 0)]), '');
+  assert.ok(addCable(hills, a, b));
+  const planned = cablePath(hills, [a, b]);
+  assert.equal(planned.length, 3);
+  assert.equal(planned[1].y, CABLE_HEIGHT + 3);
+  assert.equal(addCablePath(hills, [a, b]), '');
+  for (const [i, mast] of hills.items.entries()) {
+    assert.equal(heightAt(hills, mast) + CABLE_HEIGHT, planned[i].y);
+    assert.ok(distance(mast, planned[i]) < 1e-6);
+  }
+  assert.ok(!cableConflict(hills));
+});
+
+test('collisions on later spans reject the entire stroke, including terrain edits, water and tracks', () => {
+  const path = [p(-8, -8), p(0, -8), p(0, 0), p(8, 0)];
+  for (const obstacle of [
+    town => addWater(town, 'river', [p(8, -5), p(8, 5)]),
+    town => { town.rails = [{ points: [p(8, -5), p(8, 5)] }]; },
+    town => town.items.push(alpine(2, 5, 0)),
+    town => addCable(town, p(4, -4), p(4, 4)),
+  ]) {
+    const town = blank();
+    obstacle(town);
+    const copy = structuredClone(town);
+    assert.ok(addCablePath(town, path));
+    assert.deepEqual(town, copy);
+  }
+  const town = blank();
+  assert.equal(addCablePath(town, path), '');
+  assert.equal(addTerrain(town, 0, [p(4, 0)]), '');
+  assert.ok(cableConflict(town));
+});
+
+test('erasing shortens the route or separates the two surviving runs, without orphan towers', () => {
+  const town = blank();
+  for (let i = 0; i < 5; i++) assert.equal(addCablePath(town, [p(i * 5, 0), p(i * 5 + 5, 0)]), '');
+  const original = town.items.slice();
+  assert.ok(removeCablePost(town, original[5]));
+  assert.equal(town.items.length, 5);
+  assert.ok(removeCablePost(town, original[2]));
+  const lines = [...cablePairs(town.items).values()];
+  assert.deepEqual(lines.map(arr => arr.map(post => post.x)), [[0, 5], [15, 20]]);
+  assert.notEqual(lines[0][0].pair, lines[1][0].pair);
+  assert.ok(removeCablePost(town, lines[1][1]));
+  assert.equal(town.items.length, 2);
+  assert.ok(!cableConflict(town));
 });

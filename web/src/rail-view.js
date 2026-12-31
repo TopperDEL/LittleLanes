@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { distance } from './map.js';
-import { RAIL_WIDTH, railCrossings } from './rail.js';
+import { RAIL_WIDTH, railCrossings, railTrains } from './rail.js';
+import { roundTrip } from './rail-stroke.js';
 
 const cream = 0xfff3d9, snowWhite = 0xfffced, red = 0xe83930, gold = 0xffbc22,
   ink = 0x202c44, navy = 0x2d5076, glass = 0x237799,
@@ -152,13 +153,15 @@ function track(g, points, parts, crossings = [], spur = false, buffers = true) {
     length += d;
   }
   if (!edges.length) return;
+  const loop = roundTrip(points);
   const strips = new Map();
   function quad(color, a, b, c, d) {
     if (!strips.has(color)) strips.set(color, []);
     strips.get(color).push(...a, ...b, ...c, ...a, ...c, ...d);
   }
   function section(i) {
-    const a = edges[i - 1] ?? edges[0], b = edges[i] ?? edges.at(-1);
+    const a = edges[i - 1] ?? (loop ? edges.at(-1) : edges[0]);
+    const b = edges[i] ?? (loop ? edges[0] : edges.at(-1));
     const p = i ? a.b : b.a;
     const f = 1 / Math.max(0.94, 1 + a.dx * b.dx + a.dz * b.dz);
     const x = (a.dz + b.dz) * f, z = -(a.dx + b.dx) * f;
@@ -193,7 +196,7 @@ function track(g, points, parts, crossings = [], spur = false, buffers = true) {
         Math.abs((x - c.x) * c.dx + (z - c.z) * c.dz) < 1)) continue;
     parts.box(g, 0x864532, x, 0.034, z, 0.969, 0.042, 0.152).rotation.y = yaw;
   }
-  if (!buffers) return;
+  if (!buffers || loop) return;
   const first = edges[0], last = edges.at(-1);
   if (!spur) buffer(g, first.a, first.yaw, parts);
   buffer(g, last.b, last.yaw + Math.PI, parts);
@@ -223,6 +226,14 @@ function lever(g, p, yaw, { box, group, leaves }) {
 
 export function railBadge(g, variant, parts) {
   if (variant === 2) return station(g, parts);
+  if (variant === 4) {
+    const arc = Array.from({ length: 13 }, (_, i) => {
+      const a = (i - 6) * 0.121;
+      return { x: 1.84 * Math.sin(a), z: 1.84 * Math.cos(a) - 1.53 };
+    });
+    track(g, arc, parts, [], false, false);
+    return;
+  }
   if (variant === 3) {
     const joint = { x: 0, z: 0 };
     track(g, [{ x: 0, z: 1.44 }, joint, { x: -1.02, z: -1.35 }], parts, [], false, false);
@@ -232,7 +243,6 @@ export function railBadge(g, variant, parts) {
   }
   if (!order[variant]) throw new RangeError('Unknown railway toy: ' + variant);
   const preview = parts.group(g, 0, 0, 0);
-  preview.rotation.y = -0.691;
   track(preview, [{ x: 0, z: -1.361 }, { x: 0, z: 1.361 }], parts, [], false, false);
   for (let i = 0; i < 2; i++) {
     const car = wagon(order[variant][i], parts);
@@ -362,7 +372,8 @@ export function railView(world, batch, parts) {
       const local = crossings.filter(c => c.railId === rail.id);
       track(scenery, rail.points, parts, local);
       if (rail.branch) track(scenery, rail.branch, parts, local, true);
-      for (const index of order[rail.variant]) counts.set(index, (counts.get(index) ?? 0) + 1);
+      for (const type of railTrains(rail))
+        for (const index of order[type]) counts.set(index, (counts.get(index) ?? 0) + 1);
     }
     for (const c of crossings) crossing(scenery, c, parts);
     fixed = batch(scenery);

@@ -1,3 +1,4 @@
+import { alpineTown } from './alpine-town.js';
 import { winterTown } from './winter-town.js';
 import { score } from './instruments.js';
 import { harborTown } from './harbor-town.js';
@@ -61,12 +62,14 @@ function makeTour(dialog, renderer) {
     for (const { mesh } of cars) world.remove(mesh);
     cars.length = 0;
     const snow = tour.value === 'winter';
-    town = tour.value === 'harbor' ? harborTown() : snow ? winterTown() : showcase();
+    const build = { harbor: harborTown, winter: winterTown, alpine: alpineTown }[tour.value] ?? showcase;
+    town = build();
     music.hidden = !snow || !window.AudioContext;
     routes = new Services(text => { message.textContent = text; });
     if (snow) routes.elapsed = 45;
     town.evening = evening.getAttribute('aria-pressed') === 'true';
-    message.textContent = snow ? soundHint() : tour.value === 'harbor' ?
+    message.textContent = tour.value === 'alpine' ? 'Verfolge die Gondel vom Tal bis zum verschneiten Gipfel.' :
+      snow ? soundHint() : tour.value === 'harbor' ?
       'Beobachte, wie die Fähre die Autos zum anderen Ufer bringt.' :
       'Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.';
     traffic = new Traffic(town, town.cars);
@@ -229,6 +232,7 @@ export function setupTour() {
           <option value="town">Stadtfest</option>
           <option value="harbor">Hafeninsel</option>
           <option value="winter">Winterdorf</option>
+          <option value="alpine">Alpenbahn</option>
         </select>
         <button class="evening-toggle" aria-pressed="false">Abendlicht</button>
         <button aria-label="Schließen" autofocus>×</button>

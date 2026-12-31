@@ -207,7 +207,7 @@ function canvasUI(t) {
     draw();
   };
   draw();
-  return { hit, tap, draw, state, labels, menu };
+  return { hit, tap, draw, state, labels, menu, toolbar };
 }
 
 test('the default bar hides technical controls, consumes disabled areas and passes through clear space', (t) => {
@@ -590,4 +590,30 @@ test('the harbor tour opens a separate preview without confirming a replacement'
   assert.equal(menu.page, 'trial');
   menu.choose('close');
   assert.deepEqual(calls, ['tour', 'cancel']);
+});
+
+test('the first event after painting hits the remote stand before a render frame', t => {
+  const { toolbar, menu, draw } = canvasUI(t);
+  toolbar.mesh.position.set(3, 1, -2);
+  menu.choose('house');
+  draw();
+  const cast = p => toolbar.hit(new Raycaster(p, new Vector3(0, 0, -1)))?.action;
+  const gear = new Vector3((84 - 900) / 1200, (420 - 248) / 1200, 1);
+  assert.equal(cast(gear), undefined);
+  assert.equal(cast(gear.add(toolbar.mesh.position)), 'settings');
+});
+
+test('winter and alpine tours both fit the town dialog and return without editing a city', t => {
+  const { tap, menu, hit, draw } = canvasUI(t);
+  const names = [];
+  menu.api.previewSample = variant => names.push(variant);
+  for (const [x, action] of [[463, 'winterTour'], [750, 'alpineTour']]) {
+    menu.choose('town');
+    draw();
+    assert.equal(hit(x, 535), action);
+    tap(x, 535);
+    assert.equal(menu.page, 'place');
+    menu.close();
+  }
+  assert.deepEqual(names, ['winter', 'alpine']);
 });

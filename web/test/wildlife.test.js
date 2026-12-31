@@ -5,6 +5,7 @@ import { blank, point, distance, addPath, radius, streetOverlaps, blocked } from
 import { addFence, fenceBlocks, fenceError, fenceModel, hitFence, roadsHitFences, snapFence } from '../src/fences.js';
 import { Wildlife, isAnimal } from '../src/wildlife.js';
 import { RIVER_WIDTH } from '../src/water.js';
+import { addTerrain, BRUSH_RADIUS, terrainBlocks } from '../src/terrain.js';
 
 function animal(town, x, z, variant = 0, type = 'animal') {
   const item = { type, variant, id: town.serial++, x, z, yaw: 0.14 };
@@ -165,4 +166,27 @@ test('drawing a river through a live walk sends the animal back to its safe plot
   town.water = [{ kind: 'river', points: [a, b] }];
   wildlife.sync(town);
   assert.equal(distance(dog, wildlife.poses.get(dog.id)), 0);
+});
+
+test('raising a hillside returns a roaming fox to safety and keeps its next walks outside the ridge', () => {
+  const town = blank(), wildlife = new Wildlife(), fox = animal(town, 0, 0, 0, 'woodland');
+  wildlife.sync(town);
+  const old = wildlife.poses.get(fox.id);
+  for (let i = 0; i < 500 && distance(fox, old) < 1.5; i++) wildlife.step(0.1);
+  assert.ok(distance(fox, old) >= 1.5);
+  const reach = (BRUSH_RADIUS + radius(fox) + 0.21) / distance(fox, old);
+  const center = point(old.x * reach, old.z * reach);
+  const wing = point(center.x + old.z, center.z - old.x);
+  assert.equal(addTerrain(town, 0, [center, wing]), '');
+  assert.ok(terrainBlocks(town, { ...fox, ...old }));
+  wildlife.sync(town);
+  assert.equal(distance(fox, wildlife.poses.get(fox.id)), 0);
+  let farthest = 0;
+  for (let i = 0; i < 650; i++) {
+    wildlife.step(i % 5 ? 0.1 : 1);
+    const pose = wildlife.poses.get(fox.id);
+    assert.ok(!terrainBlocks(town, { ...fox, ...pose }));
+    farthest = Math.max(farthest, distance(fox, pose));
+  }
+  assert.ok(farthest > 1);
 });
