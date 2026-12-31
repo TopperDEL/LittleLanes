@@ -452,6 +452,44 @@ export function landscape(world, sun) {
 
   const animated = new T.Group();
   world.add(animated);
+  const fair = new T.Group(), rides = new Map();
+  world.add(fair);
+  let rideTime = 0;
+  function rideParts(variant) {
+    if (rides.has(variant)) return rides.get(variant);
+    const base = makeModel('ride', variant);
+    const motor = base.getObjectByName('motor');
+    base.remove(motor);
+    const pivot = motor.position.clone();
+    motor.position.set(0, 0, 0);
+    const cabins = [];
+    for (const child of [...motor.children]) {
+      if (child.name !== 'gondola') continue;
+      motor.remove(child);
+      const pin = child.position.clone();
+      child.position.set(0, 0, 0);
+      const cabin = batch(child);
+      cabin.position.copy(pin);
+      cabins.push(cabin);
+    }
+    const rotor = batch(motor);
+    rotor.name = 'motor';
+    rotor.position.copy(pivot);
+    rotor.userData.variant = variant;
+    for (const cabin of cabins) rotor.add(cabin);
+    const parts = { base, rotor };
+    rides.set(variant, parts);
+    return parts;
+  }
+
+  function spin(rotor) {
+    const variant = rotor.userData.variant;
+    if (variant === 0) {
+      rotor.rotation.z = rideTime * 0.36;
+      for (const cabin of rotor.children) cabin.rotation.z = -rotor.rotation.z;
+    } else rotor.rotation.y = rideTime * (variant === 1 ? 0.68 : -1.12);
+  }
+
   const destinations = new T.Group(), stopModels = new Map();
   world.add(destinations);
   const aircraft = new Map(), flights = new Map();
@@ -539,6 +577,7 @@ export function landscape(world, sun) {
     }
     animated.clear();
     destinations.clear();
+    fair.clear();
     // Keep an ongoing flight when another toy is placed or removed.
     const active = new Set(town.items.filter(o => o.type === 'airfield').map(o => o.id));
     for (const [id, flight] of flights) {
@@ -549,6 +588,21 @@ export function landscape(world, sun) {
     if (!town.items.length) return;
     const group = new T.Group();
     for (const item of town.items) {
+      if (item.type === 'ride') {
+        const { base, rotor } = rideParts(item.variant);
+        const fixed = base.clone();
+        fixed.position.set(item.x, 0, item.z);
+        fixed.rotation.y = item.yaw ?? 0;
+        group.add(fixed);
+        const frame = new T.Group();
+        frame.position.copy(fixed.position);
+        frame.rotation.copy(fixed.rotation);
+        const moving = rotor.clone();
+        spin(moving);
+        frame.add(moving);
+        fair.add(frame);
+        continue;
+      }
       if (item.type === 'stop') {
         if (!stopModels.has(item.variant)) {
           const model = makeModel('stop', item.variant);
@@ -605,6 +659,8 @@ export function landscape(world, sun) {
   }
 
   function step(dt, stops) {
+    rideTime += dt;
+    for (const frame of fair.children) spin(frame.children[0]);
     for (const obj of destinations.children) {
       const job = stops?.get(obj.userData.id);
       const active = job?.car == null && !(job?.cooldown > 0);

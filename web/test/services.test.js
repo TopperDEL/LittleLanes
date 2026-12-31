@@ -23,7 +23,7 @@ function setup(variant, car = variant) {
       routes.step(1 / 60, traffic);
     }
   }
-  return { target, base, traffic, routes, messages, run, sync };
+  return { town, target, base, traffic, routes, messages, run, sync };
 }
 
 for (const [i, [vehicle, station]] of services.entries()) {
@@ -62,11 +62,31 @@ test('wrong vehicle, inaccessible stop or wrong depot cannot finish a trip', () 
   base.variant = 1;
   sync();
   run(30);
-  assert.equal(messages.length, 1);
+  assert.ok(messages.some(msg => msg.includes('Baue noch')));
   assert.equal(routes.completed, 0);
   traffic.remove(traffic.cars[0].id);
   sync();
   assert.equal(routes.stops.get(target.id).car, null);
   routes.clear();
   assert.equal(routes.stops.size, 0);
+});
+
+test('an opposite depot requires leaving and returning to the pickup point', () => {
+  const { base, sync, run, routes } = setup(0);
+  base.x = 5;
+  base.z = -2.6;
+  sync();
+  run(5);
+  assert.equal(routes.completed, 0);
+  run(20);
+  assert.equal(routes.completed, 1);
+});
+
+test('one truck can pick up two bags and finish one round at the depot', () => {
+  const { town, target, sync, run, routes } = setup(3);
+  town.items.push({ ...target, id: town.serial++, x: 8 });
+  sync();
+  run(10);
+  assert.equal(routes.completed, 1);
+  for (const job of routes.stops.values()) assert.equal(job.car, null);
 });
