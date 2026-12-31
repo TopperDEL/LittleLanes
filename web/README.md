@@ -63,7 +63,7 @@ Am besten zuerst den Maßstab wählen und dann die aufgedruckten Straßen nachze
 
 ## Hand, Fahrspuren und Richtung
 
-Drehe die linke oder rechte Handfläche zu deinem Gesicht. Die Bauleiste schwebt oberhalb der Finger, etwas weiter von dir entfernt, und dreht sich mit deiner Hand. Mit der anderen Hand wählst du aus und baust auch nach dem Absenken weiter. Zum Wechseln zeigst du die andere Handfläche. Während eines Strichs bleibt die beginnende Hand zuständig. Bei Controllern bleibt die Leiste im Blickfeld.
+Drehe die linke oder rechte Handfläche zu deinem Gesicht. Halte den Daumen nach oben und die Finger seitlich. Die Bauleiste schwebt über dem Daumen, etwas weiter von dir entfernt, und dreht sich mit deiner Hand. Mit der anderen Hand wählst du aus und baust auch nach dem Absenken weiter. Zum Wechseln zeigst du die andere Handfläche. Während eines Strichs bleibt die beginnende Hand zuständig. Bei Controllern bleibt die Leiste im Blickfeld.
 
 - Die gelb markierte **Straße** erneut antippen, um die Optionen ein- oder auszublenden. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
 - Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.

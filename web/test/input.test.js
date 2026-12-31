@@ -70,32 +70,36 @@ test('filter small hand tremors without delaying jumps or filtering Touch contro
   assert(Math.abs(ray.direction.x - Math.sin(0.06)) < 1e-8);
 });
 
-test('the panel follows hand tilt, roll and side views independently of head motion', () => {
-  const source = { handedness: 'right', hand: { get: (name) => name } };
-  const palm = new Vector3(0, 1, -0.4);
-  const joints = {
-    wrist: new Vector3(0, -0.06, 0),
-    'index-finger-phalanx-proximal': new Vector3(0.03, 0.02, 0),
-    'pinky-finger-phalanx-proximal': new Vector3(-0.03, 0.02, 0),
-  };
-  const turn = new Quaternion();
-  const frame = {
-    getJointPose: (name) => ({
-      transform: { position: joints[name].clone().applyQuaternion(turn).add(palm) },
-    }),
-  };
-  const head = new Vector3(0, 1.24, 0);
-  const initial = palmMenuPose(frame, null, source, head, false);
-  assert.ok(initial.position.distanceTo(new Vector3(0, 1.22, -0.56)) < 1e-8);
-  const side = palmMenuPose(frame, null, source, new Vector3(0.5, 1, -0.4), true);
-  assert.deepEqual(side, initial);
-  for (const axis of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)]) {
-    turn.setFromAxisAngle(axis, -Math.PI / 2);
-    const pose = palmMenuPose(frame, null, source, head, true);
-    assert.ok(pose.rotation.angleTo(turn) < 1e-6);
-    const expected = initial.position.clone().sub(palm).applyQuaternion(turn).add(palm);
-    assert.ok(pose.position.distanceTo(expected) < 1e-8);
-  }
-  turn.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
-  assert.equal(palmMenuPose(frame, null, source, head, true), undefined);
-});
+for (const handedness of ['left', 'right']) {
+  test(handedness + ' thumb up keeps the panel upright above the thumb and follows hand rotation', () => {
+    const sign = handedness === 'left' ? 1 : -1;
+    const source = { handedness, hand: { get: (name) => name } };
+    const palm = new Vector3(0, 1, -0.4);
+    const joints = {
+      wrist: new Vector3(-sign * 0.06, 0, 0),
+      'index-finger-phalanx-proximal': new Vector3(sign * 0.02, 0.03, 0),
+      'pinky-finger-phalanx-proximal': new Vector3(sign * 0.02, -0.03, 0),
+    };
+    const turn = new Quaternion();
+    const frame = {
+      getJointPose: (name) => ({
+        transform: { position: joints[name].clone().applyQuaternion(turn).add(palm) },
+      }),
+    };
+    const head = new Vector3(0, 1.24, 0);
+    const initial = palmMenuPose(frame, null, source, head, false);
+    assert.ok(initial.rotation.angleTo(new Quaternion()) < 1e-6);
+    assert.ok(initial.position.distanceTo(new Vector3(0, 1.22, -0.56)) < 1e-8);
+    const side = palmMenuPose(frame, null, source, new Vector3(0.5, 1, -0.4), true);
+    assert.deepEqual(side, initial);
+    for (const axis of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)]) {
+      turn.setFromAxisAngle(axis, -Math.PI / 2);
+      const pose = palmMenuPose(frame, null, source, head, true);
+      assert.ok(pose.rotation.angleTo(turn) < 1e-6);
+      const expected = initial.position.clone().sub(palm).applyQuaternion(turn).add(palm);
+      assert.ok(pose.position.distanceTo(expected) < 1e-8);
+    }
+    turn.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
+    assert.equal(palmMenuPose(frame, null, source, head, true), undefined);
+  });
+}

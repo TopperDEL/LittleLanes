@@ -67,13 +67,15 @@ export function palmMenuPose(frame, space, source, head, holding) {
   // Define a rigid frame from the palm. Finger flexion and head motion
   // must not rotate the menu or change its offset from the hand.
   const knuckles = new Vector3().lerpVectors(index, pinky, 0.5);
-  const up = new Vector3().subVectors(knuckles, wrist).normalize();
-  const right = new Vector3().subVectors(index, pinky);
-  if (source.handedness === 'left') right.negate();
+  const right = new Vector3().subVectors(knuckles, wrist).normalize();
+  // With the thumb up, left fingers point right and right fingers point left.
+  // Use the stable index side of the palm rather than the movable thumb tip.
+  if (source.handedness === 'right') right.negate();
+  const up = new Vector3().subVectors(index, pinky);
   const normal = new Vector3().crossVectors(right, up);
   if (normal.lengthSq() < 0.0001) return;
   normal.normalize();
-  right.crossVectors(up, normal);
+  up.crossVectors(normal, right);
   const centre = knuckles.lerp(wrist, 0.25);
 
   // The head only gates opening and closing. Keep a side view open
@@ -82,7 +84,7 @@ export function palmMenuPose(frame, space, source, head, holding) {
   if (view.length() < 0.18 || view.length() > 0.95) return;
   if (normal.dot(view.normalize()) < (holding ? -0.15 : 0.75)) return;
 
-  // Allow 15.5 cm for the fingers below the lower edge of the panel.
+  // Keep the lower edge 15.5 cm from the palm centre on the thumb side.
   const position = centre.addScaledVector(up, 0.22).addScaledVector(normal, -0.16);
   const rotation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, normal));
   return { position, rotation };
