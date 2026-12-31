@@ -67,6 +67,7 @@ export function resized(town, step, liveCars = []) {
 // including the outlying plots and the road leading out of town.
 export function sampleOffset(layout, target) {
   const points = [...layout.nodes, ...layout.items];
+  if (!points.length) return { x: target.x, z: target.z };
   const offset = {};
   for (const axis of ['x', 'z']) {
     const values = points.map((p) => p[axis]);

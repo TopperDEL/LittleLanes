@@ -1,0 +1,148 @@
+import { variants } from './packs.js';
+import { buildJob } from './services.js';
+import { MAX_SIZE, MIN_SIZE } from './scale.js';
+
+// One atomic write per named snapshot. Never touch the rolling autosave.
+const prefix = 'littlelanes-city-v1:';
+const toys = Object.values(variants).flat();
+const graphemes = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('de', { granularity: 'grapheme' }) : null;
+
+function clean(name) {
+  return typeof name === 'string' ? name.normalize('NFC').trim().replace(/\s+/gu, ' ') : '';
+}
+
+export function sameName(a, b) {
+  return clean(a).toLocaleLowerCase('de') === clean(b).toLocaleLowerCase('de');
+}
+
+export function nameCharacters(value) {
+  return graphemes ? Array.from(graphemes.segment(value), part => part.segment) : Array.from(value);
+}
+
+function checkName(name) {
+  if (typeof name !== 'string' || !name || /[\p{Cc}\p{Bidi_Control}]/u.test(name)) throw new Error('Bitte gib einen Stadtnamen ein.');
+  if (nameCharacters(name).length > 24)
+    throw new Error('Bitte wähle einen Namen mit höchstens 24 Zeichen.');
+}
+
+function point(p) {
+  // Reject implausible coordinates before road tiling or vehicle simulation.
+  return [p?.x, p?.z].every(n => Number.isFinite(n) && Math.abs(n) < 1e6);
+}
+
+// Check foreign keys and toy identifiers before handing off to the renderer.
+function valid(town) {
+  if (!town || ![town.edges, town.nodes, town.cars, town.items].every(Array.isArray)) return false;
+  const { serial, nodes, edges, cars, items, size, offset, height, handleId } = town;
+  if (!Number.isSafeInteger(serial) || serial < 1 || nodes.length > 1000 || edges.length > 500 ||
+      cars.length > 32 || items.length > 200) return false;
+  if (size != null && (!Number.isFinite(size) || size < MIN_SIZE || size > MAX_SIZE)) return false;
+  if (offset != null && !point(offset)) return false;
+  if (height != null && !Number.isFinite(height)) return false;
+  if (handleId != null && typeof handleId !== 'string') return false;
+  const ids = new Set();
+  function unique(id) {
+    if (!Number.isSafeInteger(id) || id < 1 || id >= serial || ids.has(id)) return false;
+    ids.add(id);
+    return true;
+  }
+  if (!nodes.every(n => point(n) && unique(n.id))) return false;
+  if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b)) return false;
+  const known = (type, variant) => toys.some(([t, v]) => t === type && v === variant);
+  if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
+  return items.every(item => {
+    if (!point(item) || item.type === 'car' || !known(item.type, item.variant)) return false;
+    if (item.yaw != null && !Number.isFinite(item.yaw)) return false;
+    if (item.plot != null && !point(item.plot)) return false;
+    const site = item.type === 'depot' && item.variant === buildJob;
+    if (site && item.level != null && ![0, 1, 2, 3].includes(item.level)) return false;
+    return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
+  });
+}
+
+function metadata({ id, name, updated, layout }) {
+  return { id, name, updated, handleId: layout.handleId ?? null };
+}
+
+function decode(raw, id) {
+  try {
+    const record = JSON.parse(raw);
+    if (!record || record.id !== id || record.name !== clean(record.name) ||
+        !Number.isSafeInteger(record.updated) || !Number.isFinite(new Date(record.updated).getTime())) return null;
+    checkName(record.name);
+    return valid(record.layout) ? record : null;
+  } catch {
+    // One damaged snapshot must not prevent opening the others.
+    return null;
+  }
+}
+
+export class CityStore {
+  constructor(storage) {
+    this.storage = storage;
+  }
+
+  list() {
+    try {
+      const storage = this.storage ?? globalThis.localStorage;
+      const cities = [];
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (!key?.startsWith(prefix)) continue;
+        const record = decode(storage.getItem(key), key.slice(prefix.length));
+        if (record) cities.push(metadata(record));
+      }
+      return cities.sort((a, b) => b.updated - a.updated || a.name.localeCompare(b.name, 'de'));
+    } catch {
+      throw new Error('Kein Zugriff auf den Browserspeicher.');
+    }
+  }
+
+  read(id) {
+    let raw;
+    try {
+      raw = (this.storage ?? globalThis.localStorage).getItem(prefix + id);
+    } catch {
+      throw new Error('Kein Zugriff auf den Browserspeicher.');
+    }
+    const record = decode(raw, id);
+    if (!record) throw new Error('Stadt fehlt oder ist beschädigt.');
+    return record.layout;
+  }
+
+  remove(entry) {
+    const latest = this.list().find(city => city.id === entry.id);
+    if (!latest || latest.updated !== entry.updated || latest.name !== entry.name)
+      throw new Error('Stadt geändert. Bitte öffne die Liste erneut.');
+    // Other snapshots and the active city can still share this anchor.
+    try {
+      (this.storage ?? globalThis.localStorage).removeItem(prefix + entry.id);
+    } catch {
+      throw new Error('Löschen im Browser nicht möglich.');
+    }
+  }
+
+  save(name, layout, overwrite) {
+    name = clean(name);
+    checkName(name);
+    if (!valid(layout)) throw new Error('Ungültiger Spielstand. Die Stadt wurde nicht gespeichert.');
+    const existing = this.list().find(city => sameName(city.name, name));
+    if (overwrite) {
+      if (!existing || existing.id !== overwrite.id || existing.updated !== overwrite.updated ||
+          existing.name !== overwrite.name) throw new Error('Stadt geändert. Bitte öffne die Liste erneut.');
+    } else if (existing) {
+      throw new Error('Name schon vergeben. Bitte wähle einen anderen.');
+    }
+    const id = existing?.id ?? crypto.randomUUID();
+    const updated = Math.max(Date.now(), (existing?.updated ?? 0) + 1);
+    const record = { id, name, updated, layout };
+    try {
+      (this.storage ?? globalThis.localStorage).setItem(prefix + id, JSON.stringify(record));
+    } catch (error) {
+      if (error?.name === 'QuotaExceededError') throw new Error('Browserspeicher voll. Stadt nicht gespeichert.');
+      throw new Error('Speichern im Browser nicht möglich.');
+    }
+    return metadata(record);
+  }
+}

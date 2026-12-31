@@ -1,9 +1,12 @@
+import { CityAnchors } from './city-anchors.js';
+
 // One floor anchor defines the coordinate system for all roads, cars and props.
 // Its identifier is scoped to the site and headset. Never use a previous
 // session's local-floor coordinates as proof of being in the same room.
 export class Room {
   constructor(session, space, world, api) {
     Object.assign(this, { session, space, world, api });
+    this.cities = new CityAnchors(session, space);
     this.generation = 0;
     this.saved = api.begin();
     this.height = 0;
@@ -27,7 +30,7 @@ export class Room {
     );
   }
   get locked() {
-    return ['search', 'missing', 'lost', 'seeking', 'holding'].includes(this.phase);
+    return !this.placement && ['search', 'missing', 'lost', 'seeking', 'holding'].includes(this.phase);
   }
   get canMove() {
     return ['missing', 'lost', 'search'].includes(this.phase);
@@ -35,14 +38,15 @@ export class Room {
   change(phase, hint = '') {
     this.phase = phase;
     this.hint = hint;
-    this.world.visible = !this.locked || phase === 'holding';
+    if (!this.placement) this.world.visible = !this.locked || phase === 'holding';
   }
   async restore() {
     const token = ++this.generation;
     this.anchor = null;
     this.lastTracked = -Infinity;
-    this.change('search', 'Schau dich um. Die Quest sucht deine Stadt …');
+    this.change('search', 'Schau dich um. Dein Gerät sucht deine Stadt …');
     const id = this.saved?.handleId;
+    this.handle = id;
     this.started = performance.now();
     try {
       if (!id || !this.session.restorePersistentAnchor) throw new Error('No persistent anchor');
@@ -71,6 +75,7 @@ export class Room {
     if (!wasLost) this.api.restore();
     this.height = wasLost ? this.height : this.saved?.height || 0;
     this.lastTracked = -Infinity;
+    this.handle = null;
     this.api.setHandle(null);
     this.change('seeking');
   }
@@ -89,6 +94,7 @@ export class Room {
       if (token !== this.generation) return;
       if (!id || !this.api.setHandle(id)) throw new Error('Not saved');
       this.anchor = anchor;
+      this.handle = id;
       this.change('ready');
       this.api.notify('Stadt und Raumanker gespeichert.');
     } catch {
@@ -97,9 +103,48 @@ export class Room {
       this.api.notify('Kein Raumanker verfügbar. Beim Laden den Ort neu wählen.', 5200);
     }
   }
+  beginPlacement(height) {
+    // Preview in local-floor, even if the previous city is still missing.
+    // Keep its anchor alive until the new position has been confirmed.
+    const { position, quaternion } = this.world;
+    this.placement = { position: position.clone(), quaternion: quaternion.clone() };
+    this.world.position.set(this.viewer?.x ?? 0, height, this.viewer?.z ?? 0);
+    this.world.rotation.set(0, this.viewerYaw ?? 0, 0);
+    this.world.visible = true;
+  }
+  cancelPlacement() {
+    if (!this.placement) return;
+    this.world.position.copy(this.placement.position);
+    this.world.quaternion.copy(this.placement.quaternion);
+    this.placement = null;
+    this.world.visible = !this.locked || this.phase === 'holding';
+  }
+  openCity(data, match) {
+    // Do not release the current world if committing the autosave fails.
+    this.api.loadCity(data);
+    this.generation++;
+    this.placement = null;
+    this.height = data.height ?? 0;
+    this.handle = match ? data.handleId : null;
+    this.anchor = match?.anchor;
+    this.lastTracked = -Infinity;
+    if (match) this.follow(match.pose);
+    else this.change('new');
+  }
+  follow(pose) {
+    this.lastTracked = performance.now();
+    this.change('ready');
+    const { position, orientation: q } = pose.transform;
+    this.world.position.set(position.x, position.y + this.height, position.z);
+    this.world.rotation.set(0, Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)), 0);
+  }
   // Bridge brief anchor gaps only while the headset still tracks the floor.
   // Never extrapolate movement, accept edits, or override headset visibility.
   update(frame, head, yaw) {
+    this.viewer = head;
+    this.viewerYaw = yaw;
+    if (this.placement) return;
+    this.cities.update(frame, head, this.anchor, this.handle);
     if (this.phase === 'seeking') {
       this.world.position.set(head.x, this.height, head.z);
       this.world.rotation.set(0, yaw, 0);
@@ -135,16 +180,11 @@ export class Room {
       }
       return;
     }
-    this.lastTracked = performance.now();
     if (this.phase === 'search') {
       this.api.restore();
       this.height = this.saved.height || 0;
       this.api.notify('Stadt am gespeicherten Ort gefunden.');
     }
-    this.change('ready');
-    const { position, orientation: q } = pose.transform;
-    // Keep the entire walking surface level even if the room estimate tilts.
-    this.world.position.set(position.x, position.y + this.height, position.z);
-    this.world.rotation.set(0, Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)), 0);
+    this.follow(pose);
   }
 }

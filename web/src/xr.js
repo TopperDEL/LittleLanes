@@ -173,7 +173,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     }
     if (source !== input.source) return;
     // Keep a short beam visible even if the ray misses the play area.
-    if ((menu.modal && menu.page !== 'place') || room.locked || !ray.intersectPlane(plane, point)) {
+    if ((menu.modal && !menu.placing) || room.locked || !ray.intersectPlane(plane, point)) {
       if (draw) pointer.draw(ray);
       return;
     }
@@ -182,7 +182,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       if (draw) pointer.draw(ray);
       return { tooFar: true };
     }
-    if (menu.page === 'place') world.worldToLocal(point);
+    if (menu.placing) world.worldToLocal(point);
     else content.worldToLocal(point);
     if (draw) pointer.draw(ray, distance, !!drag);
     return { x: point.x, z: point.z };
@@ -229,8 +229,8 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       return;
     }
     feedback = null;
-    if (menu.page === 'place' && !room.locked) {
-      if (hit && !hit.tooFar) menu.place();
+    if (menu.placing && !room.locked) {
+      if (hit && !hit.tooFar) menu.place(hit);
       return;
     }
     if (menu.page === 'height' && !room.locked) return measure(frame, inputSource);
@@ -338,7 +338,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
         : [];
     const active = input.pick(sources, tracked, drag?.inputSource, holder);
     const hit = active && aim(frame, active, true);
-    if (menu.page === 'place' && hit && !hit.ui && !hit.tooFar) api.moveSample(hit);
+    if (menu.placing && hit && !hit.ui && !hit.tooFar) api.moveSample(hit);
     if (drag) move(hit, false);
     if (hit?.action) hover.add(hit.action);
     api.hover(drag || menu.modal || hit?.ui || hit?.tooFar ? null : (hit ?? null));

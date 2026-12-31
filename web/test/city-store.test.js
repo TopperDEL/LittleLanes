@@ -1,0 +1,171 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CityStore, sameName } from '../src/city-store.js';
+import { addPath, blank, changeSection, demo, point, prune } from '../src/map.js';
+import { variants } from '../src/packs.js';
+import { buildJob, firstServiceCar, Services } from '../src/services.js';
+import { resized, sampleOffset } from '../src/scale.js';
+import { Traffic } from '../src/traffic.js';
+import { showcase } from '../src/showcase.js';
+
+class Storage {
+  values = new Map();
+  get length() { return this.values.size; }
+  key(i) { return [...this.values.keys()][i]; }
+  getItem(key) { return this.values.get(key) ?? null; }
+  setItem(key, value) { this.values.set(key, value); }
+}
+
+test('named cities preserve the complete layout without changing the rolling autosave', () => {
+  const storage = new Storage();
+  storage.setItem('littlelanes-xr-v1', 'keep');
+  const store = new CityStore(storage);
+  const city = { ...showcase(), height: 0.72, handleId: 'desk', offset: { x: 2, z: 1 } };
+  const entry = store.save('  Mein   Dorf  ', city);
+  const other = store.save('Altstadt', demo());
+  assert.equal(entry.name, 'Mein Dorf');
+  assert.equal(entry.handleId, 'desk');
+  assert.equal(other.handleId, null);
+  const reopened = new CityStore(storage);
+  assert.deepEqual(reopened.read(entry.id), city);
+  assert.deepEqual(reopened.read(other.id), demo());
+  assert.equal(reopened.list().length, 2);
+  assert.equal(Object.hasOwn(reopened.list()[0], 'layout'), false);
+  city.items.length = 0;
+  reopened.read(entry.id).items.length = 0;
+  assert.ok(store.read(entry.id).items.length);
+  assert.equal(storage.getItem('littlelanes-xr-v1'), 'keep');
+});
+
+test('overwrite requires the matching revision even with a repeated clock value', t => {
+  t.mock.method(Date, 'now', () => 123);
+  const storage = new Storage();
+  const store = new CityStore(storage);
+  const original = store.save('Süd', demo());
+  const north = store.save('Nord', demo());
+  assert.ok(sameName(' Süd ', 'SU\u0308D'));
+  assert.throws(() => store.save('süd', demo()), /vergeben/);
+  assert.throws(() => store.save('Süd', demo(), north), /geändert/);
+  const updated = store.save('SÜD', showcase(), original);
+  assert.equal(updated.id, original.id);
+  assert.ok(updated.updated > original.updated);
+  assert.deepEqual(store.list(), [updated, north]);
+  assert.throws(() => store.save('Süd', demo(), original), /geändert/);
+  assert.deepEqual(store.read(original.id), showcase());
+});
+
+test('empty, invalid or excessively long names are rejected and never silently truncated', () => {
+  const store = new CityStore(new Storage());
+  assert.throws(() => store.save('   ', blank()), /Stadtnamen/);
+  assert.throws(() => store.save('A'.repeat(25), blank()), /24/);
+  assert.throws(() => store.save('A\u0000B', blank()), /Stadtnamen/);
+  assert.equal(store.save('🌳'.repeat(24), blank()).name, '🌳'.repeat(24));
+});
+
+test('malformed entries do not hide healthy cities and damaged layouts cannot replace them', () => {
+  const storage = new Storage();
+  const store = new CityStore(storage);
+  const healthy = store.save('Wald', demo());
+  const bad = store.save('See', demo());
+  const key = storage.key(1);
+  storage.setItem(key, '{');
+  assert.deepEqual(store.list(), [healthy]);
+  assert.throws(() => store.read(bad.id), /beschädigt/);
+  assert.throws(() => store.save('See', demo(), bad), /geändert/);
+  storage.setItem(key, JSON.stringify({ ...bad, updated: Number.MAX_SAFE_INTEGER, layout: demo() }));
+  assert.deepEqual(store.list(), [healthy]);
+  for (const breakLayout of [
+    town => { town.items[0].type = 'unknown'; },
+    town => { town.items.push(null); },
+    town => { town.cars[0].variant = 99999; },
+    town => { town.edges[0].a = -1; },
+    town => { town.nodes[0].x = 1e100; },
+    town => { town.size = 0; },
+    town => { town.serial = 1; },
+  ]) {
+    const layout = demo();
+    breakLayout(layout);
+    storage.setItem(key, JSON.stringify({ ...bad, layout }));
+    assert.throws(() => store.read(bad.id), /beschädigt/);
+    assert.deepEqual(store.list(), [healthy]);
+    assert.throws(() => store.save('Wald', layout, healthy), /Ungültig/);
+    assert.deepEqual(store.read(healthy.id), demo());
+  }
+});
+
+test('blocked storage and quota failures do not remove previously saved cities', () => {
+  const storage = new Storage();
+  const store = new CityStore(storage);
+  const entry = store.save('Hügel', demo());
+  storage.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };
+  assert.throws(() => store.save('Hügel', showcase(), entry), /voll/);
+  assert.deepEqual(store.read(entry.id), demo());
+  storage.getItem = () => { throw new DOMException('Blocked', 'SecurityError'); };
+  assert.throws(() => store.list(), /Zugriff/);
+  assert.throws(() => store.read(entry.id), /Zugriff/);
+  assert.throws(() => store.save('Neue Stadt', demo()), /Zugriff/);
+});
+
+test('empty, legacy and re-anchored towns survive road edits, pruning and changes of scale', () => {
+  const town = blank(), store = new CityStore(new Storage());
+  let index = 0;
+  function verify(layout) {
+    const { id } = store.save('Ort ' + index++, layout);
+    assert.deepEqual(store.read(id), JSON.parse(JSON.stringify(layout)));
+  }
+  verify(town);
+  addPath(town, [point(-12, 0), point(12, 0)]);
+  addPath(town, [point(0, -8), point(0, 8)]);
+  assert.ok(changeSection(town, town.edges[0], { direction: 'reverse', lanes: 3 }));
+  verify(town);
+  town.edges.pop();
+  prune(town);
+  verify(town);
+  town.edges = town.edges.map(({ a, b }) => ({ a, b }));
+  verify(town);
+
+  for (const city of [demo(), showcase()]) {
+    const traffic = new Traffic(city, city.cars);
+    traffic.update(0.1);
+    const layout = resized(city, -1, traffic.cars);
+    layout.offset = sampleOffset(layout, point(1.6, -1.7));
+    verify({ ...layout, height: 0.6, handleId: 'desk' });
+    verify({ ...layout, height: 0, handleId: null });
+  }
+});
+
+test('every selectable toy can share one save using the same ID rules as the XR editor', () => {
+  const town = { ...blank(), size: 35, height: 0, handleId: null };
+  addPath(town, [point(0, 0), point(150, 0)]);
+  for (const [type, variant] of Object.values(variants).flat()) {
+    if (type === 'car') {
+      town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
+    } else {
+      const item = { type, variant, x: town.items.length * 12, z: 12, yaw: Math.PI / 2 };
+      if (type === 'airfield' || type === 'stop' || (type === 'depot' && variant === buildJob))
+        item.id = town.serial++;
+      town.items.push(item);
+    }
+  }
+  const store = new CityStore(new Storage());
+  const { id } = store.save('Alle Packs', town);
+  assert.deepEqual(store.read(id), town);
+});
+
+test('live construction callbacks save all three stages as independent snapshots', () => {
+  const town = blank(), store = new CityStore(new Storage());
+  addPath(town, [point(0, 0), point(18, 0)]);
+  town.items.push({ type: 'stop', variant: buildJob, id: town.serial++, x: 5, z: 2 });
+  const site = { type: 'depot', variant: buildJob, id: town.serial++, x: 11, z: 2.6 };
+  town.items.push(site);
+  town.cars.push({ id: town.serial++, variant: firstServiceCar + buildJob, x: 1, z: 0.42 });
+  const traffic = new Traffic(town, town.cars);
+  const saves = [];
+  const routes = new Services(() => {}, () => saves.push(store.save('Bau ' + site.level, town)));
+  routes.sync(town, traffic.cars);
+  for (let frame = 0; frame < 110 * 60 && saves.length < 3; frame++) {
+    traffic.update(1 / 60);
+    routes.step(1 / 60, traffic);
+  }
+  assert.deepEqual(saves.map(entry => store.read(entry.id).items[1].level), [1, 2, 3]);
+});
