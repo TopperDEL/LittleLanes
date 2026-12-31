@@ -5,7 +5,8 @@ import { postRadius, segmentGap } from './fences.js';
 import { runwayRoadOverlap } from './runway.js';
 import { waterCrosses, waterGap } from './water.js';
 
-export const isAnimal = item => item.type === 'animal' || (item.type === 'woodland' && item.variant < 6);
+export const isAnimal = item => item.type === 'animal' || (item.type === 'woodland' && item.variant < 6) ||
+  (item.type === 'dig' && item.variant >= 3);
 const range = 3.2;
 const body = radius('animal');
 
@@ -22,8 +23,9 @@ function create(item) {
     home: item, seed: Math.imul(id + 1, 2654435761),
     pose: { x, z, yaw: item.yaw ?? 0, y: 0, roll: 0 },
     perched: woodland && variant >= 4,
-    hops: woodland ? variant === 3 : variant === 5,
-    speed: (woodland ? [0.71, 0.81, 0.46, 1.04] : [0.55, 0.84, 0.64, 0.75, 1.05, 0.9])[variant] ?? 0.7,
+    hops: woodland ? variant === 3 : item.type === 'animal' && variant === 5,
+    speed: item.type === 'dig' ? [0.53, 0.39, 0.77][variant - 3] :
+      (woodland ? [0.71, 0.81, 0.46, 1.04] : [0.55, 0.84, 0.64, 0.75, 1.05, 0.9])[variant] ?? 0.7,
   };
   actor.wait = random(actor) * 1.6;
   actor.phase = random(actor) * Math.PI * 2;

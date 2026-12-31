@@ -1,3 +1,5 @@
+import { balloonBadge } from './balloons.js';
+import { digBadge } from './dig.js';
 import { harborBadge } from './harbor-view.js';
 import { railBadge } from './rail-view.js';
 import { waterBadge } from './water-tools.js';
@@ -301,6 +303,7 @@ function car(g, variant) {
 
 export const parts = { box, round, group, leaves };
 const makers = {
+  balloon: balloonBadge, dig: digBadge,
   harbor: harborBadge, rail: railBadge, water: waterBadge, alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
   aircraft, airport, airfield, ride, stall, park, construction, nightMarket, lightPost, woodland,
   depot: (g, i) => (i === buildJob ? site : i < 6 ? depot : specialDepot)(g, i, parts),

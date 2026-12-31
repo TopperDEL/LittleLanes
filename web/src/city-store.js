@@ -87,6 +87,14 @@ function valid(town) {
   const plotsValid = items.every(item => {
     if (!point(item) || ['car', 'fence', 'water'].includes(item.type) || !known(item.type, item.variant)) return false;
     if (item.type === 'harbor' && item.variant < 2) return false;
+    if (item.type === 'dig') {
+      if (item.variant === 1) return false;
+      const { progress = 0, transferred = 0 } = item;
+      if (!Number.isInteger(progress) || progress < 0 || progress > 3 ||
+          !Number.isInteger(transferred) || transferred < 0 || transferred > progress ||
+          (item.variant !== 0 && item.transferred !== undefined) ||
+          (item.variant > 2 && item.progress !== undefined)) return false;
+    }
     if (item.type === 'rail' && item.variant !== 2) return false;
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
@@ -95,6 +103,7 @@ function valid(town) {
     const site = item.type === 'depot' && item.variant === buildJob;
     if (site && item.level != null && ![0, 1, 2, 3].includes(item.level)) return false;
     if (item.type === 'alpine') return (item.variant === 3 || item.pair === undefined) && unique(item.id);
+    if (item.type === 'dig' || item.type === 'balloon') return unique(item.id);
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });

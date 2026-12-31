@@ -124,8 +124,8 @@ export class BuildMenu {
       }
       return;
     }
-    if (action === 'tour' && this.page === 'town' && !room.locked) {
-      api.previewSample(true);
+    if ((action === 'tour' || action === 'harborTour') && this.page === 'town' && !room.locked) {
+      api.previewSample(action === 'harborTour' ? 'harbor' : true);
       this.page = 'place';
       return;
     }
