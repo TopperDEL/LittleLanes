@@ -8,11 +8,11 @@ export function usage(town) {
   return { road: length * metres(town), objects: town.items.length, cars: town.cars.length };
 }
 
-export function usageLabel(town) {
+export function usageLabel(town, moving = town.cars.length) {
   const { road, objects, cars } = usage(town);
   return [
     road.toFixed(2).replace('.', ',') + ' m Straße',
     objects + (objects === 1 ? ' Objekt' : ' Objekte'),
-    cars + (cars === 1 ? ' Auto' : ' Autos'),
+    moving < cars ? moving + ' von ' + cars + ' unterwegs' : cars + (cars === 1 ? ' Auto' : ' Autos'),
   ].join('   ·   ');
 }

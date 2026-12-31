@@ -196,11 +196,23 @@ export function simplify(samples, tolerance = 0.18) {
     : [a, b];
 }
 
-const footprints = { tree: 0.51, animal: 0.85, airfield: 4.18 };
+const footprints = { tree: 0.51, animal: 0.85, stop: 0.65, airfield: 4.18 };
 export const radius = (type) => footprints[type] ?? 1.28;
+// Reserve a narrow approach on both sides only where planes fly low.
+export function inApproach(strip, toy) {
+  if (strip.type !== 'airfield') return false;
+  const yaw = strip.yaw ?? 0;
+  const dx = toy.x - strip.x, dz = toy.z - strip.z;
+  const along = Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw));
+  const across = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+  return along < 8 + radius(toy.type) && across < 1 + radius(toy.type);
+}
+
 export function blocked(p, items) {
   const r = radius(p.type);
-  return !validPoint(p) || items.some((item) => distance(item, p) < r + radius(item.type));
+  return !validPoint(p) || items.some((item) =>
+    distance(item, p) < r + radius(item.type) || inApproach(item, p) || inApproach(p, item),
+  );
 }
 
 export function demo() {

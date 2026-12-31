@@ -19,6 +19,7 @@ import {
   simplify,
   radius,
   blocked,
+  inApproach,
 } from './map.js';
 import {
   MIN_SIZE,
@@ -220,7 +221,6 @@ function start() {
   }
 
   function rebuild(resetCars = true, terrain = true, layout = town) {
-    stats = usageLabel(layout);
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
@@ -232,6 +232,7 @@ function start() {
       for (const obj of vehicles.values()) world.remove(obj);
       vehicles.clear();
     }
+    stats = usageLabel(layout, traffic.cars.length);
     for (const [id, obj] of vehicles) {
       if (!traffic.cars.some((c) => c.id === id)) {
         world.remove(obj);
@@ -464,6 +465,8 @@ function start() {
     resize(step) {
       const next = resized(town, step, traffic.cars);
       if (next === town) return;
+      if (next.items.some(s => s.type === 'airfield' && next.items.some(o => o !== s && inApproach(s, o))))
+        return notify('Die Flugbahn braucht mehr Platz. Versetze zuerst den Flugplatz.');
       cancel();
       edit(next);
     },
