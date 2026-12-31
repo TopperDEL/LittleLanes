@@ -9,8 +9,8 @@ export function makePreviews() {
   function model(variant, height) {
     if (!cache.has(variant)) {
       const [type, index] = variant;
-      const { geometry } = batch(makeModel(type, index));
-      geometry.rotateY(type === 'car' ? -0.91 : -0.41);
+      const { geometry } = batch(makeModel(type === 'airfield' ? 'aircraft' : type, index));
+      geometry.rotateY(type === 'car' || type === 'airfield' ? -0.91 : -0.41);
       geometry.rotateX(0.38);
       geometry.center();
       cache.set(variant, geometry);

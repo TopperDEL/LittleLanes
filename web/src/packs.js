@@ -1,3 +1,5 @@
+import { services, firstServiceCar } from './services.js';
+
 const base = {
   car: [
     ['car', 0, 'Flitzer'],
@@ -34,14 +36,25 @@ export const packs = {
   car: [
     { id: 'base', title: 'Garage', toys: base.car },
     pack('city-cars', 'Stadtflitzer', 'car', ['Retro', 'Cabrio', 'Kombi', 'Taxi', 'Lieferwagen', 'Pick-up'], 5),
+    pack('city-services', 'Stadtdienst', 'car', services.map(s => s[0]), firstServiceCar),
   ],
   house: [
     { id: 'base', title: 'Dorf', toys: base.house },
     pack('neighbourhood', 'Lieblingshäuser', 'neighbourhood', ['Bäckerei', 'Kino', 'Buchladen', 'Stadthaus', 'Villa']),
+    {
+      id: 'aviation', title: 'Fliegerei',
+      toys: [
+        ['airfield', 0, 'Doppeldecker'], ['airfield', 1, 'Jet'],
+        ['airport', 0, 'Tower'], ['airport', 1, 'Hangar'],
+        ['airport', 2, 'Terminal'], ['airport', 3, 'Windsack'],
+      ],
+    },
+    pack('city-services', 'Stationen', 'depot', services.map(s => s[1])),
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },
     pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']),
+    pack('city-services', 'Einsatzziele', 'stop', services.map(s => s[2])),
   ],
 };
 

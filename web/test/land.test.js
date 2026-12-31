@@ -23,3 +23,28 @@ test('wide diagonal streets cover both verges across tile seams in a bounded atl
     }
   }
 });
+
+import { DirectionalLight, Group } from 'three';
+import { landscape } from '../src/land.js';
+
+test('aircraft follow runway orientation, survive edits, and disappear with their runway', (t) => {
+  globalThis.document = { createElement: () => ({}) };
+  t.after(() => delete globalThis.document);
+  const world = new Group();
+  const land = landscape(world, new DirectionalLight());
+  const town = blank();
+  town.items.push({ type: 'airfield', id: 1, x: 4, z: 2, variant: 0, yaw: Math.PI / 2 });
+  land.rebuild(town);
+  const plane = world.getObjectByName('aircraft');
+  assert.equal(plane.parent.rotation.y, Math.PI / 2);
+  assert.equal(plane.position.y, 0.06);
+  land.step(7);
+  assert.ok(plane.position.y > 3);
+  const previous = plane.position.clone();
+  town.items.push({ type: 'airport', variant: 1, x: 16, z: 2 });
+  land.rebuild(town);
+  assert.deepEqual(world.getObjectByName('aircraft').position, previous);
+  town.items.shift();
+  land.rebuild(town);
+  assert.equal(world.getObjectByName('aircraft'), undefined);
+});

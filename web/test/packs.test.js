@@ -60,3 +60,19 @@ test('usage counts actual road metres once, plus static objects and cars separat
   assert.ok(Math.abs(usage(next).road - usage(town).road) < 1e-8);
   assert.deepEqual(usage(blank()), { road: 0, objects: 0, cars: 0 });
 });
+
+test('both ends of a runway stay clear of buildings in any placement order', () => {
+  for (const yaw of [0, Math.PI / 2, -0.56]) {
+    const strip = { type: 'airfield', yaw, x: 10, z: 15 };
+    for (const d of [-5.5, 5.5]) {
+      const tower = { type: 'airport', x: 10 + Math.sin(yaw) * d, z: 15 + Math.cos(yaw) * d };
+      assert.ok(blocked(tower, [strip]));
+      assert.ok(blocked(strip, [tower]));
+      assert.ok(!blocked({ ...tower, x: 10 + 6 * Math.cos(yaw), z: 15 - 6 * Math.sin(yaw) }, [strip]));
+    }
+  }
+});
+
+test('the town panel flags parked cars after removing a road', () => {
+  assert.match(usageLabel(demo(), 3), /3 von 8 unterwegs/);
+});

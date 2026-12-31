@@ -1,3 +1,7 @@
+import { serviceCar } from './service-cars.js';
+import { depot, stop } from './depots.js';
+import { services, firstServiceCar } from './services.js';
+import { airfield, aircraft, airport } from './aviation.js';
 // Toy scale, Y up. The door of a building and the nose of a car point along +Z.
 // Model instances share immutable geometry and paint so they can be batched.
 import { cityCar } from './city-cars.js';
@@ -233,6 +237,7 @@ function windmill(g) {
 }
 
 function car(g, variant) {
+  if (services[variant - firstServiceCar]) return serviceCar(g, variant, parts);
   if (variant >= 5 && variant <= 10) return cityCar(g, variant, parts);
   const v = variant % 5,
     van = v === 2,
@@ -276,11 +281,16 @@ function car(g, variant) {
 }
 
 const parts = { box, round, group, leaves };
-const makers = { house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal };
+const makers = { house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal, aircraft, airport, airfield, depot, stop };
 
 export function makeModel(type, variant = 0) {
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
   const model = new THREE.Group();
   makers[type](model, variant, parts);
+  if (type === 'airfield') {
+    const plane = group(model, 0, 0.06, 0);
+    plane.name = 'plane';
+    aircraft(plane, variant, parts);
+  }
   return model;
 }

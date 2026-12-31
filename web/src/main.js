@@ -1,3 +1,4 @@
+import { Services, access } from './services.js';
 import { usageLabel } from './usage.js';
 import * as T from 'three';
 import {
@@ -19,6 +20,7 @@ import {
   simplify,
   radius,
   blocked,
+  inApproach,
 } from './map.js';
 import {
   MIN_SIZE,
@@ -135,6 +137,10 @@ function start() {
     osc.start(t);
     osc.stop(t + 0.15);
   }
+  const routes = new Services((msg) => {
+    if (!$('toast').textContent) notify(msg, 2000);
+    tone(620);
+  });
   const current = () => variants[tool]?.[models[tool]];
   let traffic, land, drag, roadStart, stats;
   let drawing = profile(),
@@ -220,7 +226,6 @@ function start() {
   }
 
   function rebuild(resetCars = true, terrain = true, layout = town) {
-    stats = usageLabel(layout);
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
@@ -232,6 +237,8 @@ function start() {
       for (const obj of vehicles.values()) world.remove(obj);
       vehicles.clear();
     }
+    if (!sample) routes.sync(layout, traffic.cars);
+    stats = usageLabel(layout, traffic.cars.length);
     for (const [id, obj] of vehicles) {
       if (!traffic.cars.some((c) => c.id === id)) {
         world.remove(obj);
@@ -395,6 +402,10 @@ function start() {
       const obj = plot(p, hit);
       if (next.items.length >= 200) return notify('Die Stadt ist voll.');
       if (!allowed(obj)) return notify('Wähle einen freien Platz.');
+      if (type === 'stop' || type === 'depot') {
+        if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
+      }
+      if (type === 'airfield' || type === 'stop') obj.id = next.serial++;
       next.items.push(obj);
       edit(next, false);
     }
@@ -463,6 +474,8 @@ function start() {
     resize(step) {
       const next = resized(town, step, traffic.cars);
       if (next === town) return;
+      if (next.items.some(s => s.type === 'airfield' && next.items.some(o => o !== s && inApproach(s, o))))
+        return notify('Die Flugbahn braucht mehr Platz. Versetze zuerst den Flugplatz.');
       cancel();
       edit(next);
     },
@@ -477,6 +490,7 @@ function start() {
       land.setRoadsVisible(roadsVisible);
     },
     reset() {
+      routes.clear();
       setTool('road');
       edit({ ...blank(), size: sizeOf(town) });
     },
@@ -504,6 +518,7 @@ function start() {
     },
     placeSample() {
       if (!sample?.offset) return false;
+      routes.clear();
       const next = sample;
       sample = null;
       roadsVisible = true;
@@ -511,6 +526,7 @@ function start() {
       return true;
     },
     begin() {
+      routes.clear();
       cancel();
       tool = 'road';
       drawing = profile();
@@ -533,6 +549,7 @@ function start() {
       handleId = id || null;
       height = y || 0;
       selected = null;
+      routes.clear();
       town = structuredClone(layout);
       history.length = future.length = 0;
       save();
@@ -557,7 +574,7 @@ function start() {
       occupied: !!(town.edges.length || town.items.length),
       hasSave: !!(saved?.items.length || saved?.edges.length),
       choices: models,
-      stats,
+      stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
       roadStarted: !!roadStart,
       undo: !!(history.length || roadStart),
       redo: !!future.length,
@@ -586,7 +603,8 @@ function start() {
     if (!traffic) return;
     if (root.visible && !paused && !sample) {
       traffic.update(dt);
-      land.step(dt);
+      routes.step(dt, traffic);
+      land.step(dt, routes.stops);
     }
     for (const car of traffic.cars) {
       const obj = vehicles.get(car.id);

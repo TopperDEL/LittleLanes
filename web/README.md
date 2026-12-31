@@ -118,3 +118,22 @@ Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am 
 Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Häuser → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Figuren. Die Tiere sind frei platzierbare Spielzeuge. Das zuletzt gewählte Modell jeder Gruppe bleibt während der Sitzung ausgewählt.
 
 **Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es weder Kaufgrenzen noch eine Anmeldung.
+
+**Häuser → Fliegerei** setzt mit dem Doppeldecker oder Jet eine eigene Startbahn. Bei 35 % ist sie 35 cm lang und braucht rund 37 cm freien Durchmesser. Die Flugzeuge fliegen automatisch Platzrunden. Plane den Anflug frei von Gebäuden. Die Flugbahn berücksichtigt keine Hindernisse. Tower, Terminal, Hangar und Windsack lassen sich einzeln platzieren. Die Pause gilt auch für Flüge. Der Radierer entfernt eine Bahn samt Flugzeug. Gespeichert wird der Flugplatz, die Runde beginnt nach dem Laden von vorn.
+
+## Stadtdienst ausprobieren
+
+1. Zeichne einen einfachen Rundkurs ohne Abzweigungen. Stelle eine Station und das zugehörige Ziel an unterschiedlichen Stellen dicht neben die Straße.
+2. Setze das passende Fahrzeug aus **Autos → Stadtdienst** auf die Strecke. Die Fahrzeuge folgen dem normalen Verkehr. Bei Verzweigungen gibt es keine garantierte kürzeste Route. Ein Fahrzeug muss am Ziel und anschließend an einer passenden Station vorbeikommen.
+3. Am Einsatzziel hält es an. Die Flammen, der Müllsack oder die wartende Figur verschwinden. Nach dem Halt an der Station steigt der Tourenzähler unter **Zahnrad → Meine Stadt**. Fünf Sekunden später wird das Ziel wieder aktiv. Beim Laden beginnt die Tour von vorn.
+
+| Autos → Stadtdienst | Natur → Einsatzziele | Häuser → Stationen |
+| --- | --- | --- |
+| Feuerwehr | Lagerfeuer | Feuerwache |
+| Polizeibus | Absperrung | Polizeiwache |
+| Rettung | Erste Hilfe | Klinik |
+| Müllauto | Tonnen | Recyclinghof |
+| Postauto | Briefkasten | Postamt |
+| Linienbus | Haltestelle | Busbahnhof |
+
+Über **Spielzeug ansehen** auf der Startseite kannst du die Modelle am Rechner oder Handy drehen. Die Vorschau verändert die Stadt nicht.

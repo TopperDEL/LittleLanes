@@ -175,7 +175,7 @@ function preview(driver, distance) {
   }
 }
 
-function clear(driver, traffic) {
+function blocker(driver, traffic) {
   const candidate = driver.proposed;
   for (const other of traffic) {
     if (other === driver) continue;
@@ -187,11 +187,11 @@ function clear(driver, traffic) {
         const q = other.occupied[j],
           x = p.x - q.x,
           z = p.z - q.z;
-        if (x * x + z * z < 0.74 ** 2) return false;
+        if (x * x + z * z < 0.74 ** 2) return other;
       }
     }
   }
-  return true;
+  return null;
 }
 
 function accept(driver) {
@@ -240,6 +240,7 @@ export class Traffic {
     if (![id, x, z].every(Number.isFinite) || this.cars.some((c) => c.id === id)) return false;
     const driver = {
       pose: { id, variant, x, z },
+      holdTicks: 0,
       cruise: 1.6 + ((id * 17) % 41) / 100,
       proposed: discs(),
       occupied: discs(),
@@ -255,6 +256,16 @@ export class Traffic {
     if (index < 0) return false;
     this.drivers.splice(index, 1);
     this.cars.splice(index, 1);
+    return true;
+  }
+
+  // Service stops use simulation time and preserve both pose and planned turns.
+  hold(id, seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return false;
+    const driver = this.drivers.find((d) => d.pose.id === id);
+    if (!driver) return false;
+    driver.holdTicks = Math.max(driver.holdTicks, Math.ceil(seconds / TICK));
+    driver.speed = driver.wait = 0;
     return true;
   }
 
@@ -293,7 +304,7 @@ export class Traffic {
     const previous = driver.path;
     driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761);
     preview(driver, 0);
-    if (!clear(driver, this.drivers)) {
+    if (blocker(driver, this.drivers)) {
       driver.path = previous;
       return false;
     }
@@ -310,6 +321,10 @@ export class Traffic {
       this.elapsed -= TICK;
       for (const driver of this.drivers) driver.reserved = 3;
       for (const driver of this.drivers) {
+        if (driver.holdTicks > 0) {
+          driver.holdTicks--;
+          continue;
+        }
         // A one-way sink has no legal continuation. Pause, then enter again
         // upstream only when there is enough room for both body and route.
         if (driver.path.at >= driver.path.limit) {
@@ -321,13 +336,15 @@ export class Traffic {
         const speed = speedFor(driver, this.drivers);
         const step = speed * TICK;
         preview(driver, step);
-        if (clear(driver, this.drivers)) {
+        const ahead = blocker(driver, this.drivers);
+        if (!ahead) {
           accept(driver);
           driver.path.advance(step);
           driver.speed = speed;
         } else {
           driver.speed = 0;
-          driver.wait += TICK;
+          // A queue at a service stop is not a blocked junction.
+          driver.wait = ahead.holdTicks > 0 ? 0 : driver.wait + TICK;
           // As in the original, recover from pathological user-drawn junctions.
           if (driver.wait > 5) {
             this.place(driver);
