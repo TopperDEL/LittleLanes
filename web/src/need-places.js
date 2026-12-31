@@ -4,7 +4,7 @@ import { fenceBlocks } from './fences.js';
 import { ferryBlocks } from './ferry.js';
 import { garlands } from './garlands.js';
 import { RAIL_WIDTH, railSegments } from './rail.js';
-import { terrainBlocks } from './terrain.js';
+import { heightAt, terrainBlocks } from './terrain.js';
 import { waterBlocks } from './water.js';
 
 // Model tops, rounded up. Only include destinations where people live,
@@ -66,7 +66,7 @@ export function needPlaces(town, streetEvents = []) {
       const at = project(item, road.a, road.b), d = distance(at, item);
       if (d <= road.half + radius(item) + 1.8 && (!best || d < best.d)) best = { at, d, road };
     }
-    if (best && safe(best.at)) places.push(place(item, y, best.at, best.road));
+    if (best && safe(best.at)) places.push(place(item, y + heightAt(town, item), best.at, best.road));
   }
 
   // Also let a single bare street attract every kind of request. Keep

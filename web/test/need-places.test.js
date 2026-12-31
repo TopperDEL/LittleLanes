@@ -109,3 +109,14 @@ test('avoid dead ends, intersections, rail crossings and suspended sites', () =>
     assert.ok(distance(at, point(6, 0)) > 1.6);
   }
 });
+
+test('requests move with the roof when a mountain is painted under an existing house', () => {
+  const town = street(16);
+  town.items.push({ type: 'house', variant: 1, x: 8, z: 2, yaw: 2.9 });
+  const [before] = needPlaces(town);
+  town.terrain = [{ x: 8, z: 2, r: 4, h: 3 }];
+  const [after] = needPlaces(town);
+  assert.equal(after.id, before.id);
+  assert.deepEqual(after.at, before.at);
+  assert.equal(after.y, before.y + 3);
+});

@@ -17,7 +17,7 @@ function ease(t) {
 
 function park(base) {
   const { item, craft, rope } = base;
-  craft.position.set(item.x, pad, item.z);
+  craft.position.set(item.x, item.elevation + pad, item.z);
   craft.rotation.set(0, item.yaw ?? 0, 0, 'YXZ');
   rope.visible = false;
   base.flight = null;
@@ -66,7 +66,8 @@ function rescue(base, dt) {
   const homeYaw = item.yaw ?? 0;
   const heading = homeYaw + angle(yaw - homeYaw) * up + Math.PI * turn +
     angle(homeYaw - yaw - Math.PI) * down;
-  const height = pad + (hover - pad) * up - (hover - touchdown) * down - (touchdown - pad) * land;
+  const deck = item.elevation + pad;
+  const height = deck + (hover - deck) * up - (hover - item.elevation - touchdown) * down - (touchdown - pad) * land;
   const cruise = Math.sin(Math.PI * away);
   craft.position.set(item.x + (flight.x - item.x) * away, height + 0.42 * cruise ** 2,
     item.z + (flight.z - item.z) * away);
@@ -80,7 +81,7 @@ function rescue(base, dt) {
   if (lift > 0) {
     walker.position.copy(hand).applyQuaternion(walker.quaternion).negate().add(rope.position);
     const start = summit + peak.item.elevation;
-    walker.position.y = start + (Math.max(pad, rope.position.y - hand.y - sling) - start) * lift;
+    walker.position.y = start + (Math.max(deck, rope.position.y - hand.y - sling) - start) * lift;
   }
   const length = lower * (1 - retract) * (rope.position.y - walker.position.y - hand.y);
   rope.visible = length > 0.001;
@@ -211,7 +212,7 @@ export function alpineLife(world, batch, parts) {
     for (const hill of town.terrain ?? []) hover = Math.max(hover, hill.h + 2.35);
     for (const item of town.items) {
       if (item.type !== 'alpine') continue;
-      if (item.variant === 0) pads.set(item.id, item);
+      if (item.variant === 0) pads.set(item.id, { ...item, elevation: heightAt(town, item) });
       if (item.variant === 1) {
         const elevation = heightAt(town, item);
         rocks.set(item.id, { ...item, elevation });

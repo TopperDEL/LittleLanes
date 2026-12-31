@@ -230,7 +230,7 @@ test('structures, signals and fences round-trip and malformed records cannot rep
   for (const [structure, x] of [['bridge', -10], ['tunnel', 10]]) {
     assert.equal(addStructure(town, point(x, -9), point(x, 9), { structure }), '');
   }
-  assert.equal(addFence(town, point(1, 5), point(4, 5)), 'Lass die Straße frei.');
+  assert.equal(addFence(town, point(1, 5), point(4, 5)), '');
   assert.equal(addFence(town, point(3, 5), point(6, 5)), '');
   const first = store.save('Überführung', town);
   assert.deepEqual(store.read(first.id), town);
@@ -244,7 +244,7 @@ test('structures, signals and fences round-trip and malformed records cannot rep
     city => { city.fences = Array(201).fill(city.fences[0]); },
     city => { city.fences[0].end = null; },
     city => { city.fences[0].end.x = Infinity; },
-    city => { city.fences[0].end = point(3, 5); },
+    city => { city.fences[0].end = point(1, 5); },
     city => { city.items.push({ type: 'fence', variant: 0, x: 1, z: 2 }); },
   ]) {
     const copy = structuredClone(town);
@@ -304,7 +304,6 @@ test('named alpine towns preserve rescue sites and cable IDs, rejecting incomple
     city => { city.items[4].id = city.items[3].pair; },
     city => { city.items[4].x = 30; },
     city => { city.items[4].x = 1; },
-    city => { city.items[1].z = 0; },
   ]) {
     const next = structuredClone(town);
     damage(next);
@@ -333,7 +332,7 @@ test('a water-only city counts each shape once and survives a named save and ses
   assert.deepEqual(library.previous.data, store.read(city.id));
 });
 
-test('a bridge over a river survives a save, while damaged or obstructed water cannot replace it', () => {
+test('a bridge over a river survives a save, while malformed water cannot replace it', () => {
   const town = blank(), storage = new Storage(), store = new CityStore(storage);
   assert.equal(addStructure(town, point(-12, 0), point(12, 0), { structure: 'bridge' }), '');
   town.water = [{ kind: 'river', points: [point(0, -6), point(0, 6)] }];
@@ -345,9 +344,6 @@ test('a bridge over a river survives a save, while damaged or obstructed water c
     city => { city.water[0].kind = 'lake'; },
     city => { city.water[0].points = []; },
     city => { city.water[0].points[0].x = 1e9; },
-    city => { city.edges[0].structure = undefined; },
-    city => { city.water[0].points.forEach(p => { p.x = -11; }); },
-    city => { city.items.push({ type: 'tree', variant: 0, x: 0, z: 5 }); },
     city => { city.items.push({ type: 'water', variant: 0, x: 7, z: 5 }); },
     city => { city.items.push({ type: 'water', variant: 1, x: 7, z: 5 }); },
   ]) {
@@ -393,7 +389,6 @@ test('damaged tracks, duplicate identities and loose train tools cannot replace 
     t => { t.rails[0].branch = [point(2, 4), point(8, 8)]; },
     t => { t.rails[0].points[0].z = NaN; },
     t => t.items.push({ type: 'rail', variant: 0, x: 0, z: 4 }),
-    t => t.items.push({ type: 'house', variant: 0, x: 0, z: 0 }),
   ]) {
     const bad = structuredClone(town);
     change(bad);
@@ -479,4 +474,22 @@ test('legacy flavours and fixed targets migrate on the working copy without over
   assert.deepEqual(store.read(entry.id), loaded);
   town.items[0].variant = 13;
   assert.throws(() => store.save('Unbekannt', town), /Ungültig/);
+});
+
+test('named saves keep exact yaw and intentional overlaps on the same road, track, runway and lake', () => {
+  const town = { ...blank(), size: 35 };
+  const p = point(2, 1);
+  addPath(town, [point(-10, 1), point(10, 1)]);
+  assert.equal(addRail(town, 4, [point(-10, 1), point(10, 1)]), '');
+  assert.equal(addWater(town, 'lake', [p, point(8, 1)]), '');
+  assert.equal(addFence(town, point(2, -4), point(2, 8)), '');
+  town.items.push({ type: 'airfield', variant: 0, length: 8, ...p, yaw: 0, id: town.serial++ },
+    { type: 'house', variant: 0, ...p, yaw: 1.25 }, { type: 'house', variant: 2, ...p, yaw: -1.32 });
+  const storage = new Storage();
+  const entry = new CityStore(storage).save('Am Wasser', town);
+  const loaded = new CityStore(storage).read(entry.id);
+  assert.deepEqual(loaded, town);
+  const scaled = resized(loaded, 1);
+  assert.deepEqual(scaled.items.map(i => [i.x, i.z, i.yaw]), [[1.75, 0.875, 0], [1.75, 0.875, 1.25], [1.75, 0.875, -1.32]]);
+  assert.ok(playableTown(scaled));
 });

@@ -125,9 +125,12 @@ test('rejects invalid endpoints and one-way, elevated, occupied or through roads
   }
 });
 
-test('check both piers and the full sailing path after an edit or a resize', () => {
+test('piers and sailing routes still require water but can overlap scenery and other networks', () => {
+  const dry = lake();
+  assert.equal(addFerry(dry, left, right), '');
+  delete dry.water;
+  assert.ok(ferryConflict(dry));
   for (const change of [
-    t => { delete t.water; },
     t => { t.fences = [{ x: -6, z: -2, end: p(-6, 2) }]; },
     t => { t.items.push({ type: 'tree', x: 6, z: 0 }); },
     t => { t.rails = [{ points: [p(-6, -8), p(-6, 8)] }]; },
@@ -138,7 +141,7 @@ test('check both piers and the full sailing path after an edit or a resize', () 
     const town = lake();
     assert.equal(addFerry(town, left, right), '');
     change(town);
-    assert.ok(ferryConflict(town));
+    assert.ok(!ferryConflict(town));
   }
   const tunnel = lake();
   assert.equal(addStructure(tunnel, p(0, -11), p(0, 11), { structure: 'tunnel' }), '');

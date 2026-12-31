@@ -1,9 +1,4 @@
-import { blocked, clamp, distance, profile, roadWidth, streetOverlaps, validPoint } from './map.js';
-import { cableBlocks } from './cable.js';
-import { fenceBlocks } from './fences.js';
-import { ferryBlocks } from './ferry.js';
-import { railBlocks } from './rail.js';
-import { waterBlocks, waterCrosses } from './water.js';
+import { clamp, distance, profile, roadWidth, validPoint } from './map.js';
 
 const radius = 2.45;
 const ground = 0.035, levels = [1.32, 2.64], liftZ = 0.4, stallZ = -1.06;
@@ -26,19 +21,13 @@ export function parkingAt(town, node) {
     x: end.x - d * Math.sin(yaw), z: end.z - d * Math.cos(yaw) };
 }
 
-function clear(town, site) {
-  const road = town.nodes.find(n => n.id === site.node);
-  return !waterBlocks(town, site) && !waterCrosses(town, site, road, 0.93) &&
-    !blocked(site, town.items.filter(o => o !== site)) && !streetOverlaps(town, site) &&
-    !fenceBlocks(town, site) && !railBlocks(town, site) && !cableBlocks(town, site) && !ferryBlocks(town, site);
-}
-
 export function planParking(town, p) {
   if (town.items.length >= 200) return 'Für das Parkhaus brauchst du einen freien Platz.';
   let best, closest = Infinity;
   if (p && validPoint(p)) for (const n of town.nodes) {
     const d = distance(n, p);
     if (d > 2 * radius + roadWidth({ lanes: 3 }) / 2) continue;
+    if (town.items.some(o => o.type === 'parking' && o.node === n.id)) continue;
     const site = parkingAt(town, n.id);
     if (!site) continue;
     const gap = Math.min(d, distance(site, p));
@@ -48,7 +37,6 @@ export function planParking(town, p) {
     }
   }
   if (!best) return 'Wähle ein freies Straßenende mit Verkehr in beide Richtungen.';
-  if (!clear(town, best)) return 'Halte den Platz hinter dem Straßenende und die Zufahrt frei.';
   return { ...best, id: town.serial };
 }
 
@@ -73,7 +61,7 @@ export function validParking(town) {
         !Number.isSafeInteger(node) || ends.has(node) || !Number.isFinite(yaw) || !validPoint(item)) return false;
     const expected = parkingAt(town, node);
     if (!expected || distance(expected, item) > 1e-6 ||
-        Math.abs(expected.yaw - yaw) > 1e-6 || !clear(town, item)) return false;
+        Math.abs(expected.yaw - yaw) > 1e-6) return false;
     ids.add(id);
     ends.add(node);
   }

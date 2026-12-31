@@ -1,8 +1,8 @@
-import { clamp, distance, point, project, radius, RAMP_LENGTH, roadWidth, simplify } from './map.js';
-import { postRadius, segmentGap } from './fences.js';
+import { clamp, distance, pinStroke, point, project, radius, roadWidth, simplify } from './map.js';
+import { segmentGap } from './fences.js';
 import { runwayRoadOverlap } from './runway.js';
-import { WATER_BANK, waterCrosses } from './water.js';
 import { draftTrack, roundTrip } from './rail-stroke.js';
+export { trackEnds, trackSnap } from './rail-stroke.js';
 
 export const RAIL_WIDTH = 1.12, MIN_RAIL = 10, MIN_BRANCH = 5, MIN_TRACK = 2;
 const halfTrack = RAIL_WIDTH / 2, maxLines = 32, maxPoints = 512, epsilon = 1e-6;
@@ -128,15 +128,31 @@ function validPath(points, minimum, loop = false) {
   const { segments, length } = path(points);
   if (length < minimum - epsilon) return false;
   if (loop && dot(segments[0], segments.at(-1)) < 0.9) return false;
+  let left = Infinity, right = -Infinity, near = Infinity, far = -Infinity;
   for (const [i, s] of segments.entries()) {
     if (s.length <= epsilon) return false;
     if (i && dot(s, segments[i - 1]) < 0.9) return false;
-    for (let j = 0; j < i - 1; j++) {
-      const prev = segments[j];
-      if (loop && j === 0 && i === segments.length - 1) continue;
-      const d = nearbyGap(s, prev, RAIL_WIDTH);
-      const gap = Math.min(s.start - prev.start - prev.length,
-        loop ? length - s.start - s.length + prev.start : Infinity);
+    left = Math.min(left, s.left);
+    right = Math.max(right, s.right);
+    near = Math.min(near, s.near);
+    far = Math.max(far, s.far);
+  }
+
+  // The endpoint guide also runs this check on hover. Sweep along the
+  // longer axis so only sections near one another need a distance test.
+  const horizontal = right - left >= far - near;
+  const ordered = segments.slice().sort((a, b) => horizontal ? a.left - b.left : a.near - b.near);
+  for (let i = 0; i < ordered.length; i++) {
+    const a = ordered[i], limit = (horizontal ? a.right : a.far) + RAIL_WIDTH;
+    for (let j = i + 1; j < ordered.length; j++) {
+      const b = ordered[j];
+      if ((horizontal ? b.left : b.near) >= limit) break;
+      const prev = a.start < b.start ? a : b, next = prev === a ? b : a;
+      if (prev.start + prev.length === next.start || (loop && prev === segments[0] && next === segments.at(-1)))
+        continue;
+      const d = nearbyGap(prev, next, RAIL_WIDTH);
+      const gap = Math.min(next.start - prev.start - prev.length,
+        loop ? length - next.start - next.length + prev.start : Infinity);
       if (d <= epsilon || (d < RAIL_WIDTH && gap > 1.5)) return false;
     }
   }
@@ -189,19 +205,6 @@ export function validRails(town) {
   return true;
 }
 
-// Clip to the bridge/tunnel width in its own coordinate system. Trains
-// may pass through the middle without a barrier, never through the ramps.
-function clearOfRamps(road, track) {
-  const across = p => (p.x - road.a.x) * road.dz - (p.z - road.a.z) * road.dx;
-  const along = p => (p.x - road.a.x) * road.dx + (p.z - road.a.z) * road.dz;
-  const x = across(track.a), u = across(track.b) - x, z = along(track.a), v = along(track.b) - z;
-  const width = road.half + halfTrack;
-  const from = u ? z + v * clamp((-width - x) / u, 0, 1) : z;
-  const to = u ? z + v * clamp((width - x) / u, 0, 1) : z + v;
-  return Math.min(from, to) >= RAMP_LENGTH + halfTrack &&
-    Math.max(from, to) <= road.length - RAMP_LENGTH - halfTrack;
-}
-
 function roadMap(town) {
   const nodes = new Map((town.nodes ?? []).map(n => [n.id, { ...n, links: [] }]));
   const roads = (town.edges ?? []).map(edge => {
@@ -218,97 +221,60 @@ function roadMap(town) {
   return { roads, junctions };
 }
 
-const crossingError = 'Kreuze die Straße möglichst rechtwinklig auf einem geraden Stück.';
-const clearanceError = 'Lass mehr Abstand zwischen Bahnübergang, Weiche und Gleisende.';
-const queueError = 'Verlängere das Gleis, damit beide Züge den Bahnübergang freigeben können.';
-// The short coupled pair has four cars. At least one buffer must leave
-// the whole road clear, otherwise its barrier could never reopen.
+const lineError = 'Zeichne das Gleis länger und mit sanften Bögen.';
+
+// A coupled pair must be able to clear a crossing at one of the buffers.
 function trapsPair(gate, length) {
   const det = Math.abs(gate.dx * gate.rz - gate.dz * gate.rx);
   return !gate.branch && Math.max(gate.distance, length - gate.distance) <=
     0.75 + 3 * 1.35 + 0.61 + (gate.half + 0.22) / det;
 }
+
+// A visual overlap is always fine. Only install working barriers where
+// cars and trains can stop and clear them. Check each intersection on its
+// own so drawing across the far end of a route never disables other gates.
 function crossings(route, graph, all) {
-  const { railId, branch, segments, length, fork, loop } = route;
-  const nearby = [], gates = [];
+  const { railId, branch, segments, length, fork, loop, coupled } = route;
   for (const s of segments) for (const r of graph.roads) {
-    const width = halfTrack + r.half;
-    if (nearbyGap(s, r, width) >= width) continue;
-    if (r.structure) {
-      if (!clearOfRamps(r, s)) return 'Halte die Rampen der Brücke oder des Tunnels frei.';
-      continue;
-    }
+    if (r.structure || s.left > r.right + epsilon || s.right < r.left - epsilon ||
+        s.near > r.far + epsilon || s.far < r.near - epsilon) continue;
     const det = s.dx * r.dz - s.dz * r.dx;
-    if (Math.abs(det) < 0.93) return crossingError;
-    nearby.push({ s, r });
+    if (Math.abs(det) < 0.93) continue;
     const x = r.a.x - s.a.x, z = r.a.z - s.a.z;
     const t = (x * r.dz - z * r.dx) / det;
     const u = (x * s.dz - z * s.dx) / det;
     if (t < -epsilon || t > s.length + epsilon || u < -epsilon || u > r.length + epsilon) continue;
     const p = shift(s.a, s, t), at = s.start + t, deck = r.half / Math.abs(det);
-    if (!loop && (at < deck + (branch ? 3.5 : 4.5) || length - at < deck + 4.5 || Math.abs(at - fork) < deck + 3.5))
-      return clearanceError;
-    if (graph.junctions.some(n => distance(n, p) < 2.3))
-      return 'Halte Abstand zu Straßenenden und Kreuzungen.';
-    // A vertex on either polyline can produce two hits at the same place.
-    if (gates.some(g => distance(g, p) < epsilon)) continue;
-    if (all.some(g => distance(g, p) < 4.5)) return 'Lass mehr Platz zwischen den Bahnübergängen.';
+    if (!loop && (at < deck + (branch ? 3.5 : 4.5) || length - at < deck + 4.5 ||
+        Math.abs(at - fork) < deck + 3.5)) continue;
+    if (graph.junctions.some(n => distance(n, p) < 2.3) || all.some(g => distance(g, p) < 4.5)) continue;
     const gate = {
       id: railId + '/' + (branch ? 1 : 0) + '/' + (at / length).toFixed(12),
       railId, branch, distance: at, ...p, dx: r.dx, dz: r.dz, half: r.half, rx: s.dx, rz: s.dz,
     };
-    gates.push(gate);
-    all.push(gate);
+    if (!coupled || !trapsPair(gate, length)) all.push(gate);
   }
-  // Near misses, parallel overlaps and dead ends must never gain a gate.
-  for (const { s, r } of nearby) {
-    const range = (r.half + halfTrack) / 0.93 + epsilon;
-    const near = d => d >= s.start - range && d <= s.start + s.length + range;
-    if (!gates.some(g => (near(g.distance) || loop && (near(g.distance + length) || near(g.distance - length))) &&
-        gap(g, r.a, r.b) <= range)) return crossingError;
-  }
-  return '';
-}
-
-function inspect(town) {
-  const all = [], error = message => ({ crossings: [], error: message });
-  if (!town.rails?.length) return { crossings: all };
-  const graph = roadMap(town), previous = [];
-  for (const rail of town.rails) {
-    if (!validLine(rail)) return error('Zeichne das Gleis länger und mit sanften Bögen.');
-    const main = path(rail.points);
-    const fork = rail.branch ? main.segments[switchIndex(rail)].start : Infinity;
-    const routes = [{ ...main, railId: rail.id, branch: false, fork, loop: roundTrip(rail.points) }];
-    if (rail.branch) routes.push({ ...path(rail.branch), railId: rail.id, branch: true, fork: 0 });
-    for (const route of routes) {
-      for (const s of route.segments) {
-        if (previous.some(p => nearbyGap(s, p, RAIL_WIDTH) < RAIL_WIDTH))
-          return error('Halte Abstand zum anderen Gleis.');
-        if (town.items?.some(o => touches(o, s))) return error('Ein Spielzeug steht im Gleis.');
-        if (waterCrosses(town, s.a, s.b, halfTrack + WATER_BANK)) return error('Das Gleis braucht trockenen Boden.');
-        if (town.fences?.some(f => segmentGap(s.a, s.b, f, f.end) < halfTrack + postRadius))
-          return error('Ein Zaun steht im Weg.');
-      }
-      const message = crossings(route, graph, all);
-      if (message) return error(message);
-    }
-    if (!routes[0].loop && railTrains(rail).length === 2 &&
-        all.some(g => g.railId === rail.id && trapsPair(g, main.length))) return error(queueError);
-    for (const route of routes) previous.push(...route.segments);
-  }
-  return { crossings: all, error: '' };
 }
 
 export function railConflict(town) {
-  return !!inspect(town).error;
+  return !validRails(town);
 }
 
 export function railCrossings(town) {
-  return inspect(town).crossings;
+  if (!town.rails?.length || !town.edges?.length) return [];
+  const all = [], graph = roadMap(town);
+  for (const rail of town.rails) {
+    const main = path(rail.points);
+    const fork = rail.branch ? main.segments[switchIndex(rail)].start : Infinity;
+    const loop = roundTrip(rail.points), coupled = !loop && railTrains(rail).length === 2;
+    crossings({ ...main, railId: rail.id, branch: false, fork, loop, coupled }, graph, all);
+    if (rail.branch) crossings({ ...path(rail.branch), railId: rail.id, branch: true, fork: 0 }, graph, all);
+  }
+  return all;
 }
 
-function branchAt(town, raw) {
-  const hit = closest(town, raw[0]);
+function switchStart(town, p) {
+  const hit = closest(town, p);
   const rail = town.rails?.[hit.index];
   if (!rail || hit.d > 0.94) return 'Beginne die Weiche auf einem Gleis.';
   if (roundTrip(rail.points)) return 'Setze die Weiche an ein offenes Gleis.';
@@ -317,12 +283,32 @@ function branchAt(town, raw) {
   let i = hit.i;
   if (distance(points[i - 1], hit.at) < 0.05) i--;
   else if (distance(points[i], hit.at) >= 0.05) points.splice(i, 0, hit.at);
-  if (i < 1 || i === points.length - 1) return clearanceError;
-  const start = points[i], heading = segment(points[i - 1], start);
-  const branch = draftTrack({}, [start, ...raw.slice(1)]).line;
+  const { segments, length } = path(points);
+  const at = segments[i]?.start ?? length;
+  if (Math.min(at, length - at) < MIN_BRANCH - epsilon) return 'Beginne die Weiche weiter vom Gleisende entfernt.';
+  return { rail, index: hit.index, points, i, start: points[i] };
+}
+
+export function switchSnap(town, p) {
+  return valid(p) ? switchStart(town, p).start ?? null : null;
+}
+
+function planBranch(town, raw) {
+  const origin = switchStart(town, raw[0]);
+  if (typeof origin === 'string') return origin;
+  const { rail, index, points, i, start } = origin;
+  const branch = draftTrack({}, pinStroke(raw, start)).line;
   if (!branch || distance(start, branch[1]) <= epsilon) return 'Zeichne einen sanften Abzweig.';
   const out = segment(start, branch[1]);
-  if (dot(heading, out) < 0.3) return 'Ziehe die Weiche in Richtung des zweiten Gleisendes.';
+  // The train approaches the switch from the stem. Let the player choose
+  // that side by drawing the spur, regardless of the original stroke order.
+  let heading = segment(points[i - 1], start);
+  const reverse = dot(heading, out) < 0.3;
+  if (reverse) {
+    heading = segment(points[i + 1], start);
+    if (dot(heading, out) < 0.3) return 'Ziehe die Weiche schräg vom Gleis weg.';
+    points.reverse();
+  }
   // Ease out of the parent tangent without moving the chosen terminus.
   const extent = Math.min(out.length, 5);
   const first = shift(start, heading, extent * 0.36), last = shift(start, out, extent * 0.64);
@@ -336,16 +322,19 @@ function branchAt(town, raw) {
   if (out.length > extent + epsilon) curve.push(branch[1]);
   curve.push(...branch.slice(2));
   const next = { ...rail, points, branch: curve };
-  const trial = { ...town, rails: town.rails.map(r => r === rail ? next : r) };
-  const error = inspect(trial).error;
-  if (error) return error;
-  town.rails[hit.index] = next;
-  return '';
+  if (reverse && rail.start != null) next.start = 1 - rail.start;
+  return { index, next };
 }
 
 export function addRail(town, variant, raw) {
   if (!Array.isArray(raw) || raw.length < 2 || !raw.every(valid)) return 'Wähle zwei Punkte auf der Spielfläche.';
-  if (variant === 3) return branchAt(town, raw);
+  if (variant === 3) {
+    const plan = planBranch(town, raw);
+    if (typeof plan === 'string') return plan;
+    if (!validLine(plan.next)) return 'Zeichne einen längeren Abzweig vom Hauptgleis weg.';
+    town.rails[plan.index] = plan.next;
+    return '';
+  }
   if (variant === 4) return drawTrack(town, raw);
   if (variant !== 0 && variant !== 1) return 'Wähle einen Zug aus.';
   if (town.rails?.length >= maxLines) return '32 Züge erreicht. Entferne zuerst ein Gleis.';
@@ -353,8 +342,7 @@ export function addRail(town, variant, raw) {
   if (!points) return 'Zeichne sanftere Kurven.';
   if (path(points).length < MIN_RAIL) return 'Das Gleis braucht mehr Länge.';
   const rail = { id: town.serial, variant, points };
-  const error = inspect({ ...town, rails: [...(town.rails ?? []), rail] }).error;
-  if (error) return error;
+  if (!validLine(rail)) return lineError;
   (town.rails ??= []).push(rail);
   town.serial++;
   return '';
@@ -365,15 +353,15 @@ export function addRail(town, variant, raw) {
 export function railPath(town, variant, samples) {
   if (samples.length < 2 || !samples.every(valid)) return samples;
   if (variant === 3) {
-    const hit = closest(town, samples[0]);
-    const raw = hit.d <= 0.94 ? [hit.at, ...samples.slice(1)] : samples;
-    return draftTrack({}, raw).preview ?? raw;
+    const plan = planBranch(town, samples);
+    if (typeof plan !== 'string') return plan.next.branch;
+    return [switchSnap(town, samples[0]) ?? samples[0], ...samples.slice(1)];
   }
   const plan = draftTrack(town, samples);
   return typeof plan === 'string' ? samples : plan.preview;
 }
 
-function drawTrack(town, raw) {
+function planTrack(town, raw) {
   const draft = draftTrack(town, raw);
   if (typeof draft === 'string') return draft;
   const { source, dest, line, branch } = draft;
@@ -390,11 +378,20 @@ function drawTrack(town, raw) {
   const next = { ...source, id: source?.id ?? town.serial, variant: 4, trains, [branch ? 'branch' : 'points']: line };
   delete next.start;
   delete next.onSpur;
+  return validLine(next) ? { source, dest, next } : lineError;
+}
+
+export function canDrawTrack(town, samples) {
+  return samples.length >= 2 && samples.every(valid) && typeof planTrack(town, samples) !== 'string';
+}
+
+function drawTrack(town, raw) {
+  const plan = planTrack(town, raw);
+  if (typeof plan === 'string') return plan;
+  const { source, dest, next } = plan;
   const rails = (town.rails ?? []).filter(r => r !== dest || r === source);
   if (source) rails[rails.indexOf(source)] = next;
   else rails.push(next);
-  const error = inspect({ ...town, rails }).error;
-  if (error) return error;
   town.rails = rails;
   if (!source) town.serial++;
   return '';
@@ -409,8 +406,6 @@ export function planTrain(town, p, variant) {
   const length = path(rail.points).length;
   if (length < (trains.length ? MIN_RAIL : 6.5) - epsilon)
     return 'Verlängere das Gleis für diesen Zug.';
-  if (trains.length && !roundTrip(rail.points) && length < 18 && town.edges?.length &&
-      railCrossings(town).some(g => g.railId === rail.id && trapsPair(g, length))) return queueError;
   const a = hit.points[hit.i - 1], b = hit.points[hit.i];
   const prefix = hit.branch ? rail.points.slice(0, switchIndex(rail)) : [];
   const route = path([...prefix, ...hit.points]);

@@ -1,7 +1,6 @@
+import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { distance, project, roadWidth, validPoint } from './map.js';
-import { segmentGap } from './fences.js';
-import { railSegments, RAIL_WIDTH } from './rail.js';
 
 // Same left-to-right colours as the bars on the xylophone car.
 const paints = [0xff4a44, 0xffb32a, 0x32bc68, 0x17a3e6, 0x8866e3, null, 0xf04397];
@@ -13,25 +12,12 @@ const sides = [-1, 1];
 // A pad belongs to the centreline, not a particular edge ID. Splitting a
 // street elsewhere and resizing the town preserve its musical sequence.
 function layout(town) {
-  const nodes = new Map(town.nodes.map(n => [n.id, { ...n, links: [] }]));
-  const roads = town.edges.map(edge => {
+  const nodes = new Map(town.nodes.map(n => [n.id, n]));
+  const roads = town.edges.filter(e => !e.structure).map(edge => {
     const a = nodes.get(edge.a), b = nodes.get(edge.b), d = distance(a, b);
-    const road = { a, b, half: roadWidth(edge) / 2, structure: edge.structure,
-      dx: (b.x - a.x) / d, dz: (b.z - a.z) / d };
-    a.links.push(road);
-    b.links.push(road);
-    return road;
+    return { a, b, half: roadWidth(edge) / 2, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d };
   });
-  const ends = [];
-  for (const n of nodes.values()) {
-    const [a, b] = n.links;
-    if (n.links.length === 2 && a.half === b.half && !a.structure && !b.structure &&
-        Math.abs(a.dx * b.dx + a.dz * b.dz) > 0.95) continue;
-    const berth = town.ferries?.some(f => f.a === n.id || f.b === n.id);
-    const clearance = n.links.length === 1 ? (berth ? 1.65 : 1.1) : Math.max(...n.links.map(r => r.half)) + 0.65;
-    ends.push({ x: n.x, z: n.z, clearance });
-  }
-  return { roads, ends, rails: railSegments(town) };
+  return { roads };
 }
 
 function locate(graph, p) {
@@ -46,43 +32,25 @@ function locate(graph, p) {
   return nearest;
 }
 
-function available(graph, site) {
-  if (!site || site.road.structure || !Number.isFinite(site.yaw) ||
-      graph.ends.some(n => distance(site, n) < n.clearance)) return false;
-  const { dx, dz } = site.road;
-  const side = s => ({ x: site.x + s * dz * site.half, z: site.z - s * dx * site.half });
-  const a = side(-1), b = side(1);
-  // Keep the entire key off elevated decks, ramps and railway crossings.
-  return !graph.roads.some(r => r.structure && segmentGap(a, b, r.a, r.b) < r.half + 0.4) &&
-    !graph.rails.some(r => segmentGap(a, b, r.a, r.b) < RAIL_WIDTH / 2 + 0.65);
-}
-
-function separate(notes, p) {
-  return !notes?.some(other => distance(other, p) < 0.9 - epsilon);
-}
-
 export function planNote(town, p, variant) {
   if (!isPad(variant) || !p || !validPoint(p)) return 'Wähle ein Klangfeld für die Straße.';
   if (town.notes?.length >= limit) return '128 Klangfelder erreicht. Entferne zuerst ein Feld.';
   const graph = layout(town), site = locate(graph, p);
   if (!site) return 'Setze das Klangfeld auf eine Straße.';
-  if (!available(graph, site)) return 'Wähle ein gerades Stück fern von Kreuzungen, Rampen und Bahnübergängen.';
-  if (!separate(town.notes, site)) return 'Lass etwas mehr Abstand zum nächsten Klangfeld.';
   return { type: 'music', variant, id: town.serial, x: site.x, z: site.z, yaw: site.yaw };
 }
 
 export function validNotes(town) {
   if (town.notes === undefined) return true;
   if (!Array.isArray(town.notes) || town.notes.length > limit) return false;
-  const graph = layout(town), ids = new Set(), placed = [];
+  const graph = layout(town), ids = new Set();
   for (const note of town.notes) {
     if (note?.type !== 'music' || !isPad(note.variant) || !validPoint(note) || !Number.isFinite(note.yaw) ||
         !Number.isSafeInteger(note.id) || note.id < 1 || note.id >= town.serial || ids.has(note.id)) return false;
-    const site = locate(graph, note);
-    if (!available(graph, site) || site.gap > epsilon || Math.abs(note.yaw - site.yaw) > epsilon ||
-        !separate(placed, note)) return false;
+    // A crossing can have more than one centreline at this position.
+    if (!graph.roads.some(r => distance(note, project(note, r.a, r.b)) < epsilon &&
+        Math.abs(note.yaw - Math.atan2(r.dx, r.dz)) < epsilon)) return false;
     ids.add(note.id);
-    placed.push(note);
   }
   return true;
 }
@@ -251,9 +219,9 @@ export function musicView(world, batch, parts) {
     for (const tower of towers) {
       const t = time - tower.hit;
       const swing = t < 1.4 ? 0.52 * Math.sin(17 * t) * Math.exp(-2.2 * t) : 0;
-      place(bells, tower.x, hinge, tower.z, tower.yaw, swing, 1, 1, 1);
+      place(bells, tower.x, tower.elevation + hinge, tower.z, tower.yaw, swing, 1, 1, 1);
       if (t < 0.65)
-        place(lights, tower.x, 1.327, tower.z, tower.yaw, 0, 1.58, 0.073 * (1 - t / 0.65), 1.58, tower.color);
+        place(lights, tower.x, tower.elevation + 1.327, tower.z, tower.yaw, 0, 1.58, 0.073 * (1 - t / 0.65), 1.58, tower.color);
     }
     for (const pad of pads) {
       const t = time - pad.hit;
@@ -277,7 +245,8 @@ export function musicView(world, batch, parts) {
   }
 
   function sync(town) {
-    const sites = town.items.filter(o => o.type === 'music' && o.variant === 5);
+    const sites = town.items.filter(o => o.type === 'music' && o.variant === 5)
+      .map(o => ({ ...o, elevation: heightAt(town, o) }));
     const graph = town.notes?.length ? layout(town) : null;
     const keys = (town.notes ?? []).map(n => ({ ...n, half: locate(graph, n)?.half })).filter(n => n.half);
     const next = JSON.stringify([sites, keys]);
@@ -292,7 +261,7 @@ export function musicView(world, batch, parts) {
     }
     const group = new T.Group();
     towers = sites.map(site => {
-      const g = parts.group(group, site.x, 0, site.z);
+      const g = parts.group(group, site.x, site.elevation, site.z);
       g.rotation.y = site.yaw ?? 0;
       tower(g, parts);
       return { ...site, yaw: g.rotation.y, hit: -Infinity };

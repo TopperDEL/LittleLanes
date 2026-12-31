@@ -1,9 +1,5 @@
-import { clamp, distance, project, radius, roadWidth, simplify, validPoint } from './map.js';
-import { fenceBlocks, segmentGap } from './fences.js';
-import { garlands } from './garlands.js';
+import { clamp, distance, project, radius, simplify, validPoint } from './map.js';
 import { runwayRoadOverlap } from './runway.js';
-import { waterBlocks } from './water.js';
-import { railBlocks } from './rail.js';
 import { heightAt } from './terrain.js';
 
 export const MIN_CABLE = 4, MAX_CABLE = 22, CABLE_HEIGHT = 2.3;
@@ -103,18 +99,11 @@ export function cablePath(town, samples) {
 function obstruction(town, candidate) {
   const pairs = cablePairs(town.items);
   if (!pairs.size) return '';
-  const lights = garlands(town.items);
-  const nodes = new Map(town.nodes.map(n => [n.id, n]));
   const spans = [];
   for (const [pair, posts] of pairs) {
     if (posts.length < 2 || !posts.every(valid)) return 'Die Seilbahn braucht mindestens zwei Masten.';
     for (let i = 1; i < posts.length; i++) spans.push({ pair, a: posts[i - 1], b: posts[i] });
     if (candidate !== undefined && pair !== candidate) continue;
-    for (const p of posts) {
-      if (fenceBlocks(town, p)) return 'Ein Mast steht auf dem Zaun.';
-      if (waterBlocks(town, p)) return 'Die Masten brauchen festen Boden.';
-      if (railBlocks(town, p)) return 'Halte die Gleise frei.';
-    }
     for (let i = 2; i < posts.length; i++) {
       const a = bearing(posts[i - 2], posts[i - 1]), b = bearing(posts[i - 1], posts[i]);
       if (Math.abs(turn(a, b)) > Math.PI * 0.75) return 'Ziehe die Kurve etwas weiter.';
@@ -126,28 +115,6 @@ function obstruction(town, candidate) {
     const length = distance(a, b);
     if (length < MIN_CABLE - epsilon) return 'Stelle die Masten weiter auseinander.';
     if (length > MAX_CABLE + epsilon) return 'Stelle die Masten näher zusammen.';
-    if (ridge(town, top(town, a), top(town, b)) !== undefined)
-      return 'Der Hang ist zu steil. Setze einen Mast auf den Bergkamm.';
-    for (const item of town.items) if (touches(item, a, b))
-      return item.type === 'airfield' ? 'Halte die Flugbahn frei.' : 'Ein Spielzeug steht der Seilbahn im Weg.';
-    for (const edge of town.edges) {
-      const start = nodes.get(edge.a), end = nodes.get(edge.b);
-      const gap = roadWidth(edge) / 2 + clearance;
-      if (edge.structure === 'bridge' && segmentGap(a, b, start, end) < gap)
-        return 'Die Seilbahn braucht Abstand zur Brücke.';
-      for (const p of [a, b]) {
-        if (distance(p, project(p, start, end)) < gap - 0.13)
-          return 'Stelle die Masten neben die Straße.';
-      }
-    }
-    for (const { a: c, b: d } of spans) {
-      if (a === c || a === d || b === c || b === d) continue;
-      if (segmentGap(a, b, c, d) < 2 * clearance) return 'Seilbahnen dürfen sich nicht kreuzen.';
-    }
-    for (const [c, d] of lights.values()) {
-      if (c && d && segmentGap(a, b, c, d) < clearance)
-        return 'Die Seilbahn kreuzt eine Lichterkette.';
-    }
   }
   return '';
 }

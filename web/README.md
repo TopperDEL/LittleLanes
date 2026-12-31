@@ -33,6 +33,22 @@ Die Spielzeuge am Menüständer und unter **Spielzeug ansehen** auf der Startsei
 
 Sportwagen holen langsamere Busse ein. Auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
 
+## Straßen, Gleise und Flüsse verlängern
+
+1. Wähle **Straße**, **Verkehr → Eisenbahn → Gleis** oder **Natur → Gewässer → Fluss**. Richte den Zielstrahl auf ein offenes Ende. Das runde **Plus** erscheint, sobald du einem passenden Anschluss nahekommst.
+2. Wird das Plus größer und gelb, rastet der Zielpunkt ein. Tippe darauf. Ein **grüner Haken** markiert den gewählten Anfang. Tippe ein zweites Mal dorthin, wo das neue Stück enden soll.
+3. Für eine Kurve kannst du auch direkt am gelben Plus drücken, gedrückt halten und weiterzeichnen. Lasse am Ziel los. Zum Verbinden zweier Enden ziehst du vom ersten Plus bis zum zweiten.
+
+Für eine Einmündung funktioniert das auch mitten auf einer Straße. Ziele auf die Straßenmitte und ziehe vom gelben Plus seitlich weg. Enden mit einem Parkhaus oder Fähranleger sind bereits belegt.
+
+## Spielzeuge setzen und drehen
+
+Wähle zum Beispiel **Stadt → Dorf** und ziele mit einem Haus auf die Spielfläche. Ein kurzer Pinch oder Druck auf den Auslöser setzt es mit automatischer Ausrichtung. Für eine eigene Blickrichtung halte Daumen und Zeigefinger zusammen oder den Auslöser gedrückt. Bewege die Hand oder den Controller vor und zurück. Das Haus dreht sich auf der Stelle. Der gelbe Pfeil am Ring zeigt die Vorderseite. Lass los, wenn die Haustür in die richtige Richtung zeigt.
+
+Das funktioniert bei frei platzierbaren Modellen. Bei Zeichenwerkzeugen bestimmt die Bewegung den Verlauf. Autos setzt du auf Straßen, Züge auf Gleise und Schiffe ins Wasser.
+
+Du kannst Häuser dicht zusammenstellen, einen Zaun durchs Wasser ziehen oder eine Landebahn über eine Straße legen. Modelle, Berge, Straßen, Gleise, Gewässer und Seilbahnen dürfen einander überlappen. Dabei können Fahrzeuge durch andere Objekte fahren. Mit **Zurück** machst du den letzten Schritt rückgängig. Bei überlappenden Häusern ziele mit dem **Radierer** auf die Mitte des gewünschten Hauses. Liegen beide Mittelpunkte genau übereinander, entfernst du das zuletzt gesetzte Haus zuerst.
+
 ## Am Zahnrad einstellen
 
 Tippe auf das Zahnrad über der Bauleiste. Der Pfeil führt eine Seite zurück, **×** schließt die Einstellungen. Solange das Menü offen ist, setzt ein versehentlicher Druck neben dem Menü kein Spielzeug auf die Spielfläche.
@@ -74,7 +90,7 @@ Unter **Zahnrad → Spielfläche** zeigt **Schattenrichtung · Raumlicht** an, d
 
 ## Maßstab auf dem Spielteppich
 
-Unter **Zahnrad → Spielfläche** verändern **−** und **+** die Straßenbreite und die Größe der Spielzeuge in Schritten von fünf Prozentpunkten. Alle Straßenachsen und Kreuzungen bleiben im Raum fest. Häuser und Bäume am Rand weichen nur so weit aus, wie die Straße Platz braucht. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.
+Unter **Zahnrad → Spielfläche** verändern **−** und **+** die Straßenbreite und die Größe der Spielzeuge in Schritten von fünf Prozentpunkten. Straßenmitten, Kreuzungen, Häuser und Bäume behalten ihren Platz im Raum. So kann eine breitere Straße bis in einen Vorgarten reichen. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.
 
 Neue Städte starten mit 35 %. Gespeicherte Städte aus früheren Versionen öffnen sich in der ursprünglichen Größe von 100 %. Beim nächsten Öffnen gilt der zuletzt gespeicherte Maßstab. Die Zentimeteranzeige zeigt die Breite der eingestellten Straße einschließlich Rand. Eine Straße mit je einer Spur pro Richtung ist bei 20 % etwa 5,5 cm breit, bei 35 % etwa 9,5 cm und bei 100 % etwa 27,3 cm.
 
@@ -87,15 +103,13 @@ Der Menüständer steht beim Start etwas links vor dir auf dem Boden. Er dreht s
 - Mit Handstrahl oder Controller auf eine Taste zeigen und mit Daumen und Zeigefinger oder dem Auslöser auswählen. Das geht auch aus der Entfernung. Beide Hände funktionieren. Während eines Strichs bleibt die beginnende Hand zuständig.
 - Den gelben Griff **Menü verschieben** direkt oder per Strahl greifen, gedrückt halten, zur Seite ziehen oder damit gehen und loslassen.
 - Für einen weiter entfernten Platz den Griff kurz antippen. Auf den Boden zielen und den gelben Ring mit einem zweiten Tippen bestätigen. Ein weiterer Tipp auf den Griff bricht ab. Die Stadt bleibt an ihrem Platz.
-
-
 - Die gelb markierte **Straße** erneut antippen, um die Optionen ein- oder auszublenden. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
 - Über der Spurentaste kannst du **Straße**, **Brücke**, **Tunnel** oder **Ampel** auswählen. Tippe erneut auf das gelbe Werkzeug, um zurückzuwechseln.
 - **Brücke** und **Tunnel** ziehst du gerade oder setzt zwei Endpunkte. Bei 35 % brauchst du gut 61 cm Platz. Die Enden schließen an Straßen an. Eine quer verlaufende Straße in der Mitte bleibt unabhängig. Lass die Rampen frei. Beim Ausblenden des Straßenbelags bleiben die Bauwerke sichtbar.
 - Wähle **Ampel** und tippe auf eine Kreuzung oder eine T-Einmündung. Die Fahrzeuge warten an der Haltelinie und fahren bei Grün an. Erneutes Antippen schaltet die Anlage ab.
 - Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.
 - Für bestehende Straßen **Straße ändern** wählen und auf den Abschnitt zeigen. Der markierte Abschnitt lässt sich mit denselben Tasten sofort ändern. **Neue Straße** wechselt zurück zum Zeichnen. Die Änderung endet an Kreuzungen oder am Ende des gezeichneten Strichs. In älteren Spielständen ohne gespeicherten Strich bearbeitet man jeweils das angetippte Teilstück.
-- **Zurück** und **Vor** nehmen Änderungen zurück oder wenden sie erneut an. Wenn breitere Straßen mit Gebäuden oder Bäumen kollidieren würden, überspringt das Spiel die zu breite Einstellung.
+- **Zurück** und **Vor** nehmen Änderungen zurück oder wenden sie erneut an.
 
 ## Städte speichern und in anderen Räumen laden
 
@@ -133,6 +147,8 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - Die Sitzung beenden, den Tab neu laden und von einer anderen Stelle mit geänderter Blickrichtung starten. Beide Wegenden und die Ausrichtung des Baums vergleichen.
 - Die eingestellte Höhe nach einem Neustart prüfen. Den Anker ein zweites Mal nach Neuzentrierung und kurzem Absetzen der Brille testen.
 - Mit Handtracking und mit Controllern einen Weg ziehen, den Bus direkt auswählen und den Belag ausblenden. Bei fehlender Ortung prüfen, ob der Spielstand erhalten bleibt.
+- Mit Straße, Gleis und Fluss jeweils ein Ende anvisieren. Das Plus sollte nur in der Nähe erscheinen, beim Einrasten gelb werden und nach dem ersten Tipp einem grünen Haken weichen. Einmal mit zwei Tipps und einmal durch Ziehen verlängern. Anschließend das Werkzeug wechseln und prüfen, dass die bisherigen Markierungen verschwinden.
+- Zwei Häuser am selben Straßenrand platzieren. Eines direkt antippen, das zweite beim Setzen durch Vor- und Zurückbewegen drehen. Den Standort während der Drehung, nach einer Größenänderung und nach dem Laden vergleichen.
 - Eine Stadt als „Hafen“ speichern und weiterbauen. In **Städte laden** den grünen Eintrag, Filter und Kennzahlen prüfen. Das Überschreiben abbrechen und die unveränderte Kopie laden.
 - In einem anderen Raum dieselbe Stadt neu platzieren. Einmal abbrechen, dann auf dem Boden oder in gespeicherter Höhe bestätigen. Nach Rückkehr die benannte Kopie am alten Anker und die Änderungen unter **Vor dem Laden** prüfen.
 - In **Meine Stadt** das Leeren abbrechen und neben das Menü tippen. Prüfen, dass sich die Stadt nicht verändert.
@@ -158,7 +174,7 @@ Die Register über den 3D-Modellen wechseln zwischen den Sets. **Verkehr → Sta
 
 **Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es weder Kaufgrenzen noch eine Anmeldung.
 
-**Verkehr → Fliegerei → Landebahn** zeichnet eine Bahn durch Ziehen oder zwei Punkte. Die Richtung führt vom ersten zum zweiten Punkt. Bei 35 % Größe sind ca. 22 bis 79 cm möglich, ab ca. 44 cm auch für Jets. Die Länge bestimmt die Flugzeuge automatisch. An beiden Enden müssen bei 35 % jeweils weitere 17,5 cm für den Anflug frei bleiben. Auch alte Bahnen bleiben an ihrem Platz. Ihre bisherige Länge von 35 cm reicht für Doppeldecker.
+**Verkehr → Fliegerei → Landebahn** zeichnet eine Bahn durch Ziehen oder zwei Punkte. Die Richtung führt vom ersten zum zweiten Punkt. Bei 35 % Größe sind ca. 22 bis 79 cm möglich, ab ca. 44 cm auch für Jets. Die Länge bestimmt die Flugzeuge automatisch. Auch alte Bahnen bleiben an ihrem Platz. Ihre bisherige Länge von 35 cm reicht für Doppeldecker.
 
 Ein einzelner Flugplatz bekommt Flüge von außen. Bei mehreren Bahnen wählen die Maschinen auch zufällig ein freies, geeignetes Ziel in der Stadt. Während des Fluges sind beide Bahnen reserviert. Die Flugbahn ist in Metern relativ zur Stadt berechnet. Flugzeuge berücksichtigen keine echten Wände, Möbel oder Zimmerdecken. Tower, Terminal, Hangar und Windsack bleiben einzeln platzierbar. Der Radierer entfernt die Bahn samt zugehörigem Flug.
 
@@ -194,7 +210,7 @@ Setze unter **Dienste → Baustelle** einen **Bauplatz** dicht neben die Straße
 
 ## Nachtmarkt und Waldgeflüster
 
-- Unter **Stadt → Nachtmarkt** kannst du Lampions, eine Laterne, einen Imbiss, einen Blumenmarkt und einen Leuchtpfeil aufstellen. Die **Lichterkette** spannst du zwischen zwei Punkten. Die Pfosten brauchen jeweils einen freien Platz und dürfen bei 35 % Größe rund 9 bis 52 cm auseinanderstehen. Eine Straße darf unter der Kette hindurchführen. **Zurück** bricht den ersten Pfosten ab. Mit dem Radierer entfernst du an einem der beiden Enden die ganze Kette.
+- Unter **Stadt → Nachtmarkt** kannst du Lampions, eine Laterne, einen Imbiss, einen Blumenmarkt und einen Leuchtpfeil aufstellen. Die **Lichterkette** spannst du zwischen zwei Punkten. Setze die Pfosten bei 35 % Größe rund 9 bis 52 cm auseinander, etwa auf beiden Seiten einer Straße. **Zurück** bricht den ersten Pfosten ab. Mit dem Radierer entfernst du an einem der beiden Enden die ganze Kette.
 - Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Alle vier Probefahrten haben einen eigenen Schalter.
 - Unter **Natur → Waldgeflüster** findest du sechs Waldtiere sowie Pilze und einen Baumstumpf. Fuchs, Reh und Igel laufen umher, das Eichhörnchen hüpft. Eule und Specht bewegen sich an ihrem Platz. Beim **Stadtfest** findest du sie in zwei Baumgruppen beim Bauernhof und hinter dem Flughafen.
 
@@ -204,10 +220,10 @@ Unter **Natur → Bergrettung** kannst du ein ganzes Bergdorf bauen.
 
 1. Wähle **Anheben** und tippe für einen Hügel auf die Spielfläche. Ziehe für einen Bergrücken über mehrere Stellen. Male noch einmal über eine Stelle, damit sie höher wird. Nach vier Stufen ist die maximale Höhe erreicht. Bei 35 % Größe sind das gut 26 cm. Felsen, Tannen und Schnee erscheinen je nach Höhe und Neigung. **Absenken** nimmt pro Bewegung eine Stufe weg. Der Radierer entfernt einen einzelnen Bergpunkt. **Zurück** macht den ganzen letzten Strich rückgängig.
 2. Ziele direkt auf den Hang und setze dort eine **Berghütte** oder einen **Gipfel**. Das Gelände wird an der Stelle eben. Ein Gipfel auf freiem Boden bringt seinen eigenen Berg mit. Stell unten im Tal einen **Heliport** auf. Der Hubschrauber holt die wartende Figur mit der Winde vom Gipfel. Sind mehrere Gipfel besetzt, wechselt er das Ziel.
-3. Wähle **Seilbahn**. Ziehe eine Strecke vom Tal über den Hang oder tippe nacheinander auf zwei Stellen. Längere Strecken erhalten automatisch Zwischenmasten. Ziehe von einem Endmast weiter oder verbinde zwei Bahnen. Bei 35 % Größe brauchen zwei Masten mindestens rund 18 cm Abstand. Die Gondel folgt den Kurven und fährt bis zum gegenüberliegenden Endmast. Häuser, Flugbahnen und andere Seile brauchen Abstand.
-4. Eine ebene Straße darf unter der Seilbahn hindurchführen. Für einen steilen Aufstieg kannst du zuerst einen Mast auf den Rücken setzen und die Strecke von dort weiterziehen. Die Masten folgen späteren Höhenänderungen. Die Gondel braucht Platz unter dem Seil. Beim Radieren eines Masts bleiben auf jeder Seite Teilstrecken aus mindestens zwei Masten erhalten.
+3. Wähle **Seilbahn**. Ziehe eine Strecke vom Tal über den Hang oder tippe nacheinander auf zwei Stellen. Längere Strecken erhalten automatisch Zwischenmasten. Ziehe von einem Endmast weiter oder verbinde zwei Bahnen. Bei 35 % Größe brauchen zwei Masten mindestens rund 18 cm Abstand. Die Gondel folgt den Kurven und fährt bis zum gegenüberliegenden Endmast.
+4. Für einen steilen Aufstieg kannst du zuerst einen Mast auf den Bergrücken setzen und die Strecke von dort weiterziehen. Die Masten folgen späteren Höhenänderungen. Beim Radieren eines Masts bleiben auf jeder Seite Teilstrecken aus mindestens zwei Masten erhalten.
 
-Berge brauchen Platz neben Straßen, Gleisen, Gewässern, Zäunen und den meisten Gebäuden. Hütten, Gipfel und Seilbahnmasten dürfen auf dem Gelände stehen. Ältere Städte mit Gipfeln behalten ihren bisherigen Boden. Mit **Anheben** kannst du einen Berg darunter malen.
+Berge dürfen sich mit Straßen, Gleisen, Gewässern, Zäunen und Gebäuden überschneiden. Der Hang kann dabei Teile deiner Stadt verdecken. Mit **Absenken** legst du sie wieder frei. Ältere Städte mit Gipfeln behalten ihren bisherigen Boden. Mit **Anheben** kannst du einen Berg darunter malen.
 
 Unter **Probefahrt → Alpenbahn** oder im Headset unter **Zahnrad → Probefahrten → Alpenbahn** siehst du die Seilbahn mit vier Masten, eine Berghütte, einen Bergsee und die Rettung am Gipfel.
 
@@ -215,24 +231,24 @@ Unter **Probefahrt → Alpenbahn** oder im Headset unter **Zahnrad → Probefahr
 
 Unter **Natur → Gewässer** findest du zwei Zeichenwerkzeuge.
 
-- **Fluss** folgt deiner Hand. Ziehe in Fließrichtung oder tippe zwei Punkte für ein gerades Stück an. Die Wasseroberfläche ist bei 35 % knapp 9 cm breit. Helle Wellen zeigen die Strömung an.
+- **Fluss** folgt deiner Hand. Ziehe in Fließrichtung oder tippe zwei Punkte für ein gerades Stück an. Die Wasseroberfläche ist bei 35 % knapp 9 cm breit. Helle Wellen zeigen die Strömung an. Ziehe vom gelben Plus an der Quelle oder Mündung weiter. Der Fluss behält seine Richtung. Wenn du zwei Flüsse verbindest, bestimmt der zuerst gewählte Fluss die Strömung.
 - **See** schließt dein frei gezeichnetes Ufer beim Loslassen. Für einen runden See tippst du auf den Mittelpunkt und danach auf den Rand. Eine gerade Bewegung von der Mitte zum Ufer geht auch.
 
-Verbinde einen Fluss mit einem See, indem du den Fluss bis in den See hineinziehst. Gewässer können sich überschneiden. Der Radierer entfernt einen ganzen Fluss oder See, an der Mündung zuerst das zuletzt gezeichnete Gewässer. Mit **Zurück** kannst du das rückgängig machen.
+Ziehe einen Fluss bis in einen See, um ihn dort münden zu lassen. Gewässer können sich überschneiden. Der Radierer entfernt einen ganzen See oder Fluss einschließlich seiner Verlängerungen. Mit **Zurück** kannst du auch nur den letzten Zeichenstrich zurücknehmen.
 
-Die Tiere bleiben an Land. Eine Brücke, ein Tunnel oder eine Seilbahn können das Wasser kreuzen. Setze beide Rampen oder Masten auf trockenen Boden. Auf dem Wasser kannst du keine ebene Straße, Häuser oder Zäune bauen. Beim Ändern der Größe bleiben Flussmitten und Seeufer an Ort und Stelle. Die Flussbreite ändert sich wie die Straßenbreite.
+Du kannst eine ebene Straße durchs Wasser ziehen, eine Brücke darüber bauen oder einen Tunnel darunter anlegen. Beim Ändern der Größe bleiben Flussmitten und Seeufer an Ort und Stelle. Die Flussbreite ändert sich wie die Straßenbreite.
 
 Beim **Stadtfest** siehst du rechts neben der Klinik zwei Seen, die ein Fluss verbindet.
 
 ## Kleine Eisenbahn
 
-Wähle **Verkehr → Eisenbahn → Gleis**. Ziehe die Strecke frei wie einen Fluss. Für ein gerades Stück tippe Anfang und Ende an. An einem offenen Ende kannst du in beide Richtungen weiterbauen, zwei Strecken verbinden oder den Kreis schließen. Weite Bögen lassen den Wagen Platz. Bei 35 % Größe reichen etwa 9 cm für das erste Gleisstück.
+Wähle **Verkehr → Eisenbahn → Gleis**. Ziehe die Strecke frei wie einen Fluss. Für ein gerades Stück tippe Anfang und Ende an. Ziehe vom gelben Plus an einem der beiden Enden weiter. Auch den Abzweig einer Weiche kannst du so verlängern. Verbinde zwei Gleise oder schließe bei einer Strecke ohne Weiche den Kreis. Weite Bögen lassen den Wagen Platz. Bei 35 % Größe reichen etwa 9 cm für das erste Gleisstück.
 
-Wähle jetzt **Personenzug** oder **Güterzug** und tippe auf das Gleis. Pro Strecke fährt je ein Zug jeder Art. Ein Zug braucht bei 35 % rund 29 cm, beide zusammen oder ein Rundkurs rund 44 cm. An Bahnübergängen kann mehr Platz nötig sein. Auf einem Rundkurs sind die Züge unabhängig unterwegs. Auf offenen Strecken fahren sie zusammen als Wendezug zwischen den Prellböcken.
+Wähle jetzt **Personenzug** oder **Güterzug** und tippe auf das Gleis. Pro Strecke fährt je ein Zug jeder Art. Ein Zug braucht bei 35 % rund 29 cm, beide zusammen oder ein Rundkurs rund 44 cm. Auf einem Rundkurs sind die Züge unabhängig unterwegs. Auf offenen Strecken fahren sie zusammen als Wendezug zwischen den Prellböcken.
 
 - **Bahnhof** neben die Strecke setzen, bei 35 % rund 9 bis 15 cm von der Gleismitte entfernt. Lass etwas Platz zu den Gleisenden. Der Zug bremst und hält in beiden Richtungen kurz am Bahnsteig.
-- **Weiche** auf dem Hauptgleis beginnen und schräg in Richtung des zweiten Gleisendes ziehen. Bei 35 % jeweils rund 22 cm bis zu beiden Enden freihalten und den Abzweig mindestens 22 cm lang machen. Pro offener Strecke ist eine Weiche möglich. Nach der Rückkehr zum Start steuert der Zug das jeweils andere Ziel an.
-- Für einen **Bahnübergang** eine gerade Straße möglichst rechtwinklig kreuzen. Halte Abstand zu Straßenenden, Kreuzungen, Weichen und Prellböcken. Die Warnlichter blinken, Autos halten und die Schranken senken sich, sobald der Übergang frei ist. Eine Brücke oder ein Tunnel lassen beide unabhängig voneinander fahren.
+- **Weiche** auf dem Hauptgleis beginnen und schräg zur gewünschten Seite abzweigen. Bei 35 % jeweils rund 22 cm bis zu beiden Enden freihalten und den Abzweig mindestens 22 cm lang machen. Pro offener Strecke ist eine Weiche möglich. Du kannst jedes ihrer drei Enden mit einem Gleis ohne Weiche verbinden. Nach der Rückkehr zum Start steuert der Zug das jeweils andere Ziel an.
+- Für einen **Bahnübergang mit Schranken** kreuze eine gerade Straße möglichst rechtwinklig, mit Abstand zu Enden, Kreuzungen und Weichen. Die Warnlichter blinken, Autos halten und die Schranken senken sich, sobald der Übergang frei ist. An schrägen oder engen Stellen kannst du die Strecke trotzdem ziehen. Dort fahren Autos und Züge unabhängig voneinander weiter.
 - Mit dem Radierer auf einen Wagen tippen, um nur diesen Zug zu entfernen. Auf einem freien Stück des Abzweigs entfernst du die Weiche. Auf dem freien Hauptgleis entfernst du die Strecke samt Zügen. Den Bahnhof kannst du separat versetzen, indem du ihn entfernst und neu aufstellst.
 
 In der Probefahrt **Alpenbahn** teilen sich Personen- und Güterzug einen Rundkurs. Beim Laden deiner Stadt starten die Züge neu. Ältere Gleise samt Zügen lassen sich weiterverwenden.
@@ -244,7 +260,7 @@ Zeichne unter **Natur → Gewässer** zuerst einen See oder einen Fluss. Die vie
 - Für die **Autofähre** baust du zwei normale Straßen mit Gegenverkehr. Lass sie zum Wasser zeigen und kurz vor dem Ufer enden. Bei 35 % Größe sind rund 9 cm zwischen Straßenende und Ufer ein guter Anfang. Tippe mit der Fähre nacheinander auf beide Straßenenden oder ziehe eine Verbindung. Die Anleger entstehen automatisch. Ein Auto fährt an Bord, setzt über und fährt auf der anderen Seite weiter. Wartet dort ein Auto, nimmt die Fähre es auf der Rückfahrt mit. Ohne Fahrgäste wartet sie, bis sie gebraucht wird. Auf Straßen mit mehreren Spuren fährt die innerste Spur zur Fähre.
 - Für einen **Frachter** wählst du zwei Punkte auf demselben Gewässer. Auf einem See fährt er geradeaus. Tippe mit etwas Abstand zum Ufer ins Wasser. Auf einem Fluss folgt er den Kurven. Mit einem **Hafenkran** am Ende der Route bekommt der Frachter Container. Bei 35 % darf der Kran höchstens knapp 20 cm vom Haltepunkt entfernt sein. Jeder Kran bedient den nächsten freien Haltepunkt. Mit zwei Kränen kannst du das Be- und Entladen beobachten.
 - Der **Leuchtturm** gibt regelmäßig ein Lichtsignal.
-- Lass die Fahrwege frei von Brücken und anderen Schiffen. Ein Tunnel unter dem Wasser ist möglich. Der Radierer entfernt eine Fährverbindung am Anleger oder auf ihrer Route und den Frachter auf seinem Fahrweg. Erst danach kannst du das Gewässer entfernen. Ein direkt angetipptes Auto wird auch an Bord zuerst entfernt.
+- Schiffe brauchen einen durchgehenden Wasserweg und Abstand zu anderen Schiffsrouten. Eine Brücke kann die Fahrstrecke eines Frachters kreuzen. Je nach Höhe kann der Aufbau dabei durch die Brücke ragen. Der Radierer entfernt eine Fährverbindung am Anleger oder auf ihrer Route und den Frachter auf seinem Fahrweg. Erst danach kannst du das Gewässer entfernen. Ein direkt angetipptes Auto wird auch an Bord zuerst entfernt.
 
 Zum Ausprobieren ohne Headset zeigt **Probefahrt → Stadtfest** rechts am Fluss einen Hafenkran und einen Frachter. Beim Laden einer eigenen Stadt starten die Autos auf der Straße und die Schiffe auf ihren gespeicherten Routen.
 
@@ -260,6 +276,6 @@ Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Haf
 
 Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Die Vorführung startet direkt im Winter.
 
-- **Verkehr → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Lass hinter dem Ende gut 27 cm bei 35 % Größe frei. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
+- **Verkehr → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
 - **Natur → Winter** enthält Rodelberg, Hütte, Schneemann und Festbaum. Nach 45 Spielsekunden beginnt der erste Winter. Der Schlitten fährt von selbst und kommt per Förderband wieder nach oben. Setze einen Räumwagen aus **Dienste → Straßenpflege** auf die Strecke. Jede abgeholte Schneeladung bringt eine weitere Runde auf allen Rodelbergen, sobald der Winter vorbei ist. Bis zu drei gelbe Leuchten am Tor zeigen den Vorrat.
-- **Freizeit → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf freie Straßenabschnitte. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Freizeit → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.
+- **Freizeit → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf eine ebenerdige Straße. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Freizeit → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.

@@ -334,9 +334,9 @@ export function makeModel(type, variant = 0) {
   return model;
 }
 
-export function makeGarland(length) {
+export function makeGarland(length, rise = 0) {
   const model = new THREE.Group();
-  garland(model, length, parts);
+  garland(model, length, parts, rise);
   return model;
 }
 

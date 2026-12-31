@@ -277,14 +277,12 @@ test('one-way freehand section keeps its direction when split and edits stop at 
   assert.equal(profile(nearest(g, p(0, 4)).edge).direction, 'both');
 });
 
-test('wide roads are selectable across all six lanes and respect buildings', () => {
+test('wide roads are selectable across all six lanes and allow overlapping buildings', () => {
   const g = blank(),
     wide = { lanes: 3, direction: 'both' };
   addPath(g, [p(-8, 0), p(8, 0)]);
   g.items.push({ type: 'house', x: 0, z: 3 });
-  assert.equal(changeSection(g, g.edges[0], wide), false);
-  assert.equal(profile(g.edges[0]).lanes, 1);
-  const house = g.items.pop();
+  const [house] = g.items;
   assert.ok(changeSection(g, g.edges[0], wide));
   assert.ok(streetOverlaps(g, house));
   assert.ok(onRoad(nearest(g, p(0, 2.4))));

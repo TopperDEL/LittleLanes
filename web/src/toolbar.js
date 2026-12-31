@@ -19,7 +19,7 @@ const tools = [
 ];
 const modes = { plain: 'Straße', bridge: 'Brücke', tunnel: 'Tunnel', signal: 'Ampel' };
 const hints = {
-  road: 'Straße ziehen oder für Optionen erneut tippen.',
+  road: 'Ziehen · Am + verlängern · Tippen für Optionen',
   erase: 'Was soll weg?',
   edit: 'Tippe eine Straße an.',
 };
@@ -306,7 +306,7 @@ export function makeToolbar() {
       } else message(hint || (state.selected ? 'Ändere die markierte Straße.' : hints[tool]), 43, redo ? 1100 : 1410);
     } else {
       const selected = variants[tool]?.[state.choices[tool]];
-      let tip = hints[tool] ?? 'Suche einen freien Platz.';
+      let tip = hints[tool] ?? 'Zum Drehen Pinch halten und die Hand vor oder zurück bewegen.';
       if (tool === 'road') {
         if (state.roadMode === 'signal') tip = 'Tippe auf eine Kreuzung, um Ampeln ein- oder auszuschalten.';
         if (state.roadMode === 'bridge' || state.roadMode === 'tunnel')
@@ -341,7 +341,7 @@ export function makeToolbar() {
           state.railTip || 'Ziehe ein Gleis oder tippe zwei Punkte an.';
         if (type === 'water') tip = variant
           ? (state.lineStarted ? 'Tippe auf das Ufer des Sees.' : 'Zeichne das Ufer oder tippe Mitte und Rand an.')
-          : (state.lineStarted ? 'Tippe auf das Flussende.' : 'Ziehe einen Fluss in Fließrichtung.');
+          : (state.lineStarted ? 'Tippe auf das Flussende.' : 'In Fließrichtung ziehen · Am gelben + verlängern');
         if (type === 'alpine') {
           if (variant <= 1) tip = 'Setze Gipfel und Heliport für die Bergrettung.';
           if (variant === 2) tip = 'Setze die Hütte ins Tal oder direkt auf deinen Berg.';
@@ -361,7 +361,8 @@ export function makeToolbar() {
           ][variant - firstServiceCar];
         }
       }
-      message(hint || tip, 205, 1100);
+      message(state.turning ? 'Hand vor oder zurück zum Drehen · Loslassen zum Setzen' :
+        state.joinTip || hint || tip, 205, 1100);
     }
     if (redo) {
       const y = options ? 5 : 174;
@@ -542,6 +543,8 @@ export function makeToolbar() {
       state.cableTip,
       state.lineStarted,
       state.railTip,
+      state.joinTip,
+      state.turning,
       state.evening,
       state.size,
       state.widthCm,

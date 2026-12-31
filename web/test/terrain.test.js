@@ -74,7 +74,7 @@ test('missing terrain is compatible; malformed or oversized data and strokes fai
   assert.deepEqual(town, full);
 });
 
-test('terrain protects entire crossings, banks, approaches and ferry ramps in either placement order', () => {
+test('terrain may overlap other elements, with collision data retained for automatic scenery', () => {
   const nodes = [{ ...west, id: 1 }, { ...east, id: 2 }];
   const obstacles = [
     { nodes, edges: [{ a: 1, b: 2 }] },
@@ -90,7 +90,9 @@ test('terrain protects entire crossings, banks, approaches and ferry ramps in ei
   ];
   for (const obstacle of obstacles) {
     const town = { ...blank(), ...obstacle }, before = structuredClone(town);
-    assert.ok(addTerrain(town, 0, [center]));
+    assert.equal(addTerrain(town, 0, [center]), '');
+    assert.ok(heightAt(town, center) > 0);
+    delete town.terrain;
     assert.deepEqual(town, before);
     assert.ok(terrainConflict({ ...town, terrain: [hill] }));
     assert.equal(addTerrain(town, 0, [point(0, 30)]), '');
@@ -118,8 +120,8 @@ test('rescue summits receive mountains only on new placement and huts and towers
   assert.equal(heightAt(town, point(-3, 0)), heightAt(town, mast));
   assert.equal(terrainConflict(town), false);
   const occupied = { ...blank(), items: [{ type: 'house', x: 2.9, z: 0 }] };
-  assert.ok(addSummit(occupied, center));
-  assert.equal(occupied.terrain, undefined);
+  assert.equal(addSummit(occupied, center), '');
+  assert.equal(occupied.terrain.length, 1);
 });
 
 test('named towns retain the painted elevations and resize each brush along with its anchored hut', () => {
@@ -140,7 +142,8 @@ test('named towns retain the painted elevations and resize each brush along with
   const entry = store.save('Gipfelblick', larger);
   assert.deepEqual(store.read(entry.id), larger);
   assert.throws(() => store.save('Talsperre', { ...town, terrain: [{ ...hill, r: 0 }] }));
-  assert.throws(() => store.save('Tal', { ...town, items: [{ type: 'house', variant: 0, ...east }] }));
+  const shared = { ...town, items: [{ type: 'house', variant: 0, ...east }] };
+  assert.deepEqual(store.read(store.save('Tal', shared).id), shared);
   assert.deepEqual(store.read(entry.id), larger);
 });
 
@@ -196,4 +199,15 @@ test('a reusable guide previews the new height and the current surface without m
     terrainBadge(g, variant, parts);
     assert.ok(batch(g).geometry.attributes.position.count > 0);
   }
+});
+
+test('a hillside supports the whole house at its centre height and recovers after erasing', () => {
+  const town = { ...blank(), terrain: [hill] };
+  const site = point(2.3, 0), door = point(3.1, 0);
+  const height = heightAt(town, site), before = heightAt(town, door);
+  assert.ok(height > before && before > 0);
+  town.items.push({ ...site, type: 'house', variant: 0, yaw: Math.PI / 2 });
+  assert.equal(heightAt(town, door), height);
+  town.items.pop();
+  assert.equal(heightAt(town, door), before);
 });

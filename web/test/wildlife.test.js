@@ -28,20 +28,20 @@ test('fences snap into a closed pen, are erasable and use no toy slots or serial
   assert.equal(hitFence(town, point(1.5, 1.5)), -1);
   assert.ok(addFence(town, c, b));
   assert.ok(addFence(town, a, point(0.1, 0)));
-  assert.ok(addFence(town, point(1, -3), point(1, 6)));
-  assert.equal(town.fences.length, 4);
+  assert.equal(addFence(town, point(1, -3), point(1, 6)), '');
+  assert.equal(town.fences.length, 5);
   const model = fenceModel(town.fences[2]);
   model.updateMatrixWorld(true);
   assert.ok(model.children.length > 4);
   assert.ok(new Vector3(0, 0, 3).applyMatrix4(model.matrixWorld).distanceTo(new Vector3(d.x, 0, d.z)) < 1e-8);
 });
 
-test('both placement orders respect full road widths, props and runway approaches', () => {
+test('fences can cross roads, props and runway approaches in either placement order', () => {
   const town = blank(), a = point(-5, 0), b = point(5, 0);
   addPath(town, [point(0, -4), point(0, 5)]);
-  assert.ok(fenceError(town, a, b));
-  assert.ok(addFence(town, a, b));
-  assert.equal(town.fences, undefined);
+  assert.equal(fenceError(town, a, b), '');
+  assert.equal(addFence(town, a, b), '');
+  assert.equal(town.fences.length, 1);
   const fenced = blank();
   assert.equal(addFence(fenced, a, b), '');
   assert.equal(roadsHitFences(town, fenced.fences), true);
@@ -53,7 +53,7 @@ test('both placement orders respect full road widths, props and runway approache
     { type: 'tree', x: 1.5, z: 0.15 }, { type: 'airfield', length: 10, yaw: 0, x: -0.5, z: 8 },
   ]) {
     assert.equal(fenceBlocks(fenced, obstacle), true);
-    assert.ok(addFence({ ...blank(), items: [obstacle] }, a, b));
+    assert.equal(addFence({ ...blank(), items: [obstacle] }, a, b), '');
   }
 });
 

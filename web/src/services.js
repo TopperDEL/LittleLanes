@@ -1,3 +1,4 @@
+import { heightAt } from './terrain.js';
 import { Neighbourhood, successDuration } from './needs.js';
 import { nearest, radius, roadWidth } from './map.js';
 import { accumulate, streetEvents } from './street-events.js';
@@ -95,7 +96,7 @@ export class Services {
       if (item.type !== 'depot') continue;
       const near = access(town, item);
       if (item.variant === buildJob) this.sites.set(item.id, item);
-      if (near) this.depots.push({ variant: item.variant, near, at: near.at, item });
+      if (near) this.depots.push({ variant: item.variant, near, at: near.at, item, y: heightAt(town, item) });
     }
     for (const id of this.buildAfter.keys()) if (!this.sites.has(id)) this.buildAfter.delete(id);
     for (const [id, trip] of this.returns) {
@@ -128,7 +129,7 @@ export class Services {
       if (depot.variant !== buildJob) continue;
       const job = old.get('build:' + depot.item.id);
       if (job && (job.served || !(depot.item.level >= 3))) {
-        Object.assign(job, { site: depot.item, near: depot.near, at: depot.at });
+        Object.assign(job, { site: depot.item, near: depot.near, at: depot.at, y: depot.y + 1 + (depot.item.level ?? 0) * 0.8 });
         this.stops.set(job.id, job);
       }
     }
@@ -222,10 +223,10 @@ export class Services {
     this.stepReturns(traffic);
     const next = this.neighbourhood.step(dt, this.stops, traffic.cars, serves);
     if (next) this.request(next.place, next.variant);
-    for (const { variant, item, near, at } of this.depots) {
+    for (const { variant, item, near, at, y } of this.depots) {
       if (variant !== buildJob || item.level >= 3 || this.buildAfter.get(item.id) > this.elapsed) continue;
       const id = 'build:' + item.id;
-      if (!this.stops.has(id)) this.request({ ...item, id, near, at, site: item, y: 1 + (item.level ?? 0) * 0.8 }, buildJob);
+      if (!this.stops.has(id)) this.request({ ...item, id, near, at, site: item, y: y + 1 + (item.level ?? 0) * 0.8 }, buildJob);
     }
 
     this.retry -= dt;

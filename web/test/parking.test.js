@@ -37,12 +37,20 @@ test('the preview and placement face the attached road and preserve the graph', 
   }
 });
 
-test('parking requires a dry, clear, two-way dead end with no ferry', () => {
+test('parking requires a two-way dead end with no ferry', () => {
   for (const modify of [
     town => { town.edges[0].direction = 'forward'; },
     town => { town.edges[0].structure = 'bridge'; },
     town => { town.ferries = [{ a: town.nodes[1].id, b: town.nodes[0].id }]; },
     town => addPath(town, [p(0, 0), p(10, 0)]),
+  ]) {
+    const town = street();
+    modify(town);
+    const saved = structuredClone(town);
+    assert.ok(addParking(town, p(0, 0)));
+    assert.deepEqual(town, saved);
+  }
+  for (const modify of [
     town => addPath(town, [p(-8, -4), p(8, -4)]),
     town => addWater(town, 'river', [p(-8, -6.5), p(8, -6.5)]),
     town => { town.rails = [{ points: [p(-8, -3), p(8, -3)] }]; },
@@ -51,9 +59,9 @@ test('parking requires a dry, clear, two-way dead end with no ferry', () => {
   ]) {
     const town = street();
     modify(town);
-    const saved = structuredClone(town);
-    assert.ok(addParking(town, p(0, 0)));
-    assert.deepEqual(town, saved);
+    assert.equal(addParking(town, p(0, 0)), '');
+    assert.ok(validParking(town));
+    assert.ok(addParking(town, p(0, 0))); // only one lift per road end
   }
   assert.ok(addParking(blank(), p(0, 0)));
   assert.ok(addParking(street(), p(100, 100)));

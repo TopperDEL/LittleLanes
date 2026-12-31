@@ -216,7 +216,7 @@ test('the default bar hides technical controls, consumes disabled areas and pass
   const { hit, tap, state, labels } = canvasUI(t);
   assert.deepEqual(labels, [
     'Straße', 'Verkehr', 'Dienste', 'Stadt', 'Natur', 'Freizeit', 'Radierer', 'Zurück',
-    'Straße ziehen oder für Optionen erneut tippen.',
+    'Ziehen · Am + verlängern · Tippen für Optionen',
   ]);
   for (const [tool, x] of Object.entries(categoryX)) assert.equal(hit(x, 493), tool);
   assert.equal(hit(1504, 528), 'erase');
@@ -645,4 +645,24 @@ test('all four previews have their own page separate from saves and destructive 
     tap(1200, 364);
   }
   assert.deepEqual(names, [true, 'harbor', 'winter', 'alpine']);
+});
+
+test('the hint changes as a connector appears, snaps or a pinch begins without changing tools', t => {
+  const { state, labels, draw } = canvasUI(t);
+  for (const text of ['Ziele auf das Plus, bis es gelb wird.', 'Anschluss gefunden · Hier verbinden']) {
+    state.joinTip = text;
+    draw();
+    assert.equal(labels.at(-1), text);
+  }
+  state.joinTip = null;
+  state.tool = 'house';
+  state.choices.house = 0;
+  draw();
+  assert.match(labels.join(' '), /Pinch halten/);
+  state.turning = true;
+  draw();
+  assert.match(labels.join(' '), /Loslassen zum Setzen/);
+  state.turning = false;
+  draw();
+  assert.doesNotMatch(labels.join(' '), /Loslassen/);
 });

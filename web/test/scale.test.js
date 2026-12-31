@@ -44,14 +44,14 @@ test('every road node and spawn stays fixed through resize, save and reload', ()
   assert.equal(city.size, 100);
   assert.deepEqual(city.offset, old.offset);
 });
-test('a roadside house moves only perpendicular to the verge and returns to its plot', () => {
+test('a roadside house keeps its chosen room position even as the verge moves over it', () => {
   const city = { ...blank(), size: 35 };
   addPath(city, [point(0, 0), point(20, 0)]);
   city.items.push({ type: 'house', x: 7, z: -2.25 });
   const next = resized(city, 1);
   const house = next.items[0];
   assert.ok(Math.abs(house.x * metres(next) - 7 * metres(city)) < 1e-9);
-  assert.ok(house.z < -2.24);
+  assert.ok(Math.abs(house.z * metres(next) + 2.25 * metres(city)) < 1e-9);
   assert.equal(resized(next, -1).items[0].z, -2.25);
 });
 

@@ -1,4 +1,4 @@
-import { clamp, distance, point, project, roadWidth } from './map.js';
+import { clamp, distance, point, project } from './map.js';
 import { segmentGap } from './fences.js';
 import { riverPath, routeWet } from './ferry.js';
 import { waterGap } from './water.js';
@@ -41,10 +41,6 @@ function validPath(points) {
 function clear(town, ships) {
   const nodes = new Map(town.nodes.map(n => [n.id, n]));
   const obstacles = [];
-  for (const edge of town.edges) {
-    if (edge.structure !== 'bridge') continue;
-    obstacles.push({ a: nodes.get(edge.a), b: nodes.get(edge.b), gap: hull + roadWidth(edge) / 2 });
-  }
   for (const route of town.ferries ?? []) {
     const path = [nodes.get(route.a), ...route.points, nodes.get(route.b)];
     for (const e of segments(path).edges) obstacles.push({ ...e, gap: hull * 2 });
@@ -91,7 +87,7 @@ export function addFreighter(town, a, b) {
   const points = valid(a) && valid(b) && cargoPath(town, a, b);
   if (!points) return 'Wähle zwei Punkte im selben Gewässer, mit Abstand zum Ufer.';
   const route = { id: town.serial, points };
-  if (!clear(town, [...(town.freighters ?? []), route])) return 'Halte Abstand zu Schiffen und Brücken.';
+  if (!clear(town, [...(town.freighters ?? []), route])) return 'Halte Abstand zu anderen Schiffsrouten.';
   (town.freighters ??= []).push(route);
   town.serial++;
   return '';

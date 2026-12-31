@@ -1,7 +1,6 @@
 import { distance, point, profile, project, radius, roadWidth } from './map.js';
-import { inside, RIVER_WIDTH, WATER_BANK, waterGap } from './water.js';
-import { postRadius, segmentGap } from './fences.js';
-import { railSegments, RAIL_WIDTH } from './rail.js';
+import { inside, RIVER_WIDTH } from './water.js';
+import { segmentGap } from './fences.js';
 import { runwayRoadOverlap } from './runway.js';
 
 const maxFerries = 16, maxPier = 7, epsilon = 1e-6;
@@ -204,13 +203,12 @@ function suitable(town, land, berth) {
   const span = distance(land, berth), road = distance(land, port.next);
   if (span > maxPier || span <= epsilon || road <= epsilon) return false;
   const dot = (land.x - port.next.x) * (berth.x - land.x) + (land.z - port.next.z) * (berth.z - land.z);
-  return dot >= 0.5 * road * span && !town.water?.some(shape => waterGap(shape, land) < port.half + WATER_BANK);
+  return dot >= 0.5 * road * span;
 }
 
 function obstruction(town, routes) {
   if (!routes.length) return '';
-  const nodes = new Map(town.nodes.map(n => [n.id, n]));
-  const rails = railSegments(town), other = [];
+  const other = [];
   for (const route of routes) {
     const { from, to, points } = route;
     if (!suitable(town, from, points[0]) || !suitable(town, to, points.at(-1)))
@@ -221,22 +219,6 @@ function obstruction(town, routes) {
     for (const s of parts) {
       const near = (a, b, margin) => segmentGap(s.a, s.b, a, b) < s.width + margin;
       if (other.some(p => near(p.a, p.b, p.width))) return 'Diese Fährstrecke ist bereits belegt.';
-      if (town.items?.some(o => touches(o, s))) return 'Ein Spielzeug versperrt die Fährstrecke.';
-      if (town.fences?.some(f => near(f, f.end, postRadius))) return 'Ein Zaun versperrt den Anleger.';
-      if (rails.some(r => near(r.a, r.b, RAIL_WIDTH / 2))) return 'Halte die Gleise frei.';
-      for (const edge of town.edges) {
-        const a = nodes.get(edge.a), b = nodes.get(edge.b);
-        // The middle of a tunnel is below the water. Its approaches
-        // already have to be dry under the ordinary road placement rules.
-        if (!s.dock && edge.structure === 'tunnel') continue;
-        if (s.dock) {
-          if (a === s.a || b === s.a) continue;
-          // Short road segments entirely behind the quay are harmless.
-          const behind = p => (p.x - s.a.x) * (s.b.x - s.a.x) + (p.z - s.a.z) * (s.b.z - s.a.z) <= 0;
-          if (!edge.structure && behind(a) && behind(b)) continue;
-        }
-        if (near(a, b, roadWidth(edge) / 2)) return 'Halte den Anleger und die Fährstrecke frei.';
-      }
     }
     other.push(...parts);
   }

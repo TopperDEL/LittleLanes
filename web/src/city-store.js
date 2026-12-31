@@ -1,16 +1,16 @@
 import { site } from './site.js';
-import { terrainConflict, validTerrain } from './terrain.js';
+import { validTerrain } from './terrain.js';
 import { validParking } from './parking.js';
 import { validNotes } from './music.js';
 import { ferryConflict } from './ferry.js';
 import { validFreight } from './freight.js';
-import { validRails, railConflict } from './rail.js';
+import { validRails } from './rail.js';
 import { MAX_RUNWAY, MIN_RUNWAY } from './runway.js';
 import { distance, structureConflict } from './map.js';
 import { isAnimal } from './wildlife.js';
 import { garlands } from './garlands.js';
 import { cablePairs, cableConflict } from './cable.js';
-import { validWater, waterConflict } from './water.js';
+import { validWater } from './water.js';
 import { variants } from './packs.js';
 import { buildJob } from './services.js';
 import { MAX_SIZE, MIN_SIZE } from './scale.js';
@@ -115,8 +115,8 @@ function valid(town) {
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
-  if (!plotsValid || !validParking(town) || cableConflict(town) || waterConflict(town) || railConflict(town)) return false;
-  if (ferryConflict(town) || !validFreight(town) || terrainConflict(town)) return false;
+  if (!plotsValid || !validParking(town) || cableConflict(town)) return false;
+  if (ferryConflict(town) || !validFreight(town)) return false;
   if (!validNotes(town) || town.notes?.some(note => !unique(note.id))) return false;
   return !town.ferries?.some(route => !unique(route.id)) && !town.freighters?.some(route => !unique(route.id));
 }

@@ -1,4 +1,4 @@
-import { distance, point, radius, RAMP_LENGTH, roadWidth, simplify } from './map.js';
+import { distance, nearestEnd, pinStroke, point, radius, RAMP_LENGTH, roadWidth, simplify } from './map.js';
 import { postRadius, segmentGap } from './fences.js';
 import { runwayEnds, RUNWAY_WIDTH } from './runway.js';
 
@@ -144,22 +144,13 @@ function wetRoad(shape, edge, a, b) {
     onStrip(shape, a, point(a.x + dx, a.z + dz), half) || onStrip(shape, b, point(b.x - dx, b.z - dz), half);
 }
 
-function conflict(town, shapes) {
-  if (!shapes?.length) return '';
-  const nodes = new Map((town.nodes ?? []).map(n => [n.id, n]));
-  for (const shape of shapes) {
-    if (town.items?.some(o => blocks(shape, o))) return 'Ein Spielzeug steht im Wasser.';
-    if (town.fences?.some(f => crosses(shape, f, f.end, postRadius + WATER_BANK))) return 'Halte den Zaun am Ufer.';
-    for (const edge of town.edges ?? []) {
-      if (!wetRoad(shape, edge, nodes.get(edge.a), nodes.get(edge.b))) continue;
-      return edge.structure ? 'Die Rampen brauchen festen Boden.' : 'Kreuze das Wasser mit einer Brücke oder einem Tunnel.';
-    }
-  }
-  return '';
-}
-
+// A diagnostic for sample towns. Overlap is allowed in the editor.
 export function waterConflict(town) {
-  return !!conflict(town, town.water);
+  const nodes = new Map((town.nodes ?? []).map(n => [n.id, n]));
+  return town.water?.some(shape =>
+    town.items?.some(o => blocks(shape, o)) ||
+    town.fences?.some(f => crosses(shape, f, f.end, postRadius + WATER_BANK)) ||
+    town.edges?.some(e => wetRoad(shape, e, nodes.get(e.a), nodes.get(e.b)))) ?? false;
 }
 
 function shoreline(samples, lake) {
@@ -187,16 +178,68 @@ function shoreline(samples, lake) {
   return points;
 }
 
+// A river has a source and a mouth. Closed loops and lake shores have no
+// attachment points. Keep the actual saved point references for highlighting.
+function* tips(town) {
+  for (const shape of town.water ?? []) {
+    const { points } = shape;
+    if (shape.kind !== 'river' || distance(points[0], points.at(-1)) <= epsilon) continue;
+    yield { shape, at: points[0], first: true };
+    yield { shape, at: points.at(-1), first: false };
+  }
+}
+
+export function riverEnds(town) {
+  return Array.from(tips(town), tip => tip.at);
+}
+
+export function riverSnap(town, p, start = null) {
+  return nearestEnd(tips(town), p, start)?.at ?? p;
+}
+
+function draft(town, samples) {
+  const from = nearestEnd(tips(town), samples[0]);
+  const to = nearestEnd(tips(town), samples.at(-1), from?.at);
+  const points = shoreline(pinStroke(samples, from?.at, to?.at), false);
+  return { from, to, points };
+}
+
+export function riverPath(town, samples) {
+  return samples.length < 2 ? samples.map(p => riverSnap(town, p)) : draft(town, samples).points;
+}
+
+// Keep the first attached river flowing in its original direction, even
+// when the extension was drawn upstream. When joining like ends, the other
+// river has to change direction. Never reverse an existing save in place.
+function join({ from, to, points }) {
+  if (from?.first || (!from && to && !to.first)) {
+    [from, to] = [to, from];
+    points.reverse();
+  }
+  if (from) {
+    const head = from.shape.points;
+    const prefix = from.first ? head.slice(1).reverse() : head.slice(0, -1);
+    points = prefix.concat(points);
+  }
+  if (to && from?.shape !== to.shape) {
+    const tail = to.shape.points;
+    const suffix = to.first ? tail.slice(1) : tail.slice(0, -1).reverse();
+    points = points.concat(suffix);
+  }
+  return points;
+}
+
 export function addWater(town, kind, samples) {
-  if ((town.water?.length ?? 0) >= maxShapes) return '64 Gewässer erreicht. Entferne zuerst ein Gewässer.';
   if ((kind !== 'lake' && kind !== 'river') || !Array.isArray(samples) ||
       samples.length < 2 || !samples.every(valid)) return 'Wähle zwei Punkte auf der Spielfläche.';
-  const lake = kind === 'lake';
-  const points = lake && samples.length === 2 ? lakeFrom(...samples) : shoreline(samples, lake);
+  const lake = kind === 'lake', stroke = lake ? null : draft(town, samples);
+  if (!lake && stroke.points.length < 2) return 'Ziehe einen längeren Fluss.';
+  const points = lake ? (samples.length === 2 ? lakeFrom(...samples) : shoreline(samples, true)) : join(stroke);
   const shape = { kind, points };
+  if (points.length > maxPoints) return 'Dieser Fluss hat zu viele Bögen. Beginne einen neuen Fluss.';
   if (!validShape(shape)) return lake ? 'Ziehe ein Ufer, das sich nicht selbst kreuzt.' : 'Ziehe einen längeren Fluss.';
-  const error = conflict(town, [shape]);
-  if (error) return error;
-  (town.water ??= []).push(shape);
+  const water = (town.water ?? []).filter(w => w !== stroke?.from?.shape && w !== stroke?.to?.shape);
+  if (water.length >= maxShapes) return '64 Gewässer erreicht. Entferne zuerst ein Gewässer.';
+  town.water = [...water, shape];
   return '';
 }

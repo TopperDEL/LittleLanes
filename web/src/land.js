@@ -557,6 +557,7 @@ export function landscape(world, sun) {
   const wishes = needView(world, batch, parts);
   const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
+  let groundTown;
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
   const pose = new T.Object3D();
   world.add(herd);
@@ -567,7 +568,7 @@ export function landscape(world, sun) {
     for (const mesh of herd.children) {
       mesh.userData.ids.forEach((id, i) => {
         const p = wildlife.poses.get(id);
-        pose.position.set(p.x, p.y, p.z);
+        pose.position.set(p.x, p.y + heightAt(groundTown, p), p.z);
         pose.rotation.set(0, p.yaw, p.roll, 'YXZ');
         pose.updateMatrix();
         mesh.setMatrixAt(i, pose.matrix);
@@ -719,6 +720,7 @@ export function landscape(world, sun) {
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
     const toys = town.items.map((item, i) => isAnimal(item) && item.id == null ? { ...item, id: -1 - i } : item);
+    groundTown = town;
     wildlife.sync({ ...town, items: toys });
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
@@ -744,7 +746,7 @@ export function landscape(world, sun) {
     buildings.clear();
     fair.clear();
     const group = new T.Group();
-    for (const fence of town.fences ?? []) group.add(fenceModel(fence));
+    for (const fence of town.fences ?? []) group.add(fenceModel(fence, p => heightAt(town, p)));
     for (const item of town.items) {
       if (item.type === 'winter' || item.type === 'music' || item.type === 'balloon' || item.type === 'dig') continue;
       if (item.type === 'parking' && item.variant === 0) continue;
@@ -752,7 +754,7 @@ export function landscape(world, sun) {
       if (item.type === 'depot' && item.variant === buildJob) {
         const { plot, levels } = siteParts();
         const base = plot.clone();
-        base.position.set(item.x, 0, item.z);
+        base.position.set(item.x, heightAt(town, item), item.z);
         base.rotation.y = item.yaw ?? 0;
         group.add(base);
         const frame = levels.clone();
@@ -770,7 +772,7 @@ export function landscape(world, sun) {
           (item.type === 'construction' && item.variant === 0)) {
         const { base, rotor } = rideParts(item.type, item.variant);
         const fixed = base.clone();
-        fixed.position.set(item.x, 0, item.z);
+        fixed.position.set(item.x, heightAt(town, item), item.z);
         fixed.rotation.y = item.yaw ?? 0;
         group.add(fixed);
         const frame = new T.Group();
@@ -784,7 +786,7 @@ export function landscape(world, sun) {
       }
       const isMill = item.type === 'windmill';
       const o = isMill ? mill.clone() : makeModel(item.type, item.variant);
-      o.position.set(item.x, item.type === 'alpine' ? heightAt(town, item) : 0, item.z);
+      o.position.set(item.x, item.type === 'airfield' ? 0 : heightAt(town, item), item.z);
       o.rotation.y = item.yaw ?? 0;
       if (item.type === 'airfield') {
         o.remove(o.getObjectByName('plane'));
@@ -803,8 +805,8 @@ export function landscape(world, sun) {
       if (!b) continue;
       const length = distance(a, b);
       if (length < 0.01 || length > 80) continue;
-      const wire = makeGarland(length);
-      wire.position.set(a.x, 0, a.z);
+      const y = heightAt(town, a), wire = makeGarland(length, heightAt(town, b) - y);
+      wire.position.set(a.x, y, a.z);
       wire.rotation.y = Math.atan2(a.z - b.z, b.x - a.x);
       group.add(wire);
     }

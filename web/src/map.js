@@ -11,6 +11,7 @@ export const occupied = town => !!(town?.items?.length || town?.edges?.length ||
 
 // Saves from the first browser version have neither field.
 export const LANE_WIDTH = 0.84;
+export const SNAP_RADIUS = 1.35, RELEASE_DISTANCE = 0.55;
 export const MIN_STRUCTURE = 14, RAMP_LENGTH = 4;
 export function profile(edge = {}) {
   const { lanes, direction } = edge;
@@ -69,8 +70,6 @@ export function changeSection(graph, edge, settings) {
   const section = sectionOf(graph, edge);
   if (!section.length) return false;
   if (roadWidth(shape) > roadWidth(edge)) {
-    const wider = { nodes: graph.nodes, edges: section.map((e) => ({ ...e, ...shape })) };
-    if (graph.items.some((o) => streetOverlaps(wider, o))) return false;
     const edges = graph.edges.map(e => section.includes(e) ? { ...e, ...shape } : e);
     if (structureConflict({ nodes: graph.nodes, edges })) return false;
   }
@@ -110,8 +109,37 @@ export function nearest(graph, p, groundOnly = false) {
   return best;
 }
 
-export function snap(graph, q, start = null) {
+// Only free ends get persistent snap points. A street through a junction
+// can also be branched from any point along its painted centreline.
+export function roadEnds(graph) {
+  const count = new Map();
+  for (const { a, b } of graph.edges) {
+    for (const id of [a, b]) count.set(id, (count.get(id) ?? 0) + 1);
+  }
+  for (const route of graph.ferries ?? []) {
+    count.delete(route.a);
+    count.delete(route.b);
+  }
+  for (const item of graph.items ?? []) if (item.type === 'parking') count.delete(item.node);
+  return graph.nodes.filter(n => count.get(n.id) === 1);
+}
+
+export function reservedEnd(graph, p) {
+  const n = graph.nodes.find(n => n.x === p.x && n.z === p.z);
+  return !!n && (graph.ferries?.some(f => f.a === n.id || f.b === n.id) ||
+    graph.items?.some(o => o.type === 'parking' && o.node === n.id));
+}
+
+export function snap(graph, q, start = null, ends = roadEnds(graph)) {
   const hit = nearest(graph, q, true);
+  // Catch a slightly missed cap from either side. An extension can
+  // immediately leave the same cap, even on a wide six-lane road.
+  let cap, best = SNAP_RADIUS;
+  for (const end of ends) {
+    const d = distance(q, end);
+    if (d <= SNAP_RADIUS && (!cap || d < best)) { best = d; cap = end; }
+  }
+  if (cap && (!start || distance(start, cap) >= 0.12)) return point(cap.x, cap.z);
   if (!onRoad(hit)) return q;
   let target = hit.at;
   for (const node of [hit.a, hit.b].sort((a, b) => distance(a, hit.at) - distance(b, hit.at))) {
@@ -122,8 +150,37 @@ export function snap(graph, q, start = null) {
   }
   // End caps can be wider than a short extension. Do not trap that stroke
   // inside the magnet of the very node the player is trying to extend.
-  if (start && distance(start, target) < 0.12 && distance(start, q) >= 0.55) return q;
+  if (start && distance(start, target) < 0.12 && distance(start, q) >= RELEASE_DISTANCE) return q;
   return target;
+}
+
+// Trains and rivers carry extra information about each end, including
+// the line it belongs to and its direction. Keep it with the chosen point.
+export function nearestEnd(ends, p, start) {
+  let nearest, best = Infinity;
+  for (const end of ends) {
+    const d = distance(p, end.at);
+    if (d > SNAP_RADIUS || d >= best) continue;
+    if (start && d >= RELEASE_DISTANCE && distance(start, end.at) < 1e-6) continue;
+    nearest = end;
+    best = d;
+  }
+  return nearest;
+}
+
+// A picked endpoint takes the place of the first or last group of samples
+// inside its magnet. Otherwise a slightly missed pinch draws a small hook.
+export function pinStroke(samples, start, end) {
+  let i = 1, j = samples.length - 2;
+  if (start) while (i <= j && distance(start, samples[i]) <= SNAP_RADIUS) i++;
+  if (end) while (j >= i && distance(end, samples[j]) <= SNAP_RADIUS) j--;
+  return [start ?? samples[0], ...samples.slice(i, j + 1), end ?? samples.at(-1)];
+}
+
+export function roadStroke(graph, samples, ends = roadEnds(graph)) {
+  const start = snap(graph, samples[0], null, ends);
+  const end = snap(graph, samples.at(-1), start, ends);
+  return simplify(pinStroke(samples, start === samples[0] ? null : start, end === samples.at(-1) ? null : end));
 }
 
 function crossing(a, b, c, d) {
@@ -190,10 +247,15 @@ function tryPath(graph, path, settings, structure) {
 }
 
 export function addStructure(graph, a, b, settings) {
+  if (!validPoint(a) || !validPoint(b)) return 'Wähle zwei Punkte auf der Spielfläche.';
+  const start = snap(graph, a);
+  return addSpan(graph, start, snap(graph, b, start), settings);
+}
+
+// A projected junction near a cap must not be snapped a second time.
+export function addSpan(graph, start, end, settings) {
   const kind = settings?.structure;
   if (kind !== 'bridge' && kind !== 'tunnel') return 'Wähle eine Brücke oder einen Tunnel.';
-  if (!validPoint(a) || !validPoint(b)) return 'Wähle zwei Punkte auf der Spielfläche.';
-  const start = snap(graph, a), end = snap(graph, b, start);
   if (distance(start, end) < MIN_STRUCTURE - 1e-6)
     return kind === 'bridge' ? 'Die Brücke braucht mehr Länge.' : 'Der Tunnel braucht mehr Länge.';
   return tryPath(graph, [start, end], settings, kind);

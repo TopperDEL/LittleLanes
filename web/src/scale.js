@@ -1,5 +1,5 @@
 import { parkingAt } from './parking.js';
-import { roadWidth, project, radius } from './map.js';
+import { roadWidth } from './map.js';
 import { runwayEnds } from './runway.js';
 import { RIVER_WIDTH } from './water.js';
 
@@ -34,38 +34,10 @@ export function resized(town, step, liveCars = []) {
   const ratio = sizeOf(town) / size;
   const convert = (p) => ({ ...p, x: p.x * ratio, z: p.z * ratio });
   const nodes = town.nodes.map(convert);
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const items = town.items.map((item) => {
-    if (item.type === 'parking' && item.variant === 0)
-      return { ...item, ...parkingAt({ ...town, nodes }, item.node) };
-    // Keep each runway centre and both cable pylons anchored to the room.
-    // The caller checks runwayConflict and cableConflict before applying.
-    if (item.type === 'airfield' || (item.type === 'alpine' && item.variant === 3)) return convert(item);
-    // Remember the original plot in anchor-relative metres so narrowing
-    // a road lets its neighbours return without accumulating displacement.
-    const plot = item.plot ?? { x: item.x * metres(town), z: item.z * metres(town) };
-    const unit = metres({ size });
-    const p = { ...item, plot, x: plot.x / unit, z: plot.z / unit };
-    // Resolve against each verge, including different widths at junctions.
-    for (let pass = 0; pass < 4; pass++) {
-      let moved = false;
-      for (const edge of town.edges) {
-        const a = byId.get(edge.a),
-          b = byId.get(edge.b);
-        const q = project(p, a, b);
-        const dx = p.x - q.x,
-          dz = p.z - q.z;
-        const d = Math.hypot(dx, dz);
-        const min = radius(item) + roadWidth(edge) / 2 - 0.13;
-        if (d >= min || !d) continue;
-        p.x = q.x + (dx * (min + 1e-6)) / d;
-        p.z = q.z + (dz * (min + 1e-6)) / d;
-        moved = true;
-      }
-      if (!moved) break;
-    }
-    return p;
-  });
+  // Scenery can intentionally straddle a curb. Preserve each centre in
+  // room coordinates, including when a neighbouring road becomes wider.
+  const items = town.items.map(item => item.type === 'parking' && item.variant === 0
+    ? { ...item, ...parkingAt({ ...town, nodes }, item.node) } : convert(item));
   const live = new Map(liveCars.map((car) => [car.id, car]));
   const cars = town.cars.map(car => {
     const pose = live.get(car.id);

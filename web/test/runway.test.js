@@ -79,7 +79,8 @@ test('road centre, round caps, corners, approaches and lane widening check the d
   assert.ok(!streetOverlaps(road(p(13.8, 2), p(16, 5)), strip));
   const nearby = road(p(-20, 2.31), p(20, 2.31));
   assert.ok(!streetOverlaps(nearby, strip));
-  assert.equal(changeSection(nearby, nearby.edges[0], { lanes: 2, direction: 'both' }), false);
+  assert.equal(changeSection(nearby, nearby.edges[0], { lanes: 2, direction: 'both' }), true);
+  assert.ok(streetOverlaps(nearby, strip));
 });
 
 test('resizing keeps the centre anchored and reports new road and scenery conflicts', () => {
