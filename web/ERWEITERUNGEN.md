@@ -1,0 +1,82 @@
+# Little Lanes – Vom ersten Straßenring zur Spielstadt
+
+**Entwurf für den Spieltest · 31. Dezember 2026**
+Jetzt sind alle eingebauten Inhalte ohne Anmeldung zugänglich. Die folgenden Beträge sind Vorschläge für spätere Einmalkäufe in Deutschland. Es gibt noch keinen Shop.
+
+## Was kostet die erste Stadt?
+
+| Version | Straße | Fest platzierte Spielzeuge | Straßenfahrzeuge | Preisvorschlag |
+| --- | ---: | ---: | ---: | ---: |
+| Kleine Stadt | 3,00 m | 16 | 4 | kostenlos |
+| Little Lanes Vollversion | ohne Gratisgrenze | ohne Gratisgrenze | ohne Gratisgrenze | 4,99 € |
+| Offener Test | wie Vollversion | wie Vollversion | wie Vollversion | kostenlos, alle Testpacks |
+
+Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Für die spätere Gratisversion soll es eine separate Probefahrt in dieser großen Stadt geben, die den eigenen Stand unangetastet lässt.
+
+**Warum 4,99 €?** Ein einziges Mal bezahlen und die begonnene Stadt sofort weiterbauen ist leicht zu erklären. Die fünf Basisfahrzeuge, sieben Gebäude und fünf Bäume bleiben auch ohne Kauf komplett auswählbar. Speichern, Laden, Bearbeiten, Pausieren, Größenwahl und alle Eingabemethoden bleiben frei. Die Vollversion braucht für eine spielbare Stadt kein Zusatzpack. Kein Abo und keine Spielwährung.
+
+### Faire Grenzen
+
+- Es zählt die Summe der realen Straßenmittellinien nach dem Einrasten und Verbinden. Eine sechsspurige Straße zählt einmal. Rundung nur für die Anzeige. Eine Änderung der Breite erhält die Länge.
+- Jedes gesetzte Spielzeug zählt als ein Objekt, einschließlich seiner beweglichen Teile. Ein Flughafen mit Startbahn und Flugzeug, Tower und Terminal zählt somit drei Objekte. Jedes Straßenfahrzeug belegt einen Fahrzeugplatz. Gespeicherte Fahrzeuge ohne Platz brauchen vor dem Verkauf eine sichtbare Parkliste mit Entfernen-Funktion.
+- Die Grenzen gelten pro Stadt für den aktuellen Bestand. Löschen gibt Platz zurück. Alte Teststände bleiben lesbar und spielbar. Ist ein Wert schon zu hoch, darf nur dieser Wert nicht weiter steigen. Rückgängig und Wiederherstellen dürfen keinen Stand zerstören.
+- Beim letzten freien Auto, ab 13 Objekten oder 2,40 m einmal dezent den Rest anzeigen. Während des Zeichnens die voraussichtliche Länge einblenden. Bei Überschreitung bleibt der Entwurf stehen. Beispieltext „Dir fehlen 35 cm Straße. Kürze die Strecke oder baue mit der Vollversion weiter.“ Auswahl „Weiter planen“ und „Vollversion · 4,99 €“. Keine Kaufaufforderung beim Start, keine Zeitlimits, keine künstliche Verknappung.
+- Die aktuelle Engine hat technische Grenzen von 500 Straßenabschnitten, 200 Objekten und 32 Autos. Vor einem Verkaufsversprechen „unbegrenzt“ müssen größere Städte auf mehreren Geräten getestet und die starren Grenzen durch eine geeignete Leistungsstrategie ersetzt werden. Bis dahin lautet die Aussage „ohne Gratisgrenzen“.
+
+### Was wir zuerst testen
+
+Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlänge, Objekte und Autos in **Meine Stadt** ablesen und den ersten gewünschten, rechnerisch gesperrten Bauzug notieren. Ohne Telemetrie. Ziel ist eine fahrende Stadt vor dem ersten Limit und ein Erweiterungswunsch in der ersten Sitzung. Kommt bei mehr als zwei von zehn Personen das erste Limit vor einer funktionierenden Runde, das betroffene Limit erhöhen. Wirkt die erste Runde unfertig, zuerst Bedienung und Beispielstadt verbessern. Zahlungsbereitschaft für 4,99 € getrennt erfragen. Eine echte Kaufquote lässt sich erst nach Einführung des Shops messen.
+
+## Erste Serie
+
+| Nr. | Pack | Inhalt und Spielwert | Preisidee |
+| --- | --- | --- | ---: |
+| 1 | Stadtflitzer | Retro-Kleinwagen, Cabrio, Kombi mit Dachkoffer, Taxi, Lieferwagen und Pick-up. Alle sechs fahren im normalen Verkehr. | 0,99 € |
+| 2 | Lieblingshäuser | Bäckerei mit Croissant, Kino mit Filmrollen, Buchladen, Stadthaus mit Balkonen und Villa mit Dachterrasse und Pool. | 0,99 € |
+| 3 | Hoftiere | Kuh, Pferd, Schaf, Schwein, Hund und Kaninchen. Sechs frei platzierbare, stehende oder sitzende Figuren. | 0,99 € |
+| 4 | Fliegerei | Doppeldecker und Jet mit eigener Startbahn, Tower, Hangar, Terminal und Windsack. Die Flugzeuge beschleunigen, starten, fliegen Kurven und landen wieder. | 1,99 € |
+| 5 | Stadtdienst | Sechs Fahrzeuge, sechs Stationen und sechs Einsatzziele. Wer eine geschickte Strecke baut, erledigt mit mehreren Diensten gleichzeitig Touren. | 2,49 € |
+| 6 | Jahrmarkt | Riesenrad mit frei hängenden Gondeln, Karussell, Tassenfahrt, Popcornwagen, Luftballons, Zuckerwatte und Ringwerfen. Die drei Fahrgeschäfte laufen, die Stände dienen als Kulisse. | 1,49 € |
+
+Die drei kleinen Sets zusammen könnten als **Spielzeugkiste** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
+
+### Sechs Touren im Stadtdienst
+
+Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zurück. An einer Kreuzung folgen sie den normalen Verkehrsregeln. In dieser Version plant der Spieler die Strecke mit seinen Straßen. Die Fahrzeuge suchen keinen kürzesten Weg. Ein einfacher Ring ist der beste Einstieg.
+
+| Fahrzeug | Welche Veränderung sehe ich? | Ende der Tour | Spätere Vertiefung |
+| --- | --- | --- | --- |
+| Feuerwehr | Das Lagerfeuer erlischt. | Feuerwache | Hydrant anschließen, Drehleiter per Hand ausfahren, Katze vom Dach holen |
+| Polizeibus | Die Absperrung verschwindet. | Polizeiwache | Kreuzung mit Handzeichen regeln und eine Parade begleiten |
+| Rettungswagen | Der Erste-Hilfe-Rucksack verschwindet. | Klinik | Rettungshubschrauber landet auf dem Klinikdach |
+| Müllauto | Der Sack verschwindet, die Tonnen bleiben. | Recyclinghof | Tonnen nach Farbe abholen, aus Material Parkbänke bauen |
+| Postauto | Der Brief wird abgeholt. | Postamt | Hausnummern setzen und Pakete an mehrere Adressen verteilen |
+| Linienbus | Die wartende Figur steigt ein. | Busbahnhof | Eigene Linienfarben, Umstieg und Fahrplan |
+
+## Weitere Packs in empfohlener Reihenfolge
+
+Zuerst kurze Erweiterungen, die ohne andere Kaufpacks funktionieren. Anschließend kommen neue Verkehrssysteme. Bei jedem großen Pack soll ein Spieler bereits mit der Grundausstattung eine vollständige Runde erleben können.
+
+| Nr. | Pack | Konkreter Inhalt und Spielidee | Preisidee |
+| --- | --- | --- | ---: |
+| 7 | Stadtpark | Teich, Brunnen, Bank, Picknickdecke, Schaukel, Rutsche, Kletterburg und Blumenbeet. Aus einer freien Ecke wird ein Spielplatz. | 0,99 € |
+| 8 | Straßenmeisterei | Kehrmaschine, Streuwagen, Abschlepper, Waschhalle und Betriebshof. Laubspuren verschwinden hinter den Bürsten, liegen gebliebene Autos kommen zur Werkstatt. | 1,49 € |
+| 9 | Eisrunde | Eiswagen, Musikknopf, Eistheke, drei Sorten und wartende Figuren. Der Spieler setzt Haltepunkte, verteilt Kugeln per Hand und sieht die Schlange schrumpfen. | 1,49 € |
+| 10 | Große Baustelle | Bagger, Kipper, Kran, Betonmischer, Absperrung und Rohbau. Mit dem Greifer Steine aufladen. Nach drei Lieferungen wächst ein Haus Stockwerk für Stockwerk. | 2,49 € |
+| 11 | Nachtmarkt | Lampions, Lichterketten, Laternen, Imbiss, Blumenmarkt und Leuchtreklame. Per Schalter die Spielzeugstadt in Abendlicht tauchen und Lichterketten zwischen zwei Punkten spannen. | 1,49 € |
+| 12 | Waldgeflüster | Fuchs, Reh, Igel, Eichhörnchen, Eule, Specht, Pilzgruppe und Baumstumpf als statische Dioramafiguren. | 0,99 € |
+| 13 | Rettung am Berg | Bergstation, Fels, Schutzhütte, Seilbahn, Rettungshelikopter und Winde. Eine Figur am Seil aufnehmen und auf dem Landeplatz absetzen. | 2,49 € |
+| 14 | Kleine Eisenbahn | Lok, Personenwagen, Güterwagen, Bahnhof, Gleise, Weiche und Schranke. Schienen zeichnen und die Autos vor dem Zug anhalten lassen. | 2,99 € |
+| 15 | Hafen und Fähre | Wasserflächen, Kai, Kran, Frachter, Leuchtturm und Autofähre. Zwei getrennte Straßennetze mit einer schiffbaren Strecke verbinden. | 2,99 € |
+| 16 | Ballonpost | Ballonkorb, drei Hüllen, Windfähnchen und Landematte. Mit dem Brenner steigen, über die Stadt treiben und eine Sendung im Ziel abwerfen. | 1,99 € |
+| 17 | Dinosauriergrabung | Sandfeld, Pinsel, Fossilien, Museum und drei Dinosaurier. Fundstücke freilegen und im Museum zu einem Skelett zusammensetzen. | 1,99 € |
+| 18 | Brückenbauer | Auffahrten, Pfeiler, Tunnel, Hochstraße und Parkdeck. Die zweite Ebene mit der Hand anheben und zwei Strecken kreuzungsfrei verbinden. | 2,99 € |
+| 19 | Winterdienst | Schneepflug, Winterhütten, Schneemann, Rodelhang und Marktbaum. Wege freiräumen und anschließend die Rodelbahn eröffnen. | 1,99 € |
+| 20 | Musikstraße | Klangplatten, Trommelbrücke, Glockenturm und vier Instrumentenautos. Jedes vorbeifahrende Auto spielt die platzierten Töne. Zwei unterschiedlich lange Ringe ergeben ein wechselndes Duett. | 1,99 € |
+
+## Erst nach dem Praxistest
+
+1. **Testphase beenden.** Inhalt und Preise mit dem Betreiber festlegen. Städte vor der Umstellung sichern. Bei einem fehlenden Nutzungsrecht bleiben bereits platzierte Modelle sichtbar, verschiebbar und löschbar. Neue Exemplare erst nach Freischaltung.
+2. **Identität.** Kostenloses Bauen bleibt ohne Konto möglich. Beim ersten Kauf oder zum Wiederherstellen der Käufe Xsolla Login öffnen. Bestehende lokale Stadt nur auf ausdrücklichen Wunsch einem Konto zuordnen. Eine Anmeldung überträgt keinen Spielstand automatisch auf ein anderes Gerät.
+3. **Käufe.** Die Vollversion und jedes Pack erhalten dauerhafte Produktkennungen. Ein Kauf für den Stadtdienst umfasst alle drei Register. Im kleinen Backend die bestätigte Zahlung der verifizierten Benutzerkennung zuordnen. Doppelte Meldungen müssen folgenlos bleiben. Rückerstattung, Abbruch, offline, Kontowechsel und Wiederanmeldung testen. Keine geheimen Schlüssel im öffentlichen Build.
+4. **Freigabe.** Zuerst Testkäufe, Wiederherstellung auf einem zweiten Gerät und Rückerstattungen durchspielen. Erst nach Freigabe mit echten Preisen und Zahlungsarten live gehen. Spielstand-Synchronisation ist ein separates Projekt.

@@ -4,6 +4,8 @@
 
 Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den XR-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung.
 
+[Spieltest, Preise und Pack-Reihenfolge](ERWEITERUNGEN.md)
+
 [Ideen für spätere Erweiterungen](IDEEN.md)
 
 ## Im Zimmer umhergehen
