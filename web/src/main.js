@@ -1,3 +1,5 @@
+import { addWater, hitWater, waterBlocks, waterConflict } from './water.js';
+import { waterGuide, waterStroke } from './water-tools.js';
 import { addCable, cableBlocks, cableConflict, MIN_CABLE, MAX_CABLE } from './cable.js';
 import { isAnimal } from './wildlife.js';
 import { addFence, fenceBlocks, hitFence, roadsHitFences, snapFence } from './fences.js';
@@ -186,7 +188,7 @@ function start() {
       }
       const next = structuredClone(town);
       if (!changeSection(next, next.edges[town.edges.indexOf(edge)], after)) continue;
-      if (roadsHitFences(next) || cableConflict(next)) continue;
+      if (roadsHitFences(next) || cableConflict(next) || waterConflict(next)) continue;
       edit(next);
       if (i > 1) notify('Zu wenig Platz für die breitere Straße. Nächste passende Einstellung aktiv.');
       return;
@@ -209,6 +211,9 @@ function start() {
   ring.renderOrder = 8;
   ring.visible = false;
   world.add(trace, ring);
+  const surface = waterGuide(world);
+  const waterKind = () => current()?.[0] === 'water' ? (current()[1] ? 'lake' : 'river') : null;
+  let waterStart;
   function handle(p) {
     ring.visible = !!p;
     if (p) ring.position.set(p.x, 0.056, p.z);
@@ -238,7 +243,8 @@ function start() {
   }
   function cancel() {
     cancelPosts();
-    fenceStart = runwayStart = runwayTip = null;
+    surface.hide();
+    waterStart = fenceStart = runwayStart = runwayTip = null;
     if (sample) {
       sample = null;
       if (trial || cityPreview) {
@@ -300,7 +306,7 @@ function start() {
     tone();
   }
   function undo() {
-    if (roadStart || drag || lightStart || runwayStart || fenceStart || cableStart) {
+    if (roadStart || drag || lightStart || runwayStart || fenceStart || cableStart || waterStart) {
       cancel();
       return;
     }
@@ -340,7 +346,8 @@ function start() {
     cancelPosts();
     trace.clear();
     handle(null);
-    fenceStart = runwayStart = runwayTip = null;
+    surface.hide();
+    waterStart = fenceStart = runwayStart = runwayTip = null;
     models[tool] = i;
     tone(395);
   }
@@ -367,7 +374,7 @@ function start() {
   }
   function allowed(obj) {
     return !blocked(obj, town.items) && !streetOverlaps(town, obj) &&
-      !fenceBlocks(town, obj) && !cableBlocks(town, obj);
+      !fenceBlocks(town, obj) && !cableBlocks(town, obj) && !waterBlocks(town, obj);
   }
   const cm = units => Math.round(units * metres(town) * 100) + ' cm';
   function runwayError(strip) {
@@ -416,10 +423,16 @@ function start() {
     notify(strip.variant ? 'Landebahn für Jets und kleine Flugzeuge.' : 'Landebahn für kleine Flugzeuge.');
   }
   const isCable = () => current()?.[0] === 'alpine' && current()[1] === 3;
+  function buildCable(next, a, b) {
+    const error = addCable(next, a, b);
+    if (error) return error;
+    if (next.items.slice(-2).some(item => waterBlocks(next, item))) return 'Beide Masten brauchen festen Boden.';
+    return '';
+  }
   function previewCable(a, b) {
     // Trial placement shares the layout and only appends to a private item list.
     const draft = { ...town, items: town.items.slice() };
-    const error = addCable(draft, a, b);
+    const error = buildCable(draft, a, b);
     cableTip = cm(distance(a, b)) + ' · ' + (error || 'Seilbahn bauen');
     preview([a, b], 0.08);
     trace.children[0].position.y = 2.3;
@@ -450,9 +463,32 @@ function start() {
       return;
     }
     const next = structuredClone(town);
-    const error = addCable(next, cableStart ?? a, b);
+    const error = buildCable(next, cableStart ?? a, b);
     if (error) return notify(error);
     cancelPosts();
+    edit(next, false);
+  }
+  function showWater(points, p) {
+    surface.show(waterKind(), waterStroke(waterKind(), [...points, p]));
+    handle(p);
+  }
+  function placeWater({ start, points }, p) {
+    surface.hide();
+    const kind = waterKind();
+    if (!waterStart && points.length === 1 && distance(start, p) < 0.36) {
+      waterStart = start;
+      handle(waterStart);
+      tone(335);
+      return;
+    }
+    const shape = waterStroke(kind, [...points, p]);
+    const next = structuredClone(town);
+    const error = addWater(next, kind, shape);
+    if (error) {
+      handle(waterStart);
+      return notify(error);
+    }
+    waterStart = null;
     edit(next, false);
   }
   function placeFence(a, b) {
@@ -464,15 +500,20 @@ function start() {
     const next = structuredClone(town);
     if (next.fences?.length >= 200) return notify('200 Zaunstücke erreicht.');
     const error = addFence(next, fenceStart ?? a, b);
-    if (error) {
+    if (error || waterConflict(next)) {
       handle(fenceStart);
-      return notify(error);
+      return notify(error || 'Der Zaun braucht festen Boden.');
     }
     fenceStart = null;
     edit(next, false);
   }
   function hover(p) {
     if (drag) return;
+    if (waterKind()) {
+      if (p && waterStart) return showWater([waterStart], p);
+      surface.hide();
+      return handle(p ?? waterStart);
+    }
     if (current()?.[0] === 'fence') {
       if (p && fenceStart) return preview([fenceStart, snapFence(town, p)], 0.15);
       trace.clear();
@@ -556,7 +597,12 @@ function start() {
         return edit(next, false);
       }
       const hit = nearest(next, p);
-      if (!onRoad(hit, 0.08)) return notify('Ziele auf ein Spielzeug oder eine Straße.');
+      const water = hitWater(next, p);
+      if (water >= 0 && (!onRoad(hit) || hit.edge.structure === 'tunnel')) {
+        next.water.splice(water, 1);
+        return edit(next, false);
+      }
+      if (!onRoad(hit, 0.08)) return notify('Ziele auf ein Spielzeug, eine Straße oder ein Gewässer.');
       next.edges.splice(next.edges.indexOf(hit.edge), 1);
       prune(next);
       pruneSignals(next);
@@ -611,10 +657,19 @@ function start() {
     if (!validPoint(p)) return;
 
     notify('');
+    if (waterKind()) {
+      drag = { start: p, points: [waterStart ?? p] };
+      return;
+    }
     drag = { start: p, points: [roadStart || snap(town, p)] };
     if (tool === 'road' && roadMode !== 'signal') handle(drag.points[0]);
   }
   function move(p) {
+    if (drag && waterKind()) {
+      const { points } = drag;
+      if (!waterStart && distance(points.at(-1), p) > 0.25 && points.length < 170) points.push(p);
+      return showWater(points, p);
+    }
     if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
     if (drag && isCable()) return previewCable(cableStart ?? drag.start, p);
     if (drag && current()?.[0] === 'fence')
@@ -630,6 +685,7 @@ function start() {
     drag = undefined;
     trace.clear();
     handle(null);
+    if (waterKind()) return placeWater({ start, points }, p);
     if (current()?.[0] === 'airfield') return placeRunway(start, p);
     if (current()?.[0] === 'fence') return placeFence(start, p);
     if (isCable()) return placeCable(start, p);
@@ -664,6 +720,8 @@ function start() {
     const added = { nodes: next.nodes, edges: next.edges.filter((e) => e.stroke === stroke) };
     if (!added.edges.length) return retry('Hier liegt bereits eine Straße. Wähle einen anderen Endpunkt.');
     if (next.edges.length > 500) return retry('500 Straßenabschnitte erreicht. Entferne zuerst eine Straße.');
+    if (waterConflict({ ...added, water: next.water }))
+      return retry(roadMode === 'plain' ? 'Überquere das Wasser mit einer Brücke oder einem Tunnel.' : 'Beide Rampen brauchen festen Boden.');
     if (roadsHitFences(added, next.fences)) return retry('Ein Zaun steht im Weg.');
     const obstacle = next.items.find((o) => streetOverlaps(added, o));
     if (cableConflict(next)) return retry('Halte die Seilbahn frei.');
@@ -687,6 +745,7 @@ function start() {
     resize(step) {
       const next = resized(town, step, traffic.cars);
       if (next === town) return;
+      if (waterConflict(next)) return notify('Am Ufer fehlt Platz.');
       if (cableConflict(next)) return notify('Die Seilbahn braucht mehr Platz.');
       if (structureConflict(next)) return notify('Für die Rampen fehlt Platz.');
       if (roadsHitFences(next) || next.items.some(o => fenceBlocks(next, o)))
@@ -860,8 +919,9 @@ function start() {
         ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
       cableTip: isCable() && (cableTip || (cableStart ? 'Setze den zweiten Mast.' :
         'Seilbahn ziehen · ' + cm(MIN_CABLE) + ' bis ' + cm(MAX_CABLE))),
+      waterStarted: !!waterStart,
       lightStarted: !!lightStart,
-      undo: !!(history.length || roadStart || lightStart || runwayStart || fenceStart || cableStart),
+      undo: !!(history.length || roadStart || lightStart || runwayStart || fenceStart || cableStart || waterStart),
       redo: !!future.length,
     }),
   };
@@ -877,7 +937,7 @@ function start() {
     camera,
     button: $('xr'),
     api,
-    materials: [...land.materials, pathMesh.material, ghostPaint],
+    materials: [...land.materials, pathMesh.material, ghostPaint, surface.material],
   });
   let last = 0;
   renderer.setAnimationLoop((time) => {

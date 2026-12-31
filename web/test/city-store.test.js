@@ -144,7 +144,7 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
-    if (type === 'fence' || type === 'alpine') continue;
+    if (type === 'fence' || type === 'alpine' || type === 'water') continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
@@ -303,4 +303,52 @@ test('named alpine towns preserve rescue sites and cable IDs, rejecting incomple
     assert.throws(() => store.save(first.name, next, first), /Ungültig/);
   }
   assert.deepEqual(store.read(first.id), town);
+});
+
+test('a water-only city counts each shape once and survives a named save and session switch', () => {
+  const town = { ...blank(), water: [] };
+  const store = new CityStore(new Storage());
+  assert.equal(occupied(town), false);
+  town.water.push({ kind: 'river', points: [point(-6, -6), point(-4, 0), point(-5, 6)] });
+  assert.equal(occupied(town), true);
+  assert.deepEqual(usage(town), { road: 0, objects: 1, cars: 0 });
+  town.water.push({ kind: 'lake', points: [point(2, 0), point(8, 0), point(6, 4), point(3, 5)] });
+  assert.equal(usage(town).objects, 2);
+  const city = store.save('Seenland', town);
+  assert.deepEqual(store.read(city.id), town);
+  const library = new CityLibrary({ state: () => ({ occupied: false }), notify() {} },
+    { saved: town, openCity() {} });
+  library.selected = { name: 'Wald' };
+  library.layout = demo();
+  library.open(null);
+  town.water[0].points[0].x = 0;
+  assert.deepEqual(library.previous.data, store.read(city.id));
+});
+
+test('a bridge over a river survives a save, while damaged or obstructed water cannot replace it', () => {
+  const town = blank(), storage = new Storage(), store = new CityStore(storage);
+  assert.equal(addStructure(town, point(-12, 0), point(12, 0), { structure: 'bridge' }), '');
+  town.water = [{ kind: 'river', points: [point(0, -6), point(0, 6)] }];
+  const first = store.save('Am Fluss', town);
+  for (const corrupt of [
+    city => { city.water = {}; },
+    city => { city.water = [null]; },
+    city => { city.water[0].kind = 'sea'; },
+    city => { city.water[0].kind = 'lake'; },
+    city => { city.water[0].points = []; },
+    city => { city.water[0].points[0].x = 1e9; },
+    city => { city.edges[0].structure = undefined; },
+    city => { city.water[0].points.forEach(p => { p.x = -11; }); },
+    city => { city.items.push({ type: 'tree', variant: 0, x: 0, z: 5 }); },
+    city => { city.items.push({ type: 'water', variant: 0, x: 7, z: 5 }); },
+    city => { city.items.push({ type: 'water', variant: 1, x: 7, z: 5 }); },
+  ]) {
+    const next = structuredClone(town);
+    corrupt(next);
+    assert.throws(() => store.save(first.name, next, first), /Ungültig/);
+    assert.deepEqual(store.read(first.id), town);
+  }
+  storage.setItem(storage.key(0), JSON.stringify({ ...first, layout: { ...town, water: [null] } }));
+  assert.deepEqual(store.list(), []);
+  assert.throws(() => store.read(first.id), /beschädigt/);
 });

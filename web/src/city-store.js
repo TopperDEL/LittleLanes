@@ -3,6 +3,7 @@ import { distance, structureConflict } from './map.js';
 import { isAnimal } from './wildlife.js';
 import { garlands } from './garlands.js';
 import { cablePairs, cableConflict } from './cable.js';
+import { validWater, waterConflict } from './water.js';
 import { variants } from './packs.js';
 import { buildJob } from './services.js';
 import { MAX_SIZE, MIN_SIZE } from './scale.js';
@@ -69,7 +70,7 @@ function valid(town) {
       (n.signal === undefined || typeof n.signal === 'boolean'))) return false;
   if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b &&
       (e.structure === undefined || e.structure === 'bridge' || e.structure === 'tunnel'))) return false;
-  if (structureConflict(town)) return false;
+  if (structureConflict(town) || !validWater(town)) return false;
   const known = (type, variant) => (type === 'airfield' && variant === 1) ||
     (type === 'stop' && [6, 7, 8].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
   if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
@@ -80,7 +81,7 @@ function valid(town) {
     if (!unique(pair) || ends.length !== 2) return false;
   }
   const plotsValid = items.every(item => {
-    if (!point(item) || item.type === 'car' || item.type === 'fence' || !known(item.type, item.variant)) return false;
+    if (!point(item) || ['car', 'fence', 'water'].includes(item.type) || !known(item.type, item.variant)) return false;
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;
@@ -91,7 +92,7 @@ function valid(town) {
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
-  return plotsValid && !cableConflict(town);
+  return plotsValid && !cableConflict(town) && !waterConflict(town);
 }
 
 function metadata({ id, name, updated, layout }) {

@@ -1,5 +1,6 @@
 import { roadWidth, project, radius } from './map.js';
 import { runwayEnds } from './runway.js';
+import { RIVER_WIDTH } from './water.js';
 
 // Percent of the original 12.5 cm per model unit. Older saved layouts must
 // never change size relative to the room without an explicit user action.
@@ -72,6 +73,7 @@ export function resized(town, step, liveCars = []) {
   });
   const next = { ...town, size, nodes, items, cars };
   if (town.fences) next.fences = town.fences.map(f => ({ ...convert(f), end: convert(f.end) }));
+  if (town.water) next.water = town.water.map(shape => ({ ...shape, points: shape.points.map(convert) }));
   return next;
 }
 
@@ -81,11 +83,19 @@ export function sampleOffset(layout, target) {
   const points = [...layout.nodes, ...layout.items];
   for (const fence of layout.fences ?? []) points.push(fence, fence.end);
   for (const item of layout.items) if (item.type === 'airfield') points.push(...runwayEnds(item));
-  if (!points.length) return { x: target.x, z: target.z };
   const offset = {};
   for (const axis of ['x', 'z']) {
-    const values = points.map((p) => p[axis]);
-    offset[axis] = target[axis] - (metres(layout) * (Math.max(...values) + Math.min(...values))) / 2;
+    let low = Infinity, high = -Infinity;
+    function include(p, margin = 0) {
+      low = Math.min(low, p[axis] - margin);
+      high = Math.max(high, p[axis] + margin);
+    }
+    for (const p of points) include(p);
+    for (const shape of layout.water ?? []) {
+      const bank = shape.kind === 'river' ? RIVER_WIDTH / 2 : 0;
+      for (const p of shape.points) include(p, bank);
+    }
+    offset[axis] = low === Infinity ? target[axis] : target[axis] - metres(layout) * (high + low) / 2;
   }
   return offset;
 }

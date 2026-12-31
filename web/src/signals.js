@@ -1,3 +1,4 @@
+import { waterBlocks } from './water.js';
 import { cableBlocks } from './cable.js';
 import * as T from 'three';
 import { distance, profile, project, radius, roadWidth } from './map.js';
@@ -51,6 +52,7 @@ function placement(town, nodes, poles, node, edge, dx, dz, clearance) {
       const p = { x: node.x - dx * along - dz * side, z: node.z - dz * along + dx * side };
       if (poles.some(other => distance(other, p) < 0.66)) continue;
       if (town.edges.some(e => distance(p, project(p, nodes.get(e.a), nodes.get(e.b))) < roadWidth(e) / 2 + 0.17)) continue;
+      if (waterBlocks(town, { ...p, type: 'lightPost' })) continue;
       fallback ??= p;
       if (town.items.some(item => item.type === 'airfield' ? runwayGap(item, p) < 0.27 :
           distance(item, p) < radius(item) + 0.27)) continue;

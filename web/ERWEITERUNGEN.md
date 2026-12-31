@@ -15,7 +15,7 @@ Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 
 
 **Warum 4,99 €?** Ein einziges Mal bezahlen und die begonnene Stadt sofort weiterbauen ist leicht zu erklären. Die fünf Basisfahrzeuge, sieben Gebäude und fünf Bäume bleiben auch ohne Kauf komplett auswählbar. Speichern, Laden, Bearbeiten, Pausieren, Größenwahl und alle Eingabemethoden bleiben frei. Die Vollversion braucht für eine spielbare Stadt kein Zusatzpack. Kein Abo und keine Spielwährung.
 
-Brücken, Tunnel und Ampeln gehören zum Grundspiel. Beim Straßennetz zählen Brücken und Tunnel mit ihrer gezeichneten Länge. Eine Ampelanlage gehört zur Kreuzung. Beim Zaun zählt jedes Stück zwischen zwei gesetzten Punkten als ein Objekt.
+Brücken, Tunnel, Ampeln, Flüsse und Seen gehören zum Grundspiel. Jeder gezeichnete Fluss und jeder See zählen als ein Objekt. Beim Straßennetz zählen Brücken und Tunnel mit ihrer gezeichneten Länge. Eine Ampelanlage gehört zur Kreuzung. Beim Zaun zählt jedes Stück zwischen zwei gesetzten Punkten als ein Objekt.
 
 ### Faire Grenzen
 
@@ -23,7 +23,7 @@ Brücken, Tunnel und Ampeln gehören zum Grundspiel. Beim Straßennetz zählen B
 - Jedes gesetzte Spielzeug zählt als ein Objekt, einschließlich seiner beweglichen Teile. Ein Flughafen mit Startbahn und Flugzeug, Tower und Terminal zählt somit drei Objekte. Jedes Straßenfahrzeug belegt einen Fahrzeugplatz. Gespeicherte Fahrzeuge ohne Platz brauchen vor dem Verkauf eine sichtbare Parkliste mit Entfernen-Funktion.
 - Die Grenzen gelten pro Stadt für den aktuellen Bestand. Löschen gibt Platz zurück. Alte Teststände bleiben lesbar und spielbar. Ist ein Wert schon zu hoch, darf nur dieser Wert nicht weiter steigen. Rückgängig und Wiederherstellen dürfen keinen Stand zerstören.
 - Beim letzten freien Auto, ab 13 Objekten oder 2,40 m einmal dezent den Rest anzeigen. Während des Zeichnens die voraussichtliche Länge einblenden. Bei Überschreitung bleibt der Entwurf stehen. Beispieltext „Dir fehlen 35 cm Straße. Kürze die Strecke oder baue mit der Vollversion weiter.“ Auswahl „Weiter planen“ und „Vollversion · 4,99 €“. Keine Kaufaufforderung beim Start, keine Zeitlimits, keine künstliche Verknappung.
-- Die aktuelle Engine hat technische Grenzen von 500 Straßenabschnitten, 200 Spielzeugen, 200 Zaunstücken und 32 Autos. Vor einem Verkaufsversprechen „unbegrenzt“ müssen größere Städte auf mehreren Geräten getestet und die starren Grenzen durch eine geeignete Leistungsstrategie ersetzt werden. Bis dahin lautet die Aussage „ohne Gratisgrenzen“.
+- Die aktuelle Engine hat technische Grenzen von 500 Straßenabschnitten, 200 Spielzeugen, 200 Zaunstücken, 64 Gewässern und 32 Autos. Vor einem Verkaufsversprechen „unbegrenzt“ müssen größere Städte auf mehreren Geräten getestet und die starren Grenzen durch eine geeignete Leistungsstrategie ersetzt werden. Bis dahin lautet die Aussage „ohne Gratisgrenzen“.
 
 ### Was wir zuerst testen
 
@@ -64,7 +64,7 @@ Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zur�
 
 ## So lässt sich die erste Serie testen
 
-**Ohne Headset** zeigt „Probefahrt“ eine laufende 3D-Stadt. Zwölf Fahrzeuge teilen sich einen Rundkurs, acht davon haben Aufträge. In „Spielzeug ansehen“ lassen sich alle 109 Einträge der Spielzeugkiste drehen. Darin enthalten sind 17 Basisangebote und 92 aus den dreizehn Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
+**Ohne Headset** zeigt „Probefahrt“ eine laufende 3D-Stadt. Zwölf Fahrzeuge teilen sich einen Rundkurs, acht davon haben Aufträge. In „Spielzeug ansehen“ lassen sich alle 111 Einträge der Spielzeugkiste drehen. Darin enthalten sind 19 Basisangebote und 92 aus den dreizehn Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
 
 **Im Headset** lässt sich die Vorführung unter „Meine Stadt“ frei platzieren. Die eigene Stadt bleibt erhalten. Für einen eigenen Test empfiehlt sich eine kleine Straße mit Wendepunkten. Unter „Autos“ liegen Straßenpflege, Eisrunde und Baustelle mit Fahrzeugen und Zubehör zusammen. Den Bauplatz und die Ziegelpalette an unterschiedliche Stellen neben der Straße setzen. Den Kipper auf die Straße stellen und warten, bis das Dach aufgesetzt wird. Einmal nach der ersten Lieferung schließen und wieder öffnen. Das Erdgeschoss sollte erhalten bleiben. Ein fertiges Haus braucht keine weitere Lieferung.
 
@@ -81,7 +81,7 @@ Die zweite Serie bringt neue Verkehrssysteme und Aufgaben ins Spiel. Alle folgen
 | Nr. | Pack | Konkreter Inhalt und Spielidee | Preisidee |
 | --- | --- | --- | ---: |
 | 14 | Kleine Eisenbahn | Lok, Personenwagen, Güterwagen, Bahnhof, Gleise, Weiche und Schranke. Schienen zeichnen und die Autos vor dem Zug anhalten lassen. | 2,99 € |
-| 15 | Hafen und Fähre | Wasserflächen, Kai, Kran, Frachter, Leuchtturm und Autofähre. Zwei getrennte Straßennetze mit einer schiffbaren Strecke verbinden. | 2,99 € |
+| 15 | Hafen und Fähre | Kai, Kran, Frachter, Leuchtturm und Autofähre für die selbst gezeichneten Flüsse und Seen. Zwei getrennte Straßennetze mit einer schiffbaren Strecke verbinden. | 2,99 € |
 | 16 | Ballonpost | Ballonkorb, drei Hüllen, Windfähnchen und Landematte. Mit dem Brenner steigen, über die Stadt treiben und eine Sendung im Ziel abwerfen. | 1,99 € |
 | 17 | Dinosauriergrabung | Sandfeld, Pinsel, Fossilien, Museum und drei Dinosaurier. Fundstücke freilegen und im Museum zu einem Skelett zusammensetzen. | 1,99 € |
 | 18 | Hoch hinaus | Mehrstöckiges Parkhaus mit Schranke, Parkdeck und Aufzug. Eine Hochstraße an den zweiten Stock anschließen. Belegte Plätze zählen, Autos einparken und später wieder in den Verkehr lassen. | 2,99 € |

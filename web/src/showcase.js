@@ -1,3 +1,4 @@
+import { addWater } from './water.js';
 import { addCable } from './cable.js';
 import { addPath, blank, point } from './map.js';
 import { firstServiceCar } from './services.js';
@@ -107,7 +108,7 @@ export function showcase() {
     [-10.28, -2.79], [-9.68, -1.48], [-9.56, 1.03], [-4.88, 3.72],
     [9.44, -3.91], [9.63, 0.91],
     [-9.68, -10.66], [2.28, -10.79], [6.55, -10.25],
-    [10.76, -9.36], [14.59, -4.7], [14.45, 4.5], [10.49, 8.91],
+    [10.76, -9.36], [14.45, 4.5], [10.49, 8.91],
     [7.6, 10.36], [6, 10.82], [2.06, 11.23], [-2.42, 10.69],
     [-6.19, 11.18], [-11.47, 4.04], [-13.94, 8.64], [-9.84, 10.99],
     [-16.12, 8.68], [-16.1, -12.35], [-13.12, -12.65],
@@ -118,5 +119,12 @@ export function showcase() {
   put('alpine', 1, -5.4, -11.7, 0.28);
   put('alpine', 2, -8.45, -12.3, 0.35);
   addCable(town, point(-3.1, -13.14), point(6.8, -13.16));
+  // The river flows down the eastern side of the board into a second lake.
+  addWater(town, 'lake', [point(15.55, -11.8), point(17, -11.8)]);
+  addWater(town, 'river', [
+    point(15.52, -11.54), point(15.65, -9.6), point(15.98, -8.6), point(15.87, -7.57),
+    point(15.15, -5.7), point(15.96, -3.76), point(15.97, -1.62),
+  ]);
+  addWater(town, 'lake', [point(15.88, -1.3), point(17.04, -1.3)]);
   return town;
 }
