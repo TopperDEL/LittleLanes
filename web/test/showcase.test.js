@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Box3, Matrix4 } from 'three';
+import { OBB } from 'three/addons/math/OBB.js';
+import { makeModel } from '../src/models.js';
 import { blocked, distance, nearest, onRoad, radius, streetOverlaps } from '../src/map.js';
 import { showcase } from '../src/showcase.js';
 import { Services } from '../src/services.js';
@@ -59,6 +62,9 @@ test('all eight showcase services pick up and return to base in the first 35 sec
   const pickedUp = new Set(), returned = new Set();
   const cars = traffic.cars;
   const previous = structuredClone(cars);
+  const bounds = cars.map(car => new Box3().setFromObject(makeModel('car', car.variant), true));
+  const bodies = cars.map(() => new OBB());
+  const rotation = new Matrix4();
   for (let frame = 0; frame < 35 * 60; frame++) {
     traffic.update(1 / 60);
     jobs.step(1 / 60, traffic);
@@ -70,17 +76,16 @@ test('all eight showcase services pick up and return to base in the first 35 sec
       const car = cars[i];
       assert.ok(distance(car, previous[i]) < 0.034);
       Object.assign(previous[i], car);
+      // Measure the actual model, including off-centre utility vehicles.
+      // Touching bumpers are allowed, overlapping corners are not.
+      const body = bodies[i].fromBox3(bounds[i]);
+      body.halfSize.addScalar(-1e-7);
+      body.rotation.setFromMatrix4(rotation.makeRotationY(car.yaw));
+      body.center.applyMatrix3(body.rotation);
+      body.center.x += car.x;
+      body.center.z += car.z;
       for (let j = 0; j < i; j++) {
-        const other = cars[j];
-        if (distance(car, other) > 1.46) continue;
-        // Check the nose and tail as well as the centre on bends.
-        for (const a of [-0.36, 0, 0.36]) {
-          for (const b of [-0.36, 0, 0.36]) {
-            const dx = car.x + a * Math.sin(car.yaw) - other.x - b * Math.sin(other.yaw);
-            const dz = car.z + a * Math.cos(car.yaw) - other.z - b * Math.cos(other.yaw);
-            assert.ok(Math.hypot(dx, dz) >= 0.74);
-          }
-        }
+        assert.ok(!body.intersectsOBB(bodies[j]), `cars ${i} and ${j}, frame ${frame}`);
       }
     }
   }

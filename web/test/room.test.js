@@ -121,6 +121,18 @@ test('a relaunched layout follows its original room anchor, not the new head pos
   assert.equal(log.pins.length, 0);
 });
 
+test('a saved enclosure alone restores its original room anchor', async () => {
+  const fences = [{ x: 1, z: 2, end: { x: 3, z: 4 } }];
+  const { room, frame, log } = setup({ ...save(), edges: [], fences });
+  assert.equal(room.locked, true);
+  await flush();
+  assert.deepEqual(log.lookups, ['original']);
+  frame.pose = pose(1, 0, 3, 0);
+  room.update(frame, head, 0);
+  assert.equal(log.restores, 1);
+  assert.equal(room.phase, 'ready');
+});
+
 test('missing or emulated tracking hides the world until recovery, without reloading edits', async () => {
   const { room, world, frame, log } = setup(save());
   await flush();

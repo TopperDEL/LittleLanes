@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CityStore, sameName } from '../src/city-store.js';
-import { addPath, blank, changeSection, demo, point, prune } from '../src/map.js';
+import { CityStore, playableTown, sameName } from '../src/city-store.js';
+import { CityLibrary } from '../src/city-library.js';
+import { addPath, addStructure, blank, changeSection, demo, occupied, point, prune } from '../src/map.js';
+import { addFence } from '../src/fences.js';
+import { isAnimal } from '../src/wildlife.js';
+import { toggleSignal } from '../src/signals.js';
+import { usage } from '../src/usage.js';
 import { variants } from '../src/packs.js';
 import { buildJob, firstServiceCar, Services } from '../src/services.js';
-import { resized, sampleOffset } from '../src/scale.js';
+import { metres, resized, sampleOffset } from '../src/scale.js';
 import { Traffic } from '../src/traffic.js';
 import { showcase } from '../src/showcase.js';
 
@@ -138,11 +143,12 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
+    if (type === 'fence') continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
       const item = { type, variant, x: town.items.length * 12, z: 12, yaw: Math.PI / 2 };
-      if (type === 'airfield' || type === 'stop' || (type === 'depot' && variant === buildJob))
+      if (type === 'airfield' || type === 'stop' || isAnimal(item) || (type === 'depot' && variant === buildJob))
         item.id = town.serial++;
       if (type === 'lightPost') {
         item.pair = town.serial++;
@@ -151,9 +157,91 @@ test('every selectable toy can share one save using the same ID rules as the XR 
       town.items.push(item);
     }
   }
+  assert.equal(addFence(town, point(0, 4), point(6, 4)), '');
   const store = new CityStore(new Storage());
   const { id } = store.save('Alle Packs', town);
   assert.deepEqual(store.read(id), town);
+});
+
+test('legacy animal IDs migrate once and only on the working copy', () => {
+  const town = blank(), storage = new Storage(), store = new CityStore(storage);
+  town.items.push(
+    { type: 'animal', variant: 2, x: -3, z: 0 },
+    { type: 'woodland', variant: 4, x: 0, z: 0, id: town.serial++ },
+    { type: 'woodland', variant: 5, x: 3, z: 0 },
+    { type: 'woodland', variant: 6, x: 6, z: 0 },
+  );
+  const entry = store.save('Waldweg', town);
+  const snapshot = storage.getItem(storage.key(0)), active = store.read(entry.id);
+  assert.deepEqual(active.items.map(o => o.id), [2, 1, 3, undefined]);
+  assert.equal(active.serial, 4);
+  assert.deepEqual(playableTown(town), active);
+  assert.deepEqual(playableTown(active), active);
+  assert.deepEqual(store.read(entry.id), active);
+  assert.equal(storage.getItem(storage.key(0)), snapshot);
+  assert.equal(town.serial, 2);
+  assert.equal(town.items[0].id, undefined);
+  for (const id of [1, 0, 4, null, '2']) {
+    active.items[0].id = id;
+    assert.throws(() => store.save('Waldweg', active, entry), /Ungültig/);
+  }
+});
+
+test('a fence-only town keeps its placement and its previous-session copy', () => {
+  const town = { ...blank(), size: 35 };
+  assert.equal(occupied(null), false);
+  assert.equal(occupied(town), false);
+  assert.equal(addFence(town, point(2, 4), point(10, -2)), '');
+  assert.equal(occupied(town), true);
+  assert.deepEqual(usage(town), { road: 0, objects: 1, cars: 0 });
+  const target = point(2, 3);
+  assert.deepEqual(sampleOffset(town, target), point(2 - 6 * metres(town), 3 - metres(town)));
+  const next = resized(town, 1);
+  for (const axis of ['x', 'z']) {
+    const f = town.fences[0], g = next.fences[0];
+    assert.ok(Math.abs(f[axis] * metres(town) - g[axis] * metres(next)) < 1e-10);
+    assert.ok(Math.abs(f.end[axis] * metres(town) - g.end[axis] * metres(next)) < 1e-10);
+  }
+  const library = new CityLibrary({ state: () => ({ occupied: false }), notify() {} },
+    { saved: town, openCity() {} });
+  library.selected = { name: 'Andere Stadt' };
+  library.layout = demo();
+  library.open(null);
+  assert.deepEqual(library.previous.data, town);
+  town.fences.length = 0;
+  assert.equal(library.previous.data.fences.length, 1);
+});
+
+test('structures, signals and fences round-trip and malformed records cannot replace them', () => {
+  const town = { ...blank(), size: 35 }, store = new CityStore(new Storage());
+  addPath(town, [point(-20, 0), point(20, 0)]);
+  addPath(town, [point(0, -6), point(0, 6)]);
+  assert.equal(toggleSignal(town, point(0, 0)), '');
+  for (const [structure, x] of [['bridge', -10], ['tunnel', 10]]) {
+    assert.equal(addStructure(town, point(x, -9), point(x, 9), { structure }), '');
+  }
+  assert.equal(addFence(town, point(1, 5), point(4, 5)), 'Lass die Straße frei.');
+  assert.equal(addFence(town, point(3, 5), point(6, 5)), '');
+  const first = store.save('Überführung', town);
+  assert.deepEqual(store.read(first.id), town);
+  const enlarged = resized(town, 1);
+  assert.deepEqual(store.read(store.save('Groß', enlarged).id), enlarged);
+  for (const corrupt of [
+    city => { city.nodes.find(n => n.signal).signal = 1; },
+    city => { city.edges.at(-1).structure = 'unknown'; },
+    city => { city.edges[0].structure = 'bridge'; city.nodes[0].x = -2; },
+    city => { city.fences = {}; },
+    city => { city.fences = Array(201).fill(city.fences[0]); },
+    city => { city.fences[0].end = null; },
+    city => { city.fences[0].end.x = Infinity; },
+    city => { city.fences[0].end = point(3, 5); },
+    city => { city.items.push({ type: 'fence', variant: 0, x: 1, z: 2 }); },
+  ]) {
+    const copy = structuredClone(town);
+    corrupt(copy);
+    assert.throws(() => store.save(first.name, copy, first), /Ungültig/);
+  }
+  assert.deepEqual(store.read(first.id), town);
 });
 
 test('live construction callbacks save all three stages as independent snapshots', () => {

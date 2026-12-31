@@ -103,8 +103,9 @@ function makeTour(dialog, renderer) {
   function draw() {
     if (!dialog.open || document.hidden) return;
     for (const { car, mesh } of cars) {
-      mesh.position.set(car.x, 0.014, car.z);
-      mesh.rotation.y = car.yaw;
+      mesh.visible = !car.hidden;
+      mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
+      mesh.rotation.set(car.pitch ?? 0, car.yaw, 0, 'YXZ');
     }
     renderer.render(scene, camera);
   }
@@ -114,7 +115,7 @@ function makeTour(dialog, renderer) {
     previous = now;
     traffic.update(dt);
     routes.step(dt, traffic);
-    land.step(dt, routes.stops);
+    land.step(dt, routes.stops, routes.sites, traffic.time);
     draw();
     frame = requestAnimationFrame(animate);
   }

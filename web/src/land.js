@@ -3,6 +3,10 @@ import { buildJob } from './services.js';
 import { skyTraffic } from './sky.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
+import { Wildlife, isAnimal } from './wildlife.js';
+import { fenceModel } from './fences.js';
+import { signalDisplay } from './signals.js';
+import { structureModel, structureGrade, RAMP_LENGTH } from './structures.js';
 import * as T from 'three';
 import { metres } from './scale.js';
 import { makeModel, makeGarland } from './models.js';
@@ -414,6 +418,7 @@ export function landscape(world, sun) {
     // Roads include every driveable point. Include freestanding toys too,
     // leaving room for the widest lane and the shadow of a windmill.
     const points = [...town.nodes, ...town.items];
+    for (const fence of town.fences ?? []) points.push(fence, fence.end);
     shadows.visible = points.length > 0;
     if (!points.length) points.push({ x: 0, z: 0 });
     // Cover the airborne part of both mirrored turns as well as the strip.
@@ -525,6 +530,77 @@ export function landscape(world, sun) {
   world.add(destinations);
   const flights = skyTraffic(world, batch);
   const weather = streetWeather(world, batch);
+  const signals = signalDisplay(world, batch);
+  const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
+  const pose = new T.Object3D();
+  world.add(herd);
+
+  // One draw per species. Keep the instance buffers separate from the
+  // static toy batch so moving a herd never rebuilds the surrounding town.
+  function showAnimals() {
+    for (const mesh of herd.children) {
+      mesh.userData.ids.forEach((id, i) => {
+        const p = wildlife.poses.get(id);
+        pose.position.set(p.x, p.y, p.z);
+        pose.rotation.set(0, p.yaw, p.roll, 'YXZ');
+        pose.updateMatrix();
+        mesh.setMatrixAt(i, pose.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  function rebuildAnimals(items) {
+    for (const mesh of herd.children) mesh.dispose();
+    herd.clear();
+    const groups = new Map();
+    for (const item of items) {
+      if (!isAnimal(item)) continue;
+      const key = item.type + '/' + item.variant;
+      if (!animalModels.has(key)) animalModels.set(key, batch(makeModel(item.type, item.variant)).geometry);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item.id);
+    }
+    for (const [key, ids] of groups) {
+      const mesh = new T.InstancedMesh(animalModels.get(key), paint, ids.length);
+      mesh.name = key;
+      mesh.userData.ids = ids;
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      herd.add(mesh);
+    }
+    showAnimals();
+  }
+
+  let structures;
+  function rebuildStreets(town) {
+    const flat = town.edges.filter(e => !e.structure);
+    hasRoads = flat.length > 0;
+    if (hasRoads) redraw(roads, { ...town, edges: flat });
+    else map.dispose();
+    if (structures) {
+      world.remove(structures);
+      structures.geometry.dispose();
+      structures = null;
+    }
+    if (flat.length === town.edges.length) return;
+    const nodes = new Map(town.nodes.map(n => [n.id, n]));
+    const degree = new Map();
+    for (const edge of town.edges) {
+      for (const id of [edge.a, edge.b]) degree.set(id, (degree.get(id) ?? 0) + 1);
+    }
+    const group = new T.Group();
+    for (const edge of town.edges) {
+      if (!edge.structure) continue;
+      group.add(structureModel(edge, nodes.get(edge.a), nodes.get(edge.b), {
+        capStart: degree.get(edge.a) === 1,
+        capEnd: degree.get(edge.b) === 1,
+      }));
+    }
+    structures = batch(group);
+    structures.name = 'structures';
+    world.add(structures);
+  }
 
   const mill = makeModel('windmill');
   const blades = mill.getObjectByName('sails');
@@ -556,8 +632,8 @@ export function landscape(world, sun) {
         indices = [];
       // A single ribbon follows the bend, with shared vertices between
       // segments. Changing selection never re-uploads the asphalt texture.
-      if (edges.length)
-        for (const { points, width } of streetRuns({ nodes: network.nodes, edges })) {
+      if (edges.length) {
+        for (const { points, width } of streetRuns({ nodes: network.nodes, edges: edges.filter(e => !e.structure) })) {
           const { offset } = line(points);
           for (let i = 0; i < points.length; i++) {
             const base = vertices.length / 3;
@@ -567,12 +643,30 @@ export function landscape(world, sun) {
             if (i < points.length - 1) indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
           }
         }
+        // Follow the deck and the two tunnel ramps. A flat selection
+        // through a tunnel would paint over the crossing road instead.
+        for (const edge of edges) {
+          if (!edge.structure) continue;
+          const a = network.nodes.find(n => n.id === edge.a), b = network.nodes.find(n => n.id === edge.b);
+          const length = distance(a, b), dx = (b.x - a.x) / length, dz = (b.z - a.z) / length;
+          const half = roadWidth(edge) / 2 - 0.13;
+          for (let i = 0; i <= 33; i++) {
+            const s = i < 17 ? i * RAMP_LENGTH / 16 : length - (33 - i) * RAMP_LENGTH / 16;
+            const x = a.x + dx * s, z = a.z + dz * s;
+            const y = structureGrade(edge, length, s / length).height + 0.028;
+            const base = vertices.length / 3;
+            vertices.push(x + dz * half, y, z - dx * half, x - dz * half, y, z + dx * half);
+            if (i < 33 && (i !== 16 || edge.structure === 'bridge'))
+              indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          }
+        }
+      }
       selection.geometry.dispose();
       selection.geometry = new T.BufferGeometry();
       selection.geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
       selection.geometry.setIndex(indices);
     }
-    selection.visible = roads.visible && selection.geometry.index.count > 0;
+    selection.visible = roadsVisible && selection.geometry.index.count > 0;
   }
   function setRoadsVisible(visible) {
     roadsVisible = visible;
@@ -580,26 +674,29 @@ export function landscape(world, sun) {
     highlight(selected);
   }
 
-  function rebuild(town) {
+  function rebuild(town, seconds = 0) {
     setEvening(town.evening);
     flights.sync(town.items);
     weather.step();
+    signals.sync(town, seconds);
+    // Older layouts and preview scenes can lack persistent animal IDs.
+    const toys = town.items.map((item, i) => isAnimal(item) && item.id == null ? { ...item, id: -1 - i } : item);
+    wildlife.sync({ ...town, items: toys });
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
-    const key = JSON.stringify([town.size, town.nodes, town.edges]);
+    const key = JSON.stringify([town.size, town.nodes.map(n => [n.id, n.x, n.z]), town.edges]);
     if (key !== streetKey) {
       streetKey = key;
       network = town;
       selectionKey = undefined;
-      hasRoads = town.edges.length > 0;
-      if (hasRoads) redraw(roads, town);
-      else map.dispose();
+      rebuildStreets(town);
       setRoadsVisible(roadsVisible);
     }
     fitShadows(town);
-    const items = JSON.stringify(town.items);
-    if (items === toyKey) return;
+    const items = JSON.stringify([toys, town.fences]);
+    if (items === toyKey) return showAnimals();
     toyKey = items;
+    rebuildAnimals(toys);
     if (staticMesh) {
       world.remove(staticMesh);
       staticMesh.geometry.dispose();
@@ -610,7 +707,9 @@ export function landscape(world, sun) {
     buildings.clear();
     fair.clear();
     const group = new T.Group();
+    for (const fence of town.fences ?? []) group.add(fenceModel(fence));
     for (const item of town.items) {
+      if (isAnimal(item)) continue;
       if (item.type === 'depot' && item.variant === buildJob) {
         const { plot, levels } = siteParts();
         const base = plot.clone();
@@ -691,12 +790,12 @@ export function landscape(world, sun) {
       group.add(wire);
     }
     lighting.rebuild(group, town.items);
-    if (!town.items.length) return;
+    if (!group.children.length) return;
     staticMesh = batch(group);
     world.add(staticMesh);
   }
 
-  function step(dt, stops, sites) {
+  function step(dt, stops, sites, seconds) {
     for (const frame of buildings.children) {
       const site = sites?.get(frame.userData.id);
       if (!site) continue;
@@ -718,8 +817,13 @@ export function landscape(world, sun) {
     }
     flights.step(dt);
     weather.step(stops);
+    signals.step(seconds ?? rideTime);
+    wildlife.step(dt);
+    showAnimals();
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  const materials = [paint, roads.material, selection.material, shadows.material, weather.material, ...lighting.materials];
-  return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials };
+  const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
+    ...lighting.materials, ...signals.materials];
+  return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
+    animals: wildlife.poses };
 }

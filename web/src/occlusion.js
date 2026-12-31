@@ -135,7 +135,14 @@ function applyDepth(material, uniforms, xr, integer, eyes) {
       'uniform mat4 depthFromWorld; varying vec4 sensorClip; varying float fragmentHeight;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nfragmentHeight = (modelMatrix * vec4(transformed, 1.0)).y; sensorClip = depthFromWorld * modelMatrix * vec4(transformed, 1.0);',
+        `#include <project_vertex>
+        vec4 depthPosition = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          depthPosition = instanceMatrix * depthPosition;
+        #endif
+        depthPosition = modelMatrix * depthPosition;
+        fragmentHeight = depthPosition.y;
+        sensorClip = depthFromWorld * depthPosition;`,
       );
     // Opaque toys write premultiplied RGBA directly to the transparent XR
     // target. Roads, shadows and previews already use normal alpha blending.

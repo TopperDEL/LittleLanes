@@ -235,6 +235,7 @@ test('toy, road and shadow shader hooks all run after colour output', () => {
   for (const source of [ShaderLib.lambert, ShaderLib.basic, ShaderLib.shadow]) {
     const shader = compile(paint, source);
     assert.match(shader.vertexShader, /fragmentHeight = /);
+    assert.match(shader.vertexShader, /#ifdef USE_INSTANCING\s+depthPosition = instanceMatrix/);
     assert.match(shader.fragmentShader, /#include <colorspace_fragment>[\s\S]*roomVisibility\(measured\)/);
     assert.match(shader.fragmentShader, /gl_FragColor.a \*= visibility/);
   }

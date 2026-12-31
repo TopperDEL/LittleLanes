@@ -1,3 +1,7 @@
+import { isAnimal } from './wildlife.js';
+import { addFence, fenceBlocks, hitFence, roadsHitFences, snapFence } from './fences.js';
+import { toggleSignal, pruneSignals } from './signals.js';
+import { structureGrade } from './structures.js';
 import { MIN_RUNWAY, MAX_RUNWAY, JET_RUNWAY, runwayFrom } from './runway.js';
 import { playableTown } from './city-store.js';
 import { addGarland, fitsGarland, removeToy } from './garlands.js';
@@ -18,6 +22,10 @@ import {
   validPoint,
   distance,
   addPath,
+  occupied,
+  MIN_STRUCTURE,
+  addStructure,
+  structureConflict,
   nearest,
   snap,
   prune,
@@ -90,6 +98,7 @@ function start() {
   let town = blank(),
     paused = false,
     tool = 'road',
+    roadMode = 'plain',
     models = { car: 0, house: 0, tree: 0 },
     audio,
     timer;
@@ -176,6 +185,7 @@ function start() {
       }
       const next = structuredClone(town);
       if (!changeSection(next, next.edges[town.edges.indexOf(edge)], after)) continue;
+      if (roadsHitFences(next)) continue;
       edit(next);
       if (i > 1) notify('Zu wenig Platz für die breitere Straße. Nächste passende Einstellung aktiv.');
       return;
@@ -203,7 +213,7 @@ function start() {
     if (p) ring.position.set(p.x, 0.056, p.z);
   }
   const guides = [];
-  function preview(points) {
+  function preview(points, width = roadWidth(drawing) - 0.26) {
     trace.clear();
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
@@ -212,19 +222,19 @@ function start() {
       m.position.set((a.x + b.x) / 2, 0.035, (a.z + b.z) / 2);
       m.rotation.order = 'YXZ';
       m.rotation.y = Math.atan2(a.z - b.z, b.x - a.x);
-      m.scale.set(distance(a, b) + 0.16, roadWidth(drawing) - 0.26, 1);
+      m.scale.set(distance(a, b) + 0.16, width, 1);
       trace.add(m);
     }
     handle(points.at(-1));
   }
-  let runwayStart, runwayTip, lightStart, post, sample, sampleTarget, trial, cityPreview;
+  let fenceStart, runwayStart, runwayTip, lightStart, post, sample, sampleTarget, trial, cityPreview;
   function cancelGarland() {
     lightStart = null;
     if (post) post.visible = false;
   }
   function cancel() {
     cancelGarland();
-    runwayStart = runwayTip = null;
+    fenceStart = runwayStart = runwayTip = null;
     if (sample) {
       sample = null;
       if (trial || cityPreview) {
@@ -252,7 +262,7 @@ function start() {
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
-      land.rebuild(layout);
+      land.rebuild(layout, resetCars ? 0 : traffic.time);
       markSelection();
     }
     if (resetCars) {
@@ -286,7 +296,7 @@ function start() {
     tone();
   }
   function undo() {
-    if (roadStart || drag || lightStart || runwayStart) {
+    if (roadStart || drag || lightStart || runwayStart || fenceStart) {
       cancel();
       return;
     }
@@ -313,6 +323,7 @@ function start() {
     selected = null;
     markSelection();
     tool = id;
+    roadMode = 'plain';
     if (id === 'edit' && !roadsVisible) {
       roadsVisible = true;
       land.setRoadsVisible(true);
@@ -323,8 +334,9 @@ function start() {
     if (!variants[tool]?.[i]) return;
     hideGhost();
     cancelGarland();
-    if (runwayStart) handle(null);
-    runwayStart = runwayTip = null;
+    trace.clear();
+    handle(null);
+    fenceStart = runwayStart = runwayTip = null;
     models[tool] = i;
     tone(395);
   }
@@ -350,7 +362,7 @@ function start() {
     return { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 };
   }
   function allowed(obj) {
-    return !blocked(obj, town.items) && !streetOverlaps(town, obj);
+    return !blocked(obj, town.items) && !streetOverlaps(town, obj) && !fenceBlocks(town, obj);
   }
   const cm = units => Math.round(units * metres(town) * 100) + ' cm';
   function runwayError(strip) {
@@ -398,8 +410,29 @@ function start() {
     edit(next, false);
     notify(strip.variant ? 'Landebahn für Jets und kleine Flugzeuge.' : 'Landebahn für kleine Flugzeuge.');
   }
+  function placeFence(a, b) {
+    if (!fenceStart && distance(a, b) < 0.36) {
+      fenceStart = snapFence(town, a);
+      handle(fenceStart);
+      return notify('Wähle den zweiten Zaunpfosten.');
+    }
+    const next = structuredClone(town);
+    if (next.fences?.length >= 200) return notify('200 Zaunstücke erreicht.');
+    const error = addFence(next, fenceStart ?? a, b);
+    if (error) {
+      handle(fenceStart);
+      return notify(error);
+    }
+    fenceStart = null;
+    edit(next, false);
+  }
   function hover(p) {
     if (drag) return;
+    if (current()?.[0] === 'fence') {
+      if (p && fenceStart) return preview([fenceStart, snapFence(town, p)], 0.15);
+      trace.clear();
+      return handle(p ? snapFence(town, p) : fenceStart);
+    }
     if (roadStart) {
       if (p) preview([roadStart, snap(town, p, roadStart)]);
       else {
@@ -435,7 +468,10 @@ function start() {
       const side = dx * (p.z - hit.at.z) - dz * (p.x - hit.at.x);
       const { direction } = profile(hit.edge);
       const backwards = direction === 'reverse' || (direction === 'both' && side < 0);
-      ghost.rotation.y = Math.atan2(dx, dz) + (backwards ? Math.PI : 0);
+      const grade = structureGrade(hit.edge, distance(hit.a, hit.b), distance(hit.a, hit.at) / distance(hit.a, hit.b));
+      ghost.position.y += Math.max(0, grade.height);
+      const pitch = grade.height > 0 ? Math.atan(grade.slope) * (backwards ? 1 : -1) : 0;
+      ghost.rotation.set(pitch, Math.atan2(dx, dz) + (backwards ? Math.PI : 0), 0, 'YXZ');
     } else ghost.rotation.y = obj.yaw;
   }
   function place(p) {
@@ -449,13 +485,21 @@ function start() {
     }
     const next = structuredClone(town);
     if (tool === 'erase') {
-      const car = traffic.cars.find((c) => distance(c, p) < 0.64);
+      const car = traffic.cars.find((c) => !c.hidden && distance(c, p) < 0.64);
       if (car) {
         traffic.remove(car.id);
         next.cars = next.cars.filter((c) => c.id !== car.id);
         return edit(next, false, false);
       }
-      const i = next.items.findIndex((o) => hitToy(o, p));
+      const fence = hitFence(next, p);
+      if (fence >= 0) {
+        next.fences.splice(fence, 1);
+        return edit(next, false);
+      }
+      const i = next.items.findIndex((o) => {
+        const pose = land.animals.get(o.id);
+        return hitToy(pose ? { ...o, ...pose } : o, p);
+      });
       if (i !== -1) {
         removeToy(next, i);
         return edit(next, false);
@@ -464,6 +508,7 @@ function start() {
       if (!onRoad(hit, 0.08)) return notify('Ziele auf ein Spielzeug oder eine Straße.');
       next.edges.splice(next.edges.indexOf(hit.edge), 1);
       prune(next);
+      pruneSignals(next);
       return edit(next);
     }
     const [type, variant] = current(),
@@ -471,7 +516,7 @@ function start() {
     if (type === 'car') {
       if (!onRoad(hit, 0.31)) return notify('Setze dein Auto auf eine Straße.');
       if (next.cars.length >= 32) return notify('Es sind schon 32 Autos unterwegs.');
-      const car = { id: next.serial++, variant, ...p };
+      const car = { id: next.serial++, variant, ...p, deck: hit.edge.structure ?? 'ground' };
       next.cars.push(car);
       if (!traffic.add(car)) return notify('Hier ist es voll. Wähle eine andere Stelle.');
       edit(next, false, false);
@@ -498,7 +543,7 @@ function start() {
       if (type === 'stop' || type === 'depot') {
         if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
       }
-      if (type === 'airfield' || type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
+      if (isAnimal(obj) || type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
       next.items.push(obj);
       edit(next, false);
     }
@@ -510,13 +555,15 @@ function start() {
 
     notify('');
     drag = { start: p, points: [roadStart || snap(town, p)] };
-    if (tool === 'road') handle(drag.points[0]);
+    if (tool === 'road' && roadMode !== 'signal') handle(drag.points[0]);
   }
   function move(p) {
     if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
-    if (!drag || tool !== 'road') return;
+    if (drag && current()?.[0] === 'fence')
+      return preview([fenceStart ?? snapFence(town, drag.start), snapFence(town, p)], 0.15);
+    if (!drag || tool !== 'road' || roadMode === 'signal') return;
     const q = p;
-    if (!roadStart && distance(q, drag.points.at(-1)) > 0.32 && drag.points.length < 170) drag.points.push(q);
+    if (roadMode === 'plain' && !roadStart && distance(q, drag.points.at(-1)) > 0.32 && drag.points.length < 170) drag.points.push(q);
     preview([...drag.points, snap(town, p, drag.points[0])]);
   }
   function up(p) {
@@ -526,7 +573,15 @@ function start() {
     trace.clear();
     handle(null);
     if (current()?.[0] === 'airfield') return placeRunway(start, p);
+    if (current()?.[0] === 'fence') return placeFence(start, p);
     if (tool !== 'road') return place(start);
+    if (roadMode === 'signal') {
+      const next = structuredClone(town);
+      const error = toggleSignal(next, p);
+      if (error) return notify(error);
+      traffic.syncSignals(next.nodes);
+      return edit(next, false);
+    }
     const end = snap(town, p, points[0]);
     if (!roadStart && distance(start, p) < 0.36 && points.length < 3) {
       roadStart = points[0];
@@ -544,10 +599,13 @@ function start() {
       return retry('Wähle einen etwas weiter entfernten Endpunkt.');
     const next = structuredClone(town);
     const stroke = next.serial;
-    addPath(next, path, drawing);
+    const error = roadMode === 'plain' ? addPath(next, path, drawing)
+      : addStructure(next, path[0], end, { ...drawing, structure: roadMode });
+    if (error) return retry(error);
     const added = { nodes: next.nodes, edges: next.edges.filter((e) => e.stroke === stroke) };
     if (!added.edges.length) return retry('Hier liegt bereits eine Straße. Wähle einen anderen Endpunkt.');
     if (next.edges.length > 500) return retry('500 Straßenabschnitte erreicht. Entferne zuerst eine Straße.');
+    if (roadsHitFences(added, next.fences)) return retry('Ein Zaun steht im Weg.');
     const obstacle = next.items.find((o) => streetOverlaps(added, o));
     if (obstacle) return retry('Ein Spielzeug ist im Weg. Wähle eine andere Strecke.');
     roadStart = null;
@@ -569,10 +627,19 @@ function start() {
     resize(step) {
       const next = resized(town, step, traffic.cars);
       if (next === town) return;
+      if (structureConflict(next)) return notify('Für die Rampen fehlt Platz.');
+      if (roadsHitFences(next) || next.items.some(o => fenceBlocks(next, o)))
+        return notify('Rund um den Zaun fehlt Platz.');
       if (runwayConflict(next))
         return notify('Die Flugbahn braucht mehr Platz. Versetze zuerst den Flugplatz.');
       cancel();
       edit(next);
+    },
+    roadMode(mode) {
+      if (tool !== 'road' || !['plain', 'bridge', 'tunnel', 'signal'].includes(mode)) return;
+      cancel();
+      roadMode = mode;
+      tone(395);
     },
     lanes() {
       configure('lanes');
@@ -608,6 +675,7 @@ function start() {
       handleId = id ?? null;
       height = y ?? 0;
       tool = 'road';
+      roadMode = 'plain';
       selected = null;
       town = layout;
       history.length = future.length = 0;
@@ -674,6 +742,7 @@ function start() {
       routes.clear();
       cancel();
       tool = 'road';
+      roadMode = 'plain';
       drawing = profile();
       selected = null;
       models = { car: 0, house: 0, tree: 0 };
@@ -706,7 +775,7 @@ function start() {
     },
     setHeight(y) {
       height = y;
-      if (town.edges.length || town.items.length) save();
+      if (occupied(town)) save();
     },
     state: () => ({
       tool,
@@ -716,18 +785,20 @@ function start() {
       paused,
       roadsVisible,
       message: $('toast').textContent,
-      occupied: !!(town.edges.length || town.items.length),
-      hasSave: !!(saved?.items.length || saved?.edges.length),
+      occupied: occupied(town),
+      hasSave: occupied(saved),
       choices: models,
       trialTours: trial?.routes.completed,
       trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
       roadStarted: !!roadStart,
+      roadMode,
+      minSpan: Math.ceil(MIN_STRUCTURE * metres(town) * 100) + ' cm',
       evening: !!(sample ?? town).evening,
       runwayTip: current()?.[0] === 'airfield' && (runwayTip ||
         ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
       lightStarted: !!lightStart,
-      undo: !!(history.length || roadStart || lightStart || runwayStart),
+      undo: !!(history.length || roadStart || lightStart || runwayStart || fenceStart),
       redo: !!future.length,
     }),
   };
@@ -756,12 +827,13 @@ function start() {
       const currentRoutes = trial?.routes ?? routes;
       traffic.update(dt);
       currentRoutes.step(dt, traffic);
-      land.step(dt, currentRoutes.stops, currentRoutes.sites);
+      land.step(dt, currentRoutes.stops, currentRoutes.sites, traffic.time);
     }
     for (const car of traffic.cars) {
       const obj = vehicles.get(car.id);
-      obj.position.set(car.x, 0.014, car.z);
-      obj.rotation.y = car.yaw;
+      obj.visible = !car.hidden;
+      obj.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
+      obj.rotation.set(car.pitch ?? 0, car.yaw, 0, 'YXZ');
     }
     renderer.render(scene, camera);
     resetDepthUnpack(renderer.getContext());

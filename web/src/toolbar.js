@@ -19,8 +19,9 @@ const tools = [
   ['erase', 'Radierer'],
   ['undo', 'Zurück'],
 ];
+const modes = { plain: 'Straße', bridge: 'Brücke', tunnel: 'Tunnel', signal: 'Ampel' };
 const hints = {
-  road: 'Zieh eine Straße.',
+  road: 'Straße ziehen oder für Optionen erneut tippen.',
   car: 'Setz mich auf die Straße!',
   house: 'Suche einen freien Platz.',
   tree: 'Suche einen freien Platz.',
@@ -220,7 +221,8 @@ export function makeToolbar() {
       const cx = x + w / 2;
       if (variants[id]) preview(variants[id][state.choices[id]], cx, 493, 155, id);
       else symbol(id, cx, primary ? 504 : 514);
-      text(id === 'road' && state.tool === 'edit' ? 'Ändern' : name, cx, 618, w - 28, primary ? 46 : 38);
+      const title = id === 'road' && active ? (state.tool === 'edit' ? 'Ändern' : modes[state.roadMode]) : name;
+      text(title ?? name, cx, 618, w - 28, primary ? 46 : 38);
       if (active) check(x + w - 30, 431);
       ctx.globalAlpha = 1;
     });
@@ -300,20 +302,28 @@ export function makeToolbar() {
     }
     if (options) {
       street(state);
-      message(
-        hint || (state.selected ? 'Ändere die markierte Straße.' : hints[tool]),
-        43,
-        redo ? 1100 : 1410,
-      );
+      if (tool === 'road') {
+        const width = redo ? 1100 : 1410;
+        Object.entries(modes).forEach(([mode, name], i) => {
+          label('mode:' + mode, name, 915 + (i - 2) * width / 4, 33, width / 4,
+            mode === (state.roadMode ?? 'plain') ? gold : blue);
+        });
+      } else message(hint || (state.selected ? 'Ändere die markierte Straße.' : hints[tool]), 43, redo ? 1100 : 1410);
     } else {
       const selected = variants[tool]?.[state.choices[tool]];
       let tip = hints[tool];
+      if (tool === 'road') {
+        if (state.roadMode === 'signal') tip = 'Tippe auf eine Kreuzung, um Ampeln ein- oder auszuschalten.';
+        if (state.roadMode === 'bridge' || state.roadMode === 'tunnel')
+          tip = modes[state.roadMode] + ' gerade ziehen · ab ' + state.minSpan;
+      }
       if (selected) {
         const [type, variant] = selected;
         if (type === 'lightPost') tip = state.lightStarted
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
+        if (type === 'fence') tip = 'Ziehe einen Zaun oder tippe zwei Pfosten an.';
         if (type === 'airfield') tip = state.runwayTip || 'Ziehe eine Landebahn.';
         if (type === 'stop') tip = 'Am Straßenrand platzieren für ' + services[variant][0] + '.';
         if (type === 'depot') tip = variant === buildJob
@@ -492,6 +502,7 @@ export function makeToolbar() {
       state.direction,
       state.selected,
       state.roadStarted,
+      state.roadMode,
       state.lightStarted,
       state.runwayTip,
       state.evening,

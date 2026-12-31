@@ -55,6 +55,9 @@ function setup() {
     cancel() {
       calls.push('cancel');
     },
+    roadMode(mode) {
+      state.roadMode = mode;
+    },
     lanes() {
       calls.push('lanes');
     },
@@ -209,7 +212,7 @@ function canvasUI(t) {
 
 test('the default bar hides technical controls, consumes disabled areas and passes through clear space', (t) => {
   const { hit, tap, state, labels } = canvasUI(t);
-  assert.deepEqual(labels, ['Straße', 'Autos', 'Häuser', 'Natur', 'Radierer', 'Zurück', 'Zieh eine Straße.']);
+  assert.deepEqual(labels, ['Straße', 'Autos', 'Häuser', 'Natur', 'Radierer', 'Zurück', 'Straße ziehen oder für Optionen erneut tippen.']);
   assert.equal(hit(12, 12), undefined);
   assert.equal(hit(1650, 528), null);
   assert.equal(hit(102, 248), 'settings');
@@ -559,4 +562,19 @@ test('evening lights have a dedicated button in the surface dialog and trial', t
   tap(741, 370);
   assert.ok(labels.includes('Tageslicht'));
   assert.equal(menu.page, 'trial');
+});
+
+test('street button switches between drawing, spans and signals with undo and redo visible', t => {
+  const { tap, hit, state, menu, draw } = canvasUI(t);
+  state.undo = state.redo = true;
+  draw();
+  for (const [mode, x] of [['bridge', 775], ['tunnel', 1050], ['signal', 1325], ['plain', 500]]) {
+    tap(137, 507);
+    assert.equal(hit(1640, 76), 'redo');
+    assert.equal(hit(x, 84), 'mode:' + mode);
+    tap(x, 84);
+    assert.equal(state.roadMode, mode);
+    assert.equal(menu.page, 'build');
+    assert.equal(hit(x, 84), undefined);
+  }
 });

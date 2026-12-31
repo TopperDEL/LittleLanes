@@ -1,3 +1,4 @@
+import { fenceModel } from './fences.js';
 import { nightMarket, lightPost, garland } from './night-market.js';
 import { woodland } from './woodland.js';
 import { construction } from './construction.js';
@@ -303,6 +304,7 @@ const makers = {
 };
 
 export function makeModel(type, variant = 0) {
+  if (type === 'fence') return fenceModel({ x: -1, z: 0, end: { x: 1, z: 0 } });
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
   const model = new THREE.Group();
   makers[type](model, variant, parts);

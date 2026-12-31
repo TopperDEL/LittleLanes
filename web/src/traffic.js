@@ -1,8 +1,43 @@
 // Fixed-step traffic simulation on a directed lane graph.
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
-import { distance as dist, LANE_WIDTH, profile } from './map.js';
+import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
+import { structureGrade } from './structures.js';
 
 const TICK = 1 / 60;
+const EPS = 1e-8;
+const HALF_WIDTH = 0.3005;
+
+// Local -Z/+Z extents measured from makeModel('car', variant). Keep the
+// asymmetric overhangs of utility vehicles without creating meshes at runtime.
+function bumpers(variant) {
+  if (variant === 5) return [0.5075, 0.5075];
+  if (variant >= 11 && variant <= 16) return [0.5675, 0.5675];
+  if (variant === 17) return [0.5625, 0.566];
+  if (variant === 18) return [0.567, 0.567581152];
+  if (variant >= 19 && variant <= 22) return [0.5625, 0.563];
+  if (variant === 23) return [0.549459284, 0.553];
+  if (variant === 24) return [0.564788591, 0.553];
+  if (variant === 25) return [0.544135793, 0.566];
+  return [0.5695, 0.5695];
+}
+
+// Opposite directions share a phase. A short all-red interval lets the
+// last vehicle clear the junction before cross traffic starts.
+export function signalState(node, dx, dz, seconds) {
+  if (!node.signal) return 'green';
+  const across = Math.abs(dx) === Math.abs(dz) ? dx * dz >= 0 : Math.abs(dx) > Math.abs(dz);
+  const phase = (seconds + (across ? 0 : 6)) % 12;
+  return phase < 4.5 ? 'green' : phase < 5.5 ? 'yellow' : 'red';
+}
+
+function cruiseSpeed(variant) {
+  if (variant === 1) return 2.65; // sports car
+  if (variant === 2 || variant === 9) return 1.34; // bus, delivery van
+  if ([14, 16, 17, 18, 19, 23, 24, 25].includes(variant)) return 1.69; // heavy service vehicles
+  if (variant === 6 || (variant >= 11 && variant <= 13)) return 1.9;
+  return 1.8;
+}
+
 const along = (p, edge, t) => ({ x: p.x + edge.dx * t, z: p.z + edge.dz * t });
 // Trim outer lanes earlier so a right turn clears the inside of a wide junction.
 const bend = (side) => 1.25 + Math.max(0, Math.abs(side) - LANE_WIDTH / 2);
@@ -18,6 +53,7 @@ function lanes({ nodes, edges }) {
     if (!start || !end || !(dist(start, end) > 0.001)) continue;
     start.degree++;
     end.degree++;
+    for (const p of [start, end]) p.clearance = Math.max(p.clearance ?? 0, roadWidth(edge) / 2 + 0.73);
     const oneWay = direction !== 'both';
     const addDirection = (from, to) => {
       const length = dist(from, to);
@@ -26,7 +62,7 @@ function lanes({ nodes, edges }) {
       for (let lane = 0; lane < count; lane++) {
         const side = LANE_WIDTH * (oneWay ? lane - (count - 1) / 2 : lane + 0.5);
         const offset = (p) => ({ x: p.x - dz * side, z: p.z + dx * side });
-        const road = { from, to, length, dx, dz, side, lane, count, start: offset(from), end: offset(to) };
+        const road = { edge, from, to, length, dx, dz, side, lane, count, start: offset(from), end: offset(to) };
         from.exits.push(road);
         to.arrivals.push(road);
         roads.push(road);
@@ -71,14 +107,15 @@ class Path {
     this.seed = seed;
     this.samples = [{ ...along(road.start, road, t), s: 0, dx: road.dx, dz: road.dz }];
     this.at = 0;
+    this.signals = [];
     this.limit = Infinity;
     this.extend();
   }
 
-  append(p, dx, dz) {
+  append(p, dx, dz, road = this.road, uTurn = false) {
     const last = this.samples.at(-1);
     const length = dist(p, last);
-    if (length > 1e-6) this.samples.push({ ...p, dx, dz, s: last.s + length });
+    if (length > 1e-6) this.samples.push({ ...p, dx, dz, road, uTurn, s: last.s + length });
   }
 
   extend() {
@@ -86,6 +123,13 @@ class Path {
       // A local PRNG keeps the same scene reproducible across refresh rates.
       this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
       const r = this.road;
+      // Keep approach positions even before a light is installed. A live
+      // toggle can then use the existing route without resetting the town.
+      if (r.to.signal || r.to.degree >= 3) {
+        const last = this.samples.at(-1);
+        const stop = last.s + dist(last, r.end) - r.to.clearance;
+        this.signals.push({ s: Math.max(this.at, stop), road: r });
+      }
       if (!r.next.length) {
         this.append(r.end, r.dx, r.dz);
         this.limit = this.samples.at(-1).s;
@@ -117,6 +161,7 @@ class Path {
           { x: axis('x'), z: axis('z') },
           length ? dx / length : next.dx,
           length ? dz / length : next.dz,
+          i <= 6 ? r : next, reverse,
         );
       }
       this.road = next;
@@ -126,8 +171,11 @@ class Path {
   sample(offset, out) {
     const s = this.at + offset,
       points = this.samples;
+    out.grade = null;
     if (s >= this.limit) {
       const last = points.at(-1);
+      out.edge = this.road.edge;
+      out.uTurn = false;
       out.x = last.x;
       out.z = last.z;
       out.dx = last.dx;
@@ -146,10 +194,25 @@ class Path {
     const length = Math.hypot(dx, dz);
     out.dx = length ? dx / length : b.dx;
     out.dz = length ? dz / length : b.dz;
+    const r = b.road;
+    out.edge = r.edge;
+    out.uTurn = b.uTurn && (a.uTurn || t > 0);
+    if (r.edge.structure) {
+      const progress = (out.x - r.start.x) * r.dx + (out.z - r.start.z) * r.dz;
+      out.grade = structureGrade(r.edge, r.length, progress / r.length);
+    }
+  }
+
+  stopDistance(time) {
+    for (const { s, road } of this.signals) {
+      if (signalState(road.to, road.dx, road.dz, time) !== 'green') return Math.max(0, s - this.at);
+    }
+    return Infinity;
   }
 
   advance(distance) {
     this.at = Math.min(this.limit, this.at + distance);
+    while (this.signals.length && this.signals[0].s < this.at - 1e-8) this.signals.shift();
     while (this.samples.length > 1 && this.samples[1].s <= this.at) this.samples.shift();
     this.extend();
   }
@@ -167,12 +230,26 @@ function preview(driver, distance) {
     if (i <= 2) {
       p.x = center.x + (i - 1) * 0.36 * center.dx;
       p.z = center.z + (i - 1) * 0.36 * center.dz;
+      p.grade = center.grade;
     } else {
       path.sample(distance + (i - 2) * 0.36, p);
       p.x += 0.36 * p.dx;
       p.z += 0.36 * p.dz;
     }
   }
+}
+
+// Test the four axes of the two oriented body rectangles. This allows
+// bumper contact on straights and accounts for swinging corners in bends.
+function bodiesOverlap(a, p, b, q, alignment) {
+  const dx = q.x - p.x + b.offset * q.dx - a.offset * p.dx;
+  const dz = q.z - p.z + b.offset * q.dz - a.offset * p.dz;
+  const cross = Math.abs(p.dx * q.dz - p.dz * q.dx);
+  const width = HALF_WIDTH * (1 + alignment);
+  return Math.abs(dx * p.dx + dz * p.dz) < a.half + b.half * alignment + HALF_WIDTH * cross - EPS &&
+    Math.abs(dx * q.dx + dz * q.dz) < b.half + a.half * alignment + HALF_WIDTH * cross - EPS &&
+    Math.abs(dx * p.dz - dz * p.dx) < width + b.half * cross - EPS &&
+    Math.abs(dx * q.dz - dz * q.dx) < width + a.half * cross - EPS;
 }
 
 function blocker(driver, traffic) {
@@ -182,12 +259,26 @@ function blocker(driver, traffic) {
     const dx = other.pose.x - candidate[1].x,
       dz = other.pose.z - candidate[1].z;
     if (dx * dx + dz * dz > 20) continue;
-    for (const p of candidate) {
+    // Reserve a crossing path only for conflicting directions. Cars in a
+    // queue can move right up to each other's bumpers, including on spawn.
+    const p0 = candidate[1], q0 = other.occupied[1];
+    const alignment = p0.dx * q0.dx + p0.dz * q0.dz;
+    // At a U-turn the leading vehicle can face sideways while still
+    // sharing its approach lane. Give it space to complete its turn.
+    const turning = p0.edge === q0.edge && (p0.uTurn || q0.uTurn);
+    if (alignment > 0.6 || turning) {
+      if (Math.abs((p0.grade?.height ?? 0) - (q0.grade?.height ?? 0)) < 1 &&
+          bodiesOverlap(driver, p0, other, q0, Math.abs(alignment))) return other;
+      continue;
+    }
+    for (let i = 0; i < candidate.length; i++) {
+      const p = candidate[i];
       for (let j = 0; j < other.reserved; j++) {
         const q = other.occupied[j],
           x = p.x - q.x,
           z = p.z - q.z;
-        if (x * x + z * z < 0.74 ** 2) return other;
+        if (x * x + z * z < 0.74 ** 2 && Math.abs((p.grade?.height ?? 0) - (q.grade?.height ?? 0)) < 1)
+          return other;
       }
     }
   }
@@ -200,6 +291,11 @@ function accept(driver) {
   pose.x = p.x;
   pose.z = p.z;
   pose.yaw = Math.atan2(p.dx, p.dz);
+  if (p.grade || pose.height != null) {
+    pose.height = p.grade?.height ?? 0;
+    pose.pitch = -Math.atan(p.grade?.slope ?? 0);
+    pose.hidden = p.grade?.hidden ?? false;
+  }
   driver.proposed = driver.occupied;
   driver.occupied = proposed;
   driver.reserved = proposed.length;
@@ -207,9 +303,10 @@ function accept(driver) {
 }
 
 // Match the speed of a slower car on the same lane before the hard stop.
-function speedFor(driver, traffic) {
+function speedFor(driver, traffic, time) {
   const p = driver.occupied[1];
-  let speed = Math.min(driver.cruise, driver.speed + TICK * 4);
+  const desired = driver.cruise * (1 + 0.045 * Math.sin(time * 0.9 + driver.pose.id));
+  let speed = Math.min(desired, driver.speed + TICK * 4);
   for (const other of traffic) {
     if (other === driver) continue;
     const q = other.occupied[1];
@@ -217,11 +314,14 @@ function speedFor(driver, traffic) {
       dz = q.z - p.z,
       ahead = dx * p.dx + dz * p.dz;
     if (ahead <= 0 || ahead >= 4.2 || Math.abs(dx * p.dz - dz * p.dx) > 0.5) continue;
-    if (q.dx * p.dx + q.dz * p.dz > 0.92) {
-      speed = Math.min(speed, other.speed + 2 * (ahead - 3.05));
-    }
+    if (q.dx * p.dx + q.dz * p.dz <= 0.92) continue;
+    if (Math.abs((p.grade?.height ?? 0) - (q.grade?.height ?? 0)) >= 1) continue;
+    // Clip this tick to the remaining bumper gap as well. A car that
+    // catches its leader then matches its motion instead of braking to zero.
+    const gap = Math.max(0, ahead - driver.front - other.rear - EPS);
+    speed = Math.min(speed, other.speed + 2 * gap, gap / TICK);
   }
-  return Math.max(0.02, speed);
+  return Math.max(0, speed);
 }
 
 const discs = () => Array.from({ length: 7 }, () => ({}));
@@ -232,20 +332,33 @@ export class Traffic {
     this.drivers = [];
     this.cars = [];
     this.elapsed = 0;
+    this.ticks = 0;
     for (const car of cars) this.add(car);
   }
 
+  get time() { return this.ticks * TICK; }
+
+  syncSignals(nodes) {
+    const active = new Set(nodes.filter(n => n.signal).map(n => n.id));
+    for (const road of this.roads) road.to.signal = active.has(road.to.id);
+  }
+
   // Car edits keep every other driver's exact position, speed and planned turns.
-  add({ id, variant, x, z }) {
+  add({ id, variant, x, z, deck }) {
     if (![id, x, z].every(Number.isFinite) || this.cars.some((c) => c.id === id)) return false;
+    const [rear, front] = bumpers(variant);
+    // Multiplicative hashing spreads consecutive IDs across the speed range
+    // and preserves each driver's pace across saves and road edits.
+    const pace = (Math.imul(id, 2654435761) >>> 0) / 2 ** 32;
     const driver = {
       pose: { id, variant, x, z },
+      rear, front, half: (rear + front) / 2, offset: (front - rear) / 2,
       holdTicks: 0,
-      cruise: 1.6 + ((id * 17) % 41) / 100,
+      cruise: cruiseSpeed(variant) * (0.9 + 0.2 * pace),
       proposed: discs(),
       occupied: discs(),
     };
-    if (!this.place(driver)) return false;
+    if (!this.place(driver, deck)) return false;
     this.drivers.push(driver);
     this.cars.push(driver.pose);
     return true;
@@ -269,9 +382,10 @@ export class Traffic {
     return true;
   }
 
-  place(driver) {
+  place(driver, deck) {
     const { pose } = driver;
     const candidates = [];
+    const nearby = this.drivers.filter(d => d !== driver && dist(d.pose, pose) < 5);
     let best = Infinity;
     for (const road of this.roads) {
       const t = (pose.x - road.start.x) * road.dx + (pose.z - road.start.z) * road.dz;
@@ -284,12 +398,28 @@ export class Traffic {
       if (distance > best + 3.3) continue;
       best = Math.min(distance, best);
       const seen = new Set();
-      for (const shift of [0, -1.6, 1.6, -3.2, 3.2]) {
+      const length = driver.front + driver.rear;
+      const shifts = [0, -length, length, -2 * length, 2 * length];
+      // When a drop barely clips a bumper, offer that exact contact point
+      // before considering a more distant lane or moving a full car length.
+      for (const other of nearby) {
+        const q = other.occupied[1];
+        if (q.dx * road.dx + q.dz * road.dz < 1 - EPS) continue;
+        const dx = q.x - road.start.x, dz = q.z - road.start.z;
+        if (Math.abs(dx * road.dz - dz * road.dx) > EPS) continue;
+        const offset = dx * road.dx + dz * road.dz - t;
+        shifts.push(offset - driver.front - other.rear, offset + driver.rear + other.front);
+      }
+      for (const shift of shifts) {
         const at = Math.min(end, Math.max(start, t + shift));
         if (seen.has(at)) continue;
         seen.add(at);
         const gap = shift === 0 ? distance : dist(pose, along(road.start, road, at));
-        candidates.push({ road, at, gap });
+        // At a grade-separated crossing, a perpendicular lane can be
+        // closer to the pointer than either lane on the selected deck.
+        const level = road.edge.structure ?? 'ground';
+        const cost = gap + (deck && deck !== level ? 3.3 : 0);
+        candidates.push({ road, at, gap: cost });
       }
     }
     candidates.sort((a, b) => a.gap - b.gap);
@@ -319,6 +449,7 @@ export class Traffic {
     this.elapsed += Math.min(dtSeconds, 0.25);
     while (this.elapsed >= TICK) {
       this.elapsed -= TICK;
+      this.ticks++;
       for (const driver of this.drivers) driver.reserved = 3;
       for (const driver of this.drivers) {
         if (driver.holdTicks > 0) {
@@ -333,8 +464,13 @@ export class Traffic {
           if (driver.wait >= 0.65 && !this.enter(driver, sourceFor(driver.spawn), 0)) driver.wait = 0.4;
           continue;
         }
-        const speed = speedFor(driver, this.drivers);
-        const step = speed * TICK;
+        const stop = driver.path.stopDistance(this.time);
+        const speed = Math.min(speedFor(driver, this.drivers, this.time), Math.sqrt(8 * stop));
+        const step = Math.min(speed * TICK, stop);
+        if (step < 1e-10) {
+          driver.speed = driver.wait = 0;
+          continue;
+        }
         preview(driver, step);
         const ahead = blocker(driver, this.drivers);
         if (!ahead) {
@@ -344,7 +480,8 @@ export class Traffic {
         } else {
           driver.speed = 0;
           // A queue at a service stop is not a blocked junction.
-          driver.wait = ahead.holdTicks > 0 ? 0 : driver.wait + TICK;
+          driver.wait = ahead.holdTicks > 0 || ahead.path.stopDistance(this.time) < 1 ||
+            ahead.speed === 0 && ahead.wait === 0 ? 0 : driver.wait + TICK;
           // As in the original, recover from pathological user-drawn junctions.
           if (driver.wait > 5) {
             this.place(driver);

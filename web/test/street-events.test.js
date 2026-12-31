@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blank, point, addPath, nearest, onRoad, blocked } from '../src/map.js';
+import { blank, point, addPath, addStructure, nearest, onRoad, blocked } from '../src/map.js';
 import { firstServiceCar, services, Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 
@@ -117,4 +117,15 @@ test('street edits remove stale events, occupied shoulders stay clear and the pa
   disabled.run(50);
   assert.deepEqual(disabled.routes.streetEvents, []);
   assert.equal(disabled.routes.stops.size, 0);
+});
+
+test('crews above or below a road cannot collect its leaves and spans have no floating work sites', () => {
+  const { town, job, sync, routes } = street(14);
+  assert.equal(addStructure(town, point(7, -10), point(7, 10), { structure: 'bridge' }), '');
+  sync();
+  assert.equal(routes.streetEvents.filter(j => j.variant === 6).length, 1);
+  const target = job(6);
+  assert.equal(target.near(target), true);
+  assert.equal(target.near({ ...target, height: 1.7 }), false);
+  assert.equal(target.near({ ...target, height: -1.7 }), false);
 });

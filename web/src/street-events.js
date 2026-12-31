@@ -1,3 +1,4 @@
+import { fenceBlocks } from './fences.js';
 import { blocked, distance, radius, roadWidth, streetOverlaps } from './map.js';
 
 const season = 45;
@@ -7,7 +8,7 @@ const maxSpots = 16;
 // neighbouring samples so a dense stroke doesn't create a heap per vertex.
 export function streetEvents(town) {
   const nodes = new Map(town.nodes.map(n => [n.id, n]));
-  const roads = town.edges.map(edge => {
+  const roads = town.edges.filter(edge => !edge.structure).map(edge => {
     const a = nodes.get(edge.a), b = nodes.get(edge.b);
     return { a, b, length: distance(a, b), half: roadWidth(edge) / 2 };
   });
@@ -27,6 +28,7 @@ export function streetEvents(town) {
       // Either direction and all lanes can serve this cross-section. The
       // stranded car is parked on the shoulder but reached from the road.
       const near = car => {
+        if (car.height) return false;
         const u = car.x - x, v = car.z - z;
         return Math.abs(u * dx + v * dz) < 0.6 && Math.abs(u * dz - v * dx) <= half;
       };
@@ -37,7 +39,7 @@ export function streetEvents(town) {
         const offset = half + radius('stop');
         for (const side of [-1, 1]) {
           const p = { type: 'stop', x: x - dz * side * offset, z: z + dx * side * offset };
-          if (blocked(p, town.items) || streetOverlaps(town, p)) continue;
+          if (blocked(p, town.items) || streetOverlaps(town, p) || fenceBlocks(town, p)) continue;
           jobs.push({ id: key + ':8', variant: 8, x: p.x, z: p.z, yaw, near, amount: 0, next: 24 });
           breakdown = true;
           break;

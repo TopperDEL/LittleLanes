@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Traffic } from '../src/traffic.js';
+import { Box3, Matrix4 } from 'three';
+import { OBB } from 'three/addons/math/OBB.js';
+import { makeModel } from '../src/models.js';
+import { signalState, Traffic } from '../src/traffic.js';
+import { structureGrade } from '../src/structures.js';
 
 function graph(points, links = points.slice(1).map((_, i) => [i, i + 1])) {
   return {
@@ -10,6 +14,9 @@ function graph(points, links = points.slice(1).map((_, i) => [i, i + 1])) {
 }
 const car = (id, x, z) => ({ id, x, z, variant: id % 5 });
 const gap = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+const maxStep = car => car.variant === 1 ? 0.048 : 0.034;
+const standard = new Box3().setFromObject(makeModel('car', 0), true);
+const bodyLength = standard.max.z - standard.min.z;
 
 test('empty, isolated and degenerate streets have no traffic', () => {
   for (const g of [
@@ -53,9 +60,9 @@ test('followers queue behind a service vehicle and resume without jumping or pas
     t.update(1 / 60);
     if (i < 16 * 60) assert.deepEqual(lead, prev[0]);
     t.cars.forEach((c, j) => {
-      assert.ok(gap(c, prev[j]) < 0.034);
+      assert.ok(gap(c, prev[j]) < maxStep(c));
       assert.ok(c.x >= prev[j].x);
-      if (j) assert.ok(t.cars[j - 1].x - c.x >= 1.46);
+      if (j) assert.ok(t.cars[j - 1].x - c.x >= bodyLength - 1e-7);
     });
   }
   assert.ok(lead.x > 5 && second.x > 1 && third.x > -2);
@@ -230,6 +237,8 @@ test('traffic yields at a busy junction without freezing or overlapping', () => 
     g.nodes.slice(1).map((n) => car(n.id, n.x, n.z)),
   );
   assert.equal(t.cars.length, 4);
+  const bodies = t.cars.map(() => new OBB());
+  const transform = new Matrix4();
   const moved = [0, 0, 0, 0];
   let yielded = false;
   for (let i = 0; i < 90 * 60; i++) {
@@ -237,18 +246,13 @@ test('traffic yields at a busy junction without freezing or overlapping', () => 
     t.update(1 / 60);
     t.cars.forEach((c, j) => {
       const travel = gap(c, prev[j]);
-      assert.ok(travel < 0.034);
+      assert.ok(travel < maxStep(c));
       moved[j] += travel;
       yielded ||= travel === 0;
-      for (let k = 0; k < j; k++) {
-        const d = t.cars[k];
-        for (const a of [-0.36, 0, 0.36])
-          for (const b of [-0.36, 0, 0.36]) {
-            const dx = c.x + a * Math.sin(c.yaw) - d.x - b * Math.sin(d.yaw);
-            const dz = c.z + a * Math.cos(c.yaw) - d.z - b * Math.cos(d.yaw);
-            assert.ok(Math.hypot(dx, dz) >= 0.74);
-          }
-      }
+      const body = bodies[j].fromBox3(standard);
+      body.halfSize.addScalar(-1e-7);
+      body.applyMatrix4(transform.makeRotationY(c.yaw).setPosition(c.x, 0, c.z));
+      for (let k = 0; k < j; k++) assert.ok(!body.intersectsOBB(bodies[k]));
     });
   }
   assert.ok(yielded && moved.every((d) => d > 100));
@@ -312,7 +316,8 @@ test('one-way lanes are centered, face the allowed direction and restart only fr
       const t = new Traffic(g, drops);
       assert.equal(t.cars.length, count);
       let respawns = 0;
-      for (let i = 0; i < 60 * 7; i++) {
+      // Long enough for the bus, before the sports car completes a second run.
+      for (let i = 0; i < 60 * 5; i++) {
         const before = t.cars.map((c) => c.x);
         t.update(1 / 60);
         for (const c of t.cars) {
@@ -383,9 +388,166 @@ test('a directed circuit changes widths without jumping or entering the opposing
   for (let i = 0; i < 60 * 60; i++) {
     const prev = { ...c };
     t.update(1 / 60);
-    assert.ok(gap(prev, c) < 0.034);
+    assert.ok(gap(prev, c) < maxStep(c));
     assert.ok(Math.cos(c.yaw - prev.yaw) > 0.99);
     if (prev.x < 0 && c.x >= 0 && c.z < 0) turns++;
   }
   assert.ok(turns >= 2);
+});
+
+test('all vehicle models can be dropped bumper to bumper, including asymmetric trucks', () => {
+  const town = graph([[-50, 0], [50, 0]]);
+  const bounds = Array.from({ length: 26 }, (_, v) => new Box3().setFromObject(makeModel('car', v), true));
+  let x = 0;
+  const drops = [...bounds, bounds[0]].map((box, i) => {
+    if (i) x += bounds[i - 1].min.z - box.max.z;
+    return { id: i + 1, x, z: 0.42, variant: i % bounds.length };
+  });
+  for (const order of [drops, [...drops].reverse()]) {
+    const traffic = new Traffic(town, order);
+    assert.equal(traffic.cars.length, order.length);
+    traffic.hold(1, 2);
+    for (let frame = 0; frame < 60; frame++) traffic.update(1 / 60);
+    traffic.cars.forEach((c, i) => assert.ok(gap(c, order[i]) < 1e-7, 'variant ' + c.variant));
+  }
+});
+
+test('a drop slightly inside a bumper snaps flush and a moving follower closes the same gap', () => {
+  const town = graph([[-30, 0], [30, 0]]);
+  const rear = -new Box3().setFromObject(makeModel('car', 24), true).min.z;
+  const front = new Box3().setFromObject(makeModel('car', 5), true).max.z;
+  for (const x of [-rear - front + 0.05, -4]) {
+    const traffic = new Traffic(town, [
+      { id: 1, x: 0, z: 0.42, variant: 24 },
+      { id: 2, x, z: 0.42, variant: 5 },
+    ]);
+    const [lead, follower] = traffic.cars;
+    assert.equal(follower.z, lead.z);
+    traffic.hold(lead.id, 15);
+    for (let frame = 0; frame < 12 * 60; frame++) {
+      assert.ok(lead.x - follower.x >= rear + front - 1e-7);
+      if (x > -2) assert.ok(Math.abs(lead.x - follower.x - rear - front) < 1e-7);
+      traffic.update(1 / 60);
+    }
+    assert.ok(Math.abs(lead.x - follower.x - rear - front) < 1e-7);
+  }
+});
+
+test('two copies of the same model keep different cruising speeds across reloads', () => {
+  const town = graph([[-50, 0], [50, 0], [-50, 5], [50, 5]], [[0, 1], [2, 3]]);
+  const drops = [1, 2].map((id, i) => ({ id, variant: 0, x: 0, z: i * 5 + 0.42 }));
+  const run = order => {
+    const traffic = new Traffic(town, order);
+    const [a, b] = drops.map(d => traffic.cars.find(c => c.id === d.id));
+    for (let period = 0; period < 2; period++) {
+      const x = a.x, y = b.x;
+      for (let frame = 0; frame < 8 * 60; frame++) traffic.update(1 / 60);
+      assert.ok((a.x - x) / (b.x - y) > 1.05);
+    }
+    return [a.x, b.x];
+  };
+  assert.deepEqual(run(drops), run([...drops].reverse()));
+});
+
+test('sports cars vary speed, catch a bus and match its speed without jerky stops', () => {
+  const town = graph([[-50, 0], [50, 0]]);
+  const drops = [car(1, -6, 0.42), car(2, 0, 0.42)];
+  for (const order of [drops, [...drops].reverse()]) {
+    const traffic = new Traffic(town, order);
+    const sports = traffic.cars.find(c => c.id === 1), bus = traffic.cars.find(c => c.id === 2);
+    const speeds = [];
+    for (let frame = 0; frame < 12 * 60; frame++) {
+      const prev = sports.x;
+      traffic.update(1 / 60);
+      speeds.push((sports.x - prev) * 60);
+      assert.ok(bus.x - sports.x >= bodyLength - 1e-7);
+      if (frame === 60) assert.ok(sports.x + 6 > bus.x * 1.8);
+      if (frame >= 6 * 60) {
+        assert.ok(bus.x - sports.x < bodyLength + 0.025);
+        assert.ok(speeds.at(-1) > 1.2 && speeds.at(-1) < 1.5);
+      }
+    }
+    assert.ok(Math.abs(speeds[10] - speeds[100]) > 0.02);
+  }
+});
+
+test('opposing approaches share a light, with yellow and an all-red interval before switching', () => {
+  const node = { signal: true };
+  for (const [x, z] of [[1, 0], [1, 1], [-1, -1]]) {
+    assert.equal(signalState(node, x, z, 0), 'green');
+    assert.equal(signalState(node, -x, -z, 4.7), 'yellow');
+    assert.equal(signalState(node, x, z, 5.8), 'red');
+    assert.equal(signalState(node, -z, x, 5.8), 'red');
+    assert.equal(signalState(node, -z, x, 6), 'green');
+    assert.equal(signalState(node, x, z, 12), 'green');
+  }
+  assert.equal(signalState({}, 0, 1, 0), 'green');
+});
+
+test('a queue waits behind the stop line on red and crosses the junction on green', () => {
+  const town = graph([[0, -20], [0, 0], [0, 20]]);
+  town.nodes[1].signal = true;
+  const traffic = new Traffic(town, [car(1, -0.42, -4), car(6, -0.42, -6), car(11, -0.42, -8)]);
+  const [lead, second, third] = traffic.cars;
+  for (let i = 1; i < 6 * 60; i++) {
+    traffic.update(1 / 60);
+    assert.ok(lead.z < -1.7);
+    if (i > 120) assert.ok(Math.abs(lead.z + 1.82) < 1e-8);
+    assert.ok(lead.z - second.z >= bodyLength - 1e-7 && second.z - third.z >= bodyLength - 1e-7);
+  }
+  for (let i = 0; i <= 3 * 60; i++) traffic.update(1 / 60);
+  assert.equal(traffic.time, 9);
+  assert.ok(third.z > 0);
+});
+
+for (const structure of ['bridge', 'tunnel']) {
+  test(`${structure} follows the deck in both directions and clears stopped cross traffic`, () => {
+    const town = graph([[-10, 0], [10, 0], [0, -10], [0, 10]], [[0, 1], [2, 3]]);
+    town.edges[0].structure = structure;
+    const traffic = new Traffic(town, [car(1, -9.5, 0.42), car(6, 9.5, -0.42), car(2, -0.42, 0)]);
+    assert.ok(traffic.hold(2, 15));
+    const [east, west] = traffic.cars;
+    let passed = false;
+    for (let frame = 0; frame < 7 * 60; frame++) {
+      traffic.update(1 / 60);
+      for (const [car, dir] of [[east, 1], [west, -1]]) {
+        const { height, slope, hidden } = structureGrade(town.edges[0], 20, (10 + dir * car.x) / 20);
+        assert.ok(Math.abs(car.height - height) < 1e-8);
+        assert.ok(Math.abs(car.pitch + Math.atan(slope)) < 1e-8);
+        assert.equal(car.hidden, hidden);
+        if (Math.abs(car.x) < 0.1) {
+          assert.equal(car.hidden, structure === 'tunnel');
+          passed = true;
+        }
+      }
+    }
+    assert.ok(passed && east.x > 8 && west.x < -8);
+  });
+}
+
+test('installing and removing lights in live traffic preserves the clock, route and position', () => {
+  const town = graph([[0, -20], [0, 0], [0, 20], [15, 0]], [[0, 1], [1, 2], [1, 3]]);
+  const t = new Traffic(town, [car(1, -0.42, -6)]);
+  for (let i = 0; i < 30; i++) t.update(1 / 60);
+  const position = { ...t.cars[0] }, time = t.time;
+  town.nodes[1].signal = true;
+  t.syncSignals(town.nodes);
+  assert.deepEqual(t.cars[0], position);
+  assert.equal(t.time, time);
+  for (let i = 0; i < 120; i++) t.update(1 / 60);
+  assert.ok(Math.abs(t.cars[0].z + 1.82) < 1e-6);
+  delete town.nodes[1].signal;
+  t.syncSignals(town.nodes);
+  t.update(0.1);
+  assert.ok(t.cars[0].z > -1.82);
+});
+
+test('a vehicle dropped onto a bridge stays above the nearer perpendicular lane after reloading', () => {
+  const town = graph([[0, -10], [0, 10], [-10, 0], [10, 0]], [[0, 1], [2, 3]]);
+  town.edges[1].structure = 'bridge';
+  const cars = [{ ...car(1, -0.42, 0), deck: 'bridge' }, { ...car(2, 0, 0.42), deck: 'ground' }];
+  const traffic = new Traffic(town, cars);
+  assert.equal(traffic.cars.length, 2);
+  assert.ok(traffic.cars[0].height > 1);
+  assert.equal(traffic.cars[1].height ?? 0, 0);
 });
