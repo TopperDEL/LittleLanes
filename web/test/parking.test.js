@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, point as p, addPath, distance, roadWidth } from '../src/map.js';
-import { Services } from '../src/services.js';
+import { access, Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 import { addFerry } from '../src/ferry.js';
 import { addWater } from '../src/water.js';
@@ -198,30 +198,34 @@ test('a vehicle arriving by ferry parks at the far end of the road then crosses 
   assert.ok(returned);
 });
 
-test('a service vehicle retains its active job until it returns to the depot after parking', () => {
+test('a fire is dealt with immediately and the return to the station survives parking', () => {
   const town = street();
   assert.equal(addParking(town, p(0, 0)), '');
-  const stop = { type: 'stop', id: town.serial++, variant: 0, x: 2, z: 3 };
-  town.items.push(stop, { type: 'depot', id: town.serial++, variant: 0, x: 2.6, z: 8 });
+  const fire = { id: 'fire', type: 'house', x: 2.6, z: 3 };
+  town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: 2.6, z: 8 });
   const traffic = new Traffic(town, [{ id: town.serial++, variant: 11, x: .42, z: 6 }]);
-  const car = traffic.cars[0], jobs = new Services(() => {});
+  const car = traffic.cars[0], jobs = new Services(() => {}, undefined, { spontaneous: false });
   jobs.sync(town, traffic.cars);
-  let parked = false;
+  const near = access(town, fire);
+  const job = jobs.request({ ...fire, at: near.at, near }, 0);
+  let parked = false, returned = false;
   for (let i = 0; i < 36 * 60; i++) {
     traffic.update(1 / 60);
     jobs.step(1 / 60, traffic);
     if (car.parking != null) {
       parked = true;
-      assert.equal(jobs.stops.get(stop.id).car, car.id);
-      assert.equal(jobs.completed, 0);
+      assert.ok(job.served);
+      assert.equal(jobs.completed, 1);
+      assert.ok(jobs.returns.has(car.id));
     }
+    if (parked && car.z > 7 && !jobs.returns.has(car.id)) returned = true;
   }
-  assert.ok(parked);
+  assert.ok(parked && returned);
   assert.equal(jobs.completed, 1);
 });
 
 test('the service clock advances with play time in a town without stops', () => {
-  const town = street(), jobs = new Services(() => {}, undefined, { roadCrew: false });
+  const town = street(), jobs = new Services(() => {}, undefined, { roadCrew: false, spontaneous: false });
   assert.equal(addParking(town, p(0, 0)), '');
   const traffic = new Traffic(town);
   jobs.sync(town, traffic.cars);

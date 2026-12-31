@@ -1,8 +1,8 @@
 import { drawCities } from './city-dialog.js';
-import { services, firstServiceCar, isBuilder, buildJob } from './services.js';
+import { firstServiceCar, isBuilder, buildJob } from './services.js';
 import * as T from 'three';
 import { makePreviews } from './previews.js';
-import { packs, variants } from './packs.js';
+import { categories, packs, variants } from './packs.js';
 import { confirmations } from './menu.js';
 import { depthModes } from './occlusion.js';
 
@@ -13,18 +13,13 @@ const ink = '#203654',
   blue = '#dcecfb';
 const tools = [
   ['road', 'Straße'],
-  ['car', 'Autos'],
-  ['house', 'Häuser'],
-  ['tree', 'Natur'],
+  ...Object.entries(categories),
   ['erase', 'Radierer'],
   ['undo', 'Zurück'],
 ];
 const modes = { plain: 'Straße', bridge: 'Brücke', tunnel: 'Tunnel', signal: 'Ampel' };
 const hints = {
   road: 'Straße ziehen oder für Optionen erneut tippen.',
-  car: 'Setz mich auf die Straße!',
-  house: 'Suche einen freien Platz.',
-  tree: 'Suche einen freien Platz.',
   erase: 'Was soll weg?',
   edit: 'Tippe eine Straße an.',
 };
@@ -213,20 +208,20 @@ export function makeToolbar() {
   }
   function bar(state) {
     tools.forEach(([id, name], i) => {
-      const primary = i < 4;
-      const x = primary ? 25 + i * 307 : 1280 + (i - 4) * 247;
-      const w = primary ? 294 : 236;
+      const primary = i < tools.length - 2;
+      const x = primary ? 21 + i * 230 : 1415 + (i - tools.length + 2) * 184;
+      const w = primary ? 224 : 178;
       const active = state.tool === id || (id === 'road' && state.tool === 'edit');
       button(id, x, 402, w, 270, active ? gold : primary ? grey : paper, id !== 'undo' || state.undo, 44);
       const cx = x + w / 2;
       if (variants[id]) preview(variants[id][state.choices[id]], cx, 493, 155, id);
       else symbol(id, cx, primary ? 504 : 514);
       const title = id === 'road' && active ? (state.tool === 'edit' ? 'Ändern' : modes[state.roadMode]) : name;
-      text(title ?? name, cx, 618, w - 28, primary ? 46 : 38);
+      text(title ?? name, cx, 618, w - 28, primary ? 42 : 36);
       if (active) check(x + w - 30, 431);
       ctx.globalAlpha = 1;
     });
-    box(1257, 420, 5, 226, '#d4dee8');
+    box(1400, 420, 5, 226, '#d4dee8');
   }
   function picker({ tool, choices }, tab) {
     const tabs = packs[tool];
@@ -311,7 +306,7 @@ export function makeToolbar() {
       } else message(hint || (state.selected ? 'Ändere die markierte Straße.' : hints[tool]), 43, redo ? 1100 : 1410);
     } else {
       const selected = variants[tool]?.[state.choices[tool]];
-      let tip = hints[tool];
+      let tip = hints[tool] ?? 'Suche einen freien Platz.';
       if (tool === 'road') {
         if (state.roadMode === 'signal') tip = 'Tippe auf eine Kreuzung, um Ampeln ein- oder auszuschalten.';
         if (state.roadMode === 'bridge' || state.roadMode === 'tunnel')
@@ -319,6 +314,7 @@ export function makeToolbar() {
       }
       if (selected) {
         const [type, variant] = selected;
+        if (type === 'car') tip = 'Setz mich auf die Straße!';
         if (type === 'lightPost') tip = state.lightStarted
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
@@ -327,7 +323,7 @@ export function makeToolbar() {
         if (type === 'winter') tip = 'Geräumter Schnee bringt dem Rodelberg Extrarunden.';
         if (type === 'music') tip = variant === 5 ? 'Der Glockenturm reagiert auf die Musikstraße.' :
           'Setze eine Klangplatte auf die Straße. Jedes Auto spielt sie.';
-        if (type === 'car' && variant >= 26) tip = 'Die Klangplatten findest du unter Häuser → Musikstraße.';
+        if (type === 'car' && variant >= 26) tip = 'Die Klangplatten findest du unter Freizeit → Musikstraße.';
         if (type === 'balloon') tip = variant === 4 ? 'Die Windfahne beeinflusst die Flugbahn.' :
           'Setze einen Ballon und eine Landematte für die Post.';
         if (type === 'dig') tip = variant === 1 ? 'Tippe mit dem Pinsel auf das Sandfeld.' :
@@ -353,15 +349,16 @@ export function makeToolbar() {
         }
         if (type === 'fence') tip = 'Ziehe einen Zaun oder tippe zwei Pfosten an.';
         if (type === 'airfield') tip = state.runwayTip || 'Ziehe eine Landebahn.';
-        if (type === 'stop') tip = 'Am Straßenrand platzieren für ' + services[variant][0] + '.';
         if (type === 'depot') tip = variant === buildJob
           ? 'Drei Lieferungen bauen dein Haus. Wähle einen Platz am Straßenrand.'
-          : 'Setze die Station an den Straßenrand.';
+          : 'Hierher kann das Fahrzeug nach seinem Einsatz zurückkehren.';
         if (type === 'car' && variant >= firstServiceCar && variant < 26) {
-          const [, station, target] = services[isBuilder(variant) ? buildJob : variant - firstServiceCar];
-          tip = variant >= 17 && variant <= 19
-            ? ['Kehrt Laub von der Straße.', 'Räumt im Winter den Schnee.', 'Holt liegen gebliebene Autos ab.'][variant - 17]
-            : 'Meine Tour: ' + target + ' → ' + station;
+          tip = isBuilder(variant) ? 'Bringt Material zum Bauplatz.' : [
+            'Fährt zum nächsten Brand.', 'Fährt zum Polizeiruf.', 'Fährt dorthin, wo Hilfe gebraucht wird.',
+            'Leert volle Tonnen.', 'Holt Post bei den Bewohnern ab.', 'Holt wartende Fahrgäste ab.',
+            'Kehrt Laub von der Straße.', 'Räumt im Winter den Schnee.', 'Holt liegen gebliebene Autos ab.',
+            'Bringt Eis zu allen, die sich eins wünschen.',
+          ][variant - firstServiceCar];
         }
       }
       message(hint || tip, 205, 1100);
@@ -399,6 +396,7 @@ export function makeToolbar() {
       surface: 'Spielfläche',
       depth: 'Verdeckung',
       town: 'Meine Stadt',
+      tours: 'Probefahrten',
       height: 'Höhe festlegen',
       confirm: 'Bist du sicher?',
     };
@@ -425,8 +423,8 @@ export function makeToolbar() {
         row('surface', 'Spielfläche', altitude + '   ›', 141, !locked);
         row('depth', 'Verdeckung', depth.label + '   ›', 248);
         row('town', 'Meine Stadt', '›', 355);
-        row('exit', 'Beenden', '›', 491);
-        text('Schattenrichtung · ' + (state.light ?? 'Standard'), 900, 643, 1110, 36);
+        row('tours', 'Probefahrten', '›', 462, !locked);
+        row('exit', 'Beenden', '›', 582);
         break;
       case 'surface': {
         label('floor', 'Boden', 323, 155, 564, height ? grey : gold);
@@ -437,6 +435,7 @@ export function makeToolbar() {
         text('Straßenbreite   ' + size + ' %', 900, 454, 645, 46);
         label('bigger', '+', 1273, 399, 204, gold, bigger);
         const level = height ? 'Höhe ' + altitude : 'Am Boden';
+        text('Schattenrichtung · ' + (state.light ?? 'Standard'), 900, 666, 1100, 33);
         text('Straßenbreite ' + widthCm.toFixed(1).replace('.', ',') + ' cm   ·   ' + level, 696, 590, 695, 36);
         label('sound', state.sound ? 'Ton an' : 'Ton aus', 1080, 536, 397, state.sound ? gold : grey);
         break;
@@ -486,13 +485,17 @@ export function makeToolbar() {
         if (state.stats && !locked) text(state.stats, 900, 652, 1100, 37);
         label('nameCity', 'Speichern als …', 323, 140, 568, gold, !locked && state.occupied);
         label('cities', 'Städte laden', 909, 140, 568, blue);
-        label('tour', 'Probefahrt', 323, 255, 568, grey, !locked);
-        label('restore', 'Spielstart laden', 909, 255, 568, grey, hasSave);
-        label('harborTour', 'Hafeninsel', 323, 370, 568, grey, !locked);
-        label('sample', 'Beispielstadt öffnen', 909, 370, 568, grey, !locked);
-        label('winterTour', 'Winterdorf', 323, 485, 280, grey, !locked);
-        label('alpineTour', 'Alpenbahn', 609, 485, 282, blue, !locked);
-        label('empty', 'Stadt leeren', 909, 485, 568, '#ffe0d3', !locked && state.occupied);
+        label('restore', 'Spielstart laden', 323, 255, 1154, grey, hasSave);
+        label('sample', 'Beispielstadt öffnen', 323, 370, 1154, grey, !locked);
+        label('empty', 'Stadt leeren', 323, 485, 1154, '#ffe0d3', !locked && state.occupied);
+        break;
+      case 'tours':
+        text('Deine Stadt bleibt während der Probefahrt erhalten.', 900, 201, 1080, 39);
+        label('tour', 'Stadtfest', 323, 273, 568, gold, !locked);
+        label('harborTour', 'Hafeninsel', 909, 273, 568, blue, !locked);
+        label('winterTour', 'Winterdorf', 323, 391, 568, blue, !locked);
+        label('alpineTour', 'Alpenbahn', 909, 391, 568, blue, !locked);
+        text('Wähle eine Stadt und platziere sie im Raum.', 900, 590, 1100, 38);
         break;
       case 'confirm': {
         const [question, answer] = confirmations[menu.pending];
@@ -523,9 +526,7 @@ export function makeToolbar() {
       state.canMove,
       state.occupied,
       state.tool,
-      choices.car,
-      choices.house,
-      choices.tree,
+      ...Object.values(choices),
       state.paused,
       state.hasSave,
       state.roadsVisible,
@@ -548,7 +549,7 @@ export function makeToolbar() {
       hint,
       ...hovered,
       menu.modal && depth.label,
-      menu.page === 'settings' && state.light,
+      menu.page === 'surface' && state.light,
       menu.modal && depth.mode,
       menu.diagnostics && depth.diagnostics,
       menu.diagnostics && depth.debugInfo,

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { batch } from './land.js';
 import { previewModel } from './models.js';
-import { packs } from './packs.js';
+import { categories, packs } from './packs.js';
 
 // Draw only when the toy, angle or size changes. The XR scene and its
 // renderer stay independent of this short-lived desktop/mobile preview.
@@ -125,7 +125,13 @@ export function setupShowroom() {
       </div>
       <div class="toy-list" role="group" aria-label="Spielzeug auswählen"></div>`;
     const select = dialog.querySelector('select');
-    tabs.forEach(({ title }, i) => select.add(new Option(title, i)));
+    let offset = 0;
+    for (const [tool, group] of Object.entries(packs)) {
+      const section = document.createElement('optgroup');
+      section.label = categories[tool];
+      for (const tab of group) section.append(new Option(tab.title, offset++));
+      select.append(section);
+    }
     select.selectedIndex = selected;
     const list = dialog.querySelector('.toy-list');
     const canvas = dialog.querySelector('canvas');

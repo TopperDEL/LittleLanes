@@ -1,3 +1,4 @@
+import { needView } from './need-view.js';
 import { parkingView } from './parking-view.js';
 import { winterView } from './winter.js';
 import { musicView } from './music.js';
@@ -541,8 +542,6 @@ export function landscape(world, sun) {
     return construction;
   }
 
-  const destinations = new T.Group(), stopModels = new Map();
-  world.add(destinations);
   const flights = skyTraffic(world, batch);
   const slopes = terrainView(world, batch, parts);
   const mountain = alpineLife(world, batch, parts);
@@ -555,6 +554,7 @@ export function landscape(world, sun) {
   const harbor = harborView(world, batch, parts);
   let ships = () => [];
   const railway = railView(world, batch, parts);
+  const wishes = needView(world, batch, parts);
   const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
@@ -715,6 +715,7 @@ export function landscape(world, sun) {
     balloons.sync(town);
     excavations.sync(town);
     weather.step();
+    wishes.step(0);
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
     const toys = town.items.map((item, i) => isAnimal(item) && item.id == null ? { ...item, id: -1 - i } : item);
@@ -740,7 +741,6 @@ export function landscape(world, sun) {
       staticMesh = null;
     }
     animated.clear();
-    destinations.clear();
     buildings.clear();
     fair.clear();
     const group = new T.Group();
@@ -780,26 +780,6 @@ export function landscape(world, sun) {
         spin(moving);
         frame.add(moving);
         fair.add(frame);
-        continue;
-      }
-      if (item.type === 'stop') {
-        if (!stopModels.has(item.variant)) {
-          const model = makeModel('stop', item.variant);
-          // Only the flames, letter, passenger etc. disappear at pickup.
-          const load = model.getObjectByName('load');
-          model.remove(load);
-          stopModels.set(item.variant, { plot: model, toy: batch(load) });
-        }
-        const { plot, toy } = stopModels.get(item.variant);
-        const base = plot.clone();
-        base.position.set(item.x, 0, item.z);
-        base.rotation.y = item.yaw ?? 0;
-        group.add(base);
-        const target = toy.clone();
-        target.userData.id = item.id;
-        target.position.set(item.x, 0, item.z);
-        target.rotation.y = item.yaw ?? 0;
-        destinations.add(target);
         continue;
       }
       const isMill = item.type === 'windmill';
@@ -847,13 +827,6 @@ export function landscape(world, sun) {
     }
     rideTime += dt;
     for (const frame of fair.children) spin(frame.children[0]);
-    for (const obj of destinations.children) {
-      const job = stops?.get(obj.userData.id);
-      const active = job?.car == null && !(job?.cooldown > 0);
-      const size = T.MathUtils.damp(obj.scale.x, active ? 1 : 0, 9, dt);
-      obj.visible = size > 0.02;
-      obj.scale.setScalar(size);
-    }
     flights.step(dt);
     mountain.step(dt);
     water.step(dt);
@@ -861,6 +834,7 @@ export function landscape(world, sun) {
     balloons.step(dt);
     excavations.step(dt);
     weather.step(stops);
+    wishes.step(dt, stops);
     signals.step(seconds ?? rideTime);
     wildlife.step(dt);
     showAnimals();
@@ -872,7 +846,7 @@ export function landscape(world, sun) {
     railway.step(traffic.rail);
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
-  const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
+  const materials = [paint, roads.material, selection.material, shadows.material, weather.material, ...wishes.materials,
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
     ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials, ...slopes.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,

@@ -260,6 +260,7 @@ function windmill(g) {
 
 function car(g, variant) {
   if (isBuilder(variant)) return builder(g, variant, parts);
+  if (variant === 21 || variant === 22) variant = 20;
   if (services[variant - firstServiceCar]) {
     const build = variant >= 17 ? specialCar : serviceCar;
     return build(g, variant, parts);

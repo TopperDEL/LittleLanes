@@ -45,7 +45,7 @@ export function streetEvents(town) {
           const p = { type: 'stop', x: x - dz * side * offset, z: z + dx * side * offset };
           if (blocked(p, town.items) || streetOverlaps(town, p) || fenceBlocks(town, p) || waterBlocks(town, p) ||
               railBlocks(town, p) || ferryBlocks(town, p)) continue;
-          jobs.push({ id: key + ':8', variant: 8, x: p.x, z: p.z, yaw, near, amount: 0, next: 24 });
+          jobs.push({ id: key + ':8', variant: 8, x: p.x, z: p.z, at: { x, z }, yaw, near, amount: 0, next: 24 });
           breakdown = true;
           break;
         }

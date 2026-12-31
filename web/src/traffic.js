@@ -5,6 +5,7 @@ import { structureGrade } from './structures.js';
 import { RailTraffic } from './rail-traffic.js';
 import { FerryTraffic } from './ferry-traffic.js';
 import { ParkingTraffic } from './parking.js';
+import { Dispatch, travelDistance } from './dispatch.js';
 
 const TICK = 1 / 60;
 const EPS = 1e-8;
@@ -81,6 +82,7 @@ function lanes({ nodes, edges }) {
     const exits = r.to.exits.filter((next) => next.lane === Math.floor(rank * next.count));
     r.next = exits.filter((next) => next.to !== r.from);
     if (!r.next.length) r.next = exits;
+    if (r.next.length > 1) r.fork = Math.max(bend(r.side), ...r.next.map(n => bend(n.side)));
   }
   return roads;
 }
@@ -105,9 +107,10 @@ function sourceFor(road) {
 // Keep a short, arc-length parameterized path ahead of each car. Unlike a
 // pre-planned trip, the route continues indefinitely on loops and tiny islands.
 class Path {
-  constructor(road, t, seed) {
+  constructor(road, t, seed, route = null) {
     this.road = road;
     this.seed = seed;
+    this.route = route;
     this.samples = [{ ...along(road.start, road, t), s: 0, dx: road.dx, dz: road.dz }];
     this.at = 0;
     this.signals = [];
@@ -121,24 +124,45 @@ class Path {
     if (length > 1e-6) this.samples.push({ ...p, dx, dz, road, uTurn, s: last.s + length });
   }
 
+  setRoute(route) {
+    if (this.route === route) return;
+    this.route = route;
+    // Keep the entire driven path and any curve we've already entered.
+    // Restore the random state so clearing a request resumes the usual trip.
+    const index = this.samples.findIndex(p => p.choice && p.s >= this.at);
+    if (index < 0) return;
+    const point = this.samples[index];
+    this.samples.length = index + 1;
+    this.road = point.choice.road;
+    this.seed = point.choice.seed;
+    this.limit = Infinity;
+    this.signals = this.signals.filter(t => t.mark <= point.s);
+    this.extend();
+  }
+
   extend() {
     while (this.limit === Infinity && this.samples.at(-1).s < this.at + 2.5) {
-      // A local PRNG keeps the same scene reproducible across refresh rates.
-      this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
       const r = this.road;
+      // The sampled preview may already contain the next junction even
+      // when the car is far away. Keep the point shared by all legal turns.
+      if (r.fork && dist(this.samples.at(-1), r.end) > r.fork)
+        this.append(along(r.end, r, -r.fork), r.dx, r.dz);
+      const last = this.samples.at(-1);
       // Keep approach positions even before a light is installed. A live
       // toggle can then use the existing route without resetting the town.
-      if (r.to.signal || r.to.degree >= 3) {
-        const last = this.samples.at(-1);
+      if (!last.choice && (r.to.signal || r.to.degree >= 3)) {
         const stop = last.s + dist(last, r.end) - r.to.clearance;
-        this.signals.push({ s: Math.max(this.at, stop), road: r });
+        this.signals.push({ s: Math.max(this.at, stop), road: r, mark: last.s });
       }
+      if (r.fork) last.choice ??= { road: r, seed: this.seed };
+      // A local PRNG keeps the same scene reproducible across refresh rates.
+      this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
       if (!r.next.length) {
         this.append(r.end, r.dx, r.dz);
         this.limit = this.samples.at(-1).s;
         return;
       }
-      const next = r.next[Math.floor((this.seed / 2 ** 32) * r.next.length)];
+      const next = this.route?.steps.get(r)?.next ?? r.next[Math.floor((this.seed / 2 ** 32) * r.next.length)];
       const reverse = next.to === r.from;
       const radius = Math.max(bend(r.side), bend(next.side));
       const trim = reverse ? 0 : Math.min(radius, dist(this.samples.at(-1), r.end));
@@ -341,6 +365,7 @@ export class Traffic {
     this.ferries = this.shuttles.poses;
     this.garages = new ParkingTraffic(graph, this.roads);
     this.parking = this.garages.poses;
+    this.dispatch = new Dispatch(graph, this.roads, this.shuttles.ships, this.garages.lots);
     this.drivers = [];
     this.cars = [];
     this.elapsed = 0;
@@ -388,6 +413,26 @@ export class Traffic {
     this.drivers.splice(index, 1);
     this.cars.splice(index, 1);
     return true;
+  }
+
+  travelDistance(id, point) {
+    const driver = this.drivers.find(d => d.pose.id === id);
+    return driver && onLane(driver) ? travelDistance(driver.path, this.dispatch.plan(point)) : Infinity;
+  }
+
+  target(id, point) {
+    const driver = this.drivers.find(d => d.pose.id === id);
+    if (!driver) return false;
+    const plan = this.dispatch.plan(point);
+    // Keep an existing order during a transfer, even if its route table
+    // has been evicted from the shared destination cache.
+    if (point != null && !onLane(driver)) {
+      const current = driver.path.route;
+      return !!plan && plan.edge === current?.edge && dist(plan.at, current.at) < EPS;
+    }
+    const reachable = Number.isFinite(travelDistance(driver.path, plan));
+    driver.path.setRoute(reachable ? plan : null);
+    return point == null || reachable;
   }
 
   // Service stops use simulation time and preserve both pose and planned turns.
@@ -452,7 +497,7 @@ export class Traffic {
 
   enter(driver, road, at) {
     const previous = driver.path;
-    driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761);
+    driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761, previous?.route);
     preview(driver, 0);
     if (this.rail.blocked(driver.proposed[1]) || blocker(driver, this.drivers)) {
       driver.path = previous;

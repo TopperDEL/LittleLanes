@@ -1,13 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from 'three';
-import { packs, variants } from '../src/packs.js';
+import { categories, defaultChoices, packs, variants } from '../src/packs.js';
 import { makeModel } from '../src/models.js';
 import { batch } from '../src/land.js';
 import { blank, demo, addPath, point, blocked, radius } from '../src/map.js';
 import { Traffic } from '../src/traffic.js';
 import { resized, DEFAULT_SIZE } from '../src/scale.js';
 import { usage, usageLabel } from '../src/usage.js';
+
+test('all five categories start with their own model and tabs index the same models as the picker', () => {
+  const choices = defaultChoices();
+  assert.deepEqual(Object.keys(packs), ['car', 'service', 'house', 'tree', 'play']);
+  assert.deepEqual(Object.keys(categories), Object.keys(packs));
+  assert.deepEqual(choices, { car: 0, service: 0, house: 0, tree: 0, play: 0 });
+  choices.service = 1;
+  assert.equal(defaultChoices().service, 0);
+  for (const [tool, tabs] of Object.entries(packs)) {
+    assert.ok(tabs.length > 0 && tabs.length <= 6);
+    for (const { start, toys } of tabs) {
+      assert.deepEqual(variants[tool].slice(start, start + toys.length), toys);
+    }
+  }
+});
+
+test('service tabs pair responders with their stations and leave requests to the simulation', () => {
+  assert.deepEqual(packs.service.map(tab => tab.title), ['Notruf', 'Alltag', 'Eisrunde', 'Straßenpflege', 'Baustelle']);
+  const toys = Object.values(variants).flat();
+  assert.ok(!toys.some(([type]) => type === 'stop'));
+  const cars = list => list.filter(([type]) => type === 'car').map(([, variant]) => variant);
+  assert.deepEqual(cars(variants.service), [11, 12, 13, 14, 15, 16, 20, 17, 18, 19, 23, 24, 25]);
+  assert.deepEqual(cars(variants.play), [26, 27, 28, 29]);
+  assert.deepEqual(cars(toys).filter(v => v >= 20 && v <= 22), [20]);
+  for (const [i, tab] of packs.service.slice(0, 2).entries()) {
+    for (let j = 0; j < 3; j++) {
+      const index = i * 3 + j;
+      assert.deepEqual(tab.toys[j * 2].slice(0, 2), ['car', index + 11]);
+      assert.deepEqual(tab.toys[j * 2 + 1].slice(0, 2), ['depot', index]);
+    }
+  }
+});
 
 test('each toy has a unique save key and fits its menu and traffic footprint', () => {
   const keys = new Set();
@@ -36,7 +68,7 @@ test('pack cars survive save, traffic, and a change of scale', () => {
   const town = blank();
   town.size = DEFAULT_SIZE;
   addPath(town, [point(0, 0), point(130, 0)]);
-  for (const [type, variant] of variants.car) {
+  for (const [type, variant] of Object.values(variants).flat()) {
     if (type !== 'car') continue;
     town.cars.push({ id: town.serial++, variant, x: 2 + variant * 4, z: 0 });
   }

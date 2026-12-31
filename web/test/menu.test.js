@@ -3,14 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BuildMenu } from '../src/menu.js';
 import { makeToolbar } from '../src/toolbar.js';
-import { packs } from '../src/packs.js';
+import { defaultChoices, packs, variants } from '../src/packs.js';
 import { demo } from '../src/map.js';
+
+const categoryX = { car: 363, service: 593, house: 823, tree: 1053, play: 1283 };
 
 function setup() {
   const calls = [];
   const state = {
     tool: 'road',
-    choices: { car: 0, tree: 0, house: 0 },
+    choices: defaultChoices(),
     hasSave: true,
     occupied: true,
     size: 35,
@@ -98,7 +100,7 @@ test('direct model selection folds the tray and remembers a different toy in eac
     assert.equal(menu.page, 'build');
   }
   menu.choose('car');
-  assert.deepEqual(state.choices, { car: 4, tree: 4, house: 6 });
+  assert.deepEqual(state.choices, { car: 4, service: 5, house: 6, tree: 4, play: 6 });
   menu.choose('car');
   assert.equal(menu.page, 'build');
 });
@@ -212,16 +214,21 @@ function canvasUI(t) {
 
 test('the default bar hides technical controls, consumes disabled areas and passes through clear space', (t) => {
   const { hit, tap, state, labels } = canvasUI(t);
-  assert.deepEqual(labels, ['Straße', 'Autos', 'Häuser', 'Natur', 'Radierer', 'Zurück', 'Straße ziehen oder für Optionen erneut tippen.']);
+  assert.deepEqual(labels, [
+    'Straße', 'Verkehr', 'Dienste', 'Stadt', 'Natur', 'Freizeit', 'Radierer', 'Zurück',
+    'Straße ziehen oder für Optionen erneut tippen.',
+  ]);
+  for (const [tool, x] of Object.entries(categoryX)) assert.equal(hit(x, 493), tool);
+  assert.equal(hit(1504, 528), 'erase');
   assert.equal(hit(12, 12), undefined);
   assert.equal(hit(1650, 528), null);
   assert.equal(hit(102, 248), 'settings');
-  tap(465, 525);
+  tap(categoryX.car, 525);
   assert.equal(hit(1070, 180), 'model:2');
   tap(1070, 180);
   assert.equal(state.choices.car, 2);
   assert.equal(hit(1070, 180), undefined);
-  tap(791, 525);
+  tap(categoryX.house, 525);
   assert.equal(hit(1670, 181), 'model:6');
 });
 
@@ -304,7 +311,7 @@ test('sample preview allows resizing and cancellation without replacing the save
 test('each pack tab can be hit and remembers the selection when reopened', (t) => {
   const { tap, hit, state, labels, menu } = canvasUI(t);
   for (const [tool, tabs] of Object.entries(packs)) {
-    const x = { car: 465, house: 791, tree: 1100 }[tool];
+    const x = categoryX[tool];
     const width = Math.min(440, 1780 / tabs.length);
     for (const [i, tab] of tabs.entries()) {
       tap(x, 525);
@@ -325,6 +332,24 @@ test('each pack tab can be hit and remembers the selection when reopened', (t) =
   }
 });
 
+test('service and leisure choices repaint the help text for vehicles as well as buildings', t => {
+  const { tap, state, labels, draw } = canvasUI(t);
+  tap(categoryX.service, 525);
+  tap(900, 54); // Eisrunde
+  assert.ok(labels.includes('Eiswagen') && labels.includes('Eistheke'));
+  tap(970, 190);
+  assert.deepEqual(variants.service[state.choices.service], ['car', 20, 'Eiswagen']);
+  assert.ok(labels.some(label => /Bringt Eis/.test(label)));
+  state.choices.service++;
+  draw();
+  assert.ok(labels.some(label => /zurückkehren/.test(label)));
+  tap(categoryX.play, 525);
+  tap(1600, 54); // Musikautos
+  tap(770, 190);
+  assert.deepEqual(variants.play[state.choices.play], ['car', 26, 'Glocke']);
+  assert.ok(labels.some(label => label.includes('Freizeit → Musikstraße')));
+});
+
 test('a late selection from a hidden tab cannot change the active toy', () => {
   const { menu, state } = setup();
   menu.choose('car');
@@ -340,7 +365,7 @@ test('the open pack tour stays modal and always goes back without replacing the 
   const { menu, state, calls } = setup();
   for (const end of ['close', 'tracking']) {
     menu.choose('settings');
-    menu.choose('town');
+    menu.choose('tours');
     menu.choose('tour');
     assert.equal(menu.page, 'place');
     menu.place();
@@ -554,7 +579,7 @@ test('evening lights have a dedicated button in the surface dialog and trial', t
   assert.ok(labels.includes('Abendlicht aus'));
   menu.close();
   menu.choose('settings');
-  menu.choose('town');
+  menu.choose('tours');
   menu.choose('tour');
   menu.place();
   draw();
@@ -582,7 +607,7 @@ test('street button switches between drawing, spans and signals with undo and re
 test('the harbor tour opens a separate preview without confirming a replacement', () => {
   const { menu, state, calls } = setup();
   menu.choose('settings');
-  menu.choose('town');
+  menu.choose('tours');
   menu.choose('harborTour');
   assert.equal(state.demo, 'harbor');
   assert.equal(menu.page, 'place');
@@ -603,17 +628,21 @@ test('the first event after painting hits the remote stand before a render frame
   assert.equal(cast(gear.add(toolbar.mesh.position)), 'settings');
 });
 
-test('winter and alpine tours both fit the town dialog and return without editing a city', t => {
-  const { tap, menu, hit, draw } = canvasUI(t);
+test('all four previews have their own page separate from saves and destructive town actions', t => {
+  const { tap, menu, hit, labels } = canvasUI(t);
   const names = [];
   menu.api.previewSample = variant => names.push(variant);
-  for (const [x, action] of [[463, 'winterTour'], [750, 'alpineTour']]) {
-    menu.choose('town');
-    draw();
-    assert.equal(hit(x, 535), action);
-    tap(x, 535);
+  for (const [x, y, action] of [[600, 326, 'tour'], [1190, 326, 'harborTour'],
+    [600, 444, 'winterTour'], [1190, 444, 'alpineTour']]) {
+    tap(83, 248);
+    assert.equal(hit(900, 513), 'tours');
+    tap(900, 513);
+    assert.equal(menu.page, 'tours');
+    assert.ok(!labels.includes('Stadt leeren'));
+    assert.equal(hit(x, y), action);
+    tap(x, y);
     assert.equal(menu.page, 'place');
-    menu.close();
+    tap(1200, 364);
   }
-  assert.deepEqual(names, ['winter', 'alpine']);
+  assert.deepEqual(names, [true, 'harbor', 'winter', 'alpine']);
 });

@@ -1,3 +1,4 @@
+import { site } from './site.js';
 import {
   heightAt, addTerrain, addSummit, hitTerrain, terrainBlocks, terrainConflict, terrainGuide, validTerrain,
 } from './terrain.js';
@@ -71,7 +72,7 @@ import { makeModel } from './models.js';
 import { landscape, batch } from './land.js';
 import { setupXR } from './xr.js';
 import { resetDepthUnpack } from './occlusion.js';
-import { variants } from './packs.js';
+import { defaultChoices, variants } from './packs.js';
 import { welcome, unsupported, $ } from './ui.js';
 
 welcome();
@@ -115,12 +116,12 @@ function start() {
   sun.shadow.radius = 2;
   world.add(sun, sun.target, new T.HemisphereLight(0xfffaff, 0xd1d3da, 1.94));
 
-  const storage = 'littlelanes-xr-v1';
+  const storage = site.autosave;
   let town = blank(),
     paused = false,
     tool = 'road',
     roadMode = 'plain',
-    models = { car: 0, house: 0, tree: 0 },
+    models = defaultChoices(),
     audio,
     timer;
   let roadsVisible = true,
@@ -823,11 +824,11 @@ function start() {
         return edit(next, false);
       }
       if (type === 'rail' && trackside(p).d >= 3.5) notify('Für einen Halt braucht der Bahnhof ein Gleis in der Nähe.');
-      if (type === 'stop' || type === 'depot') {
-        if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
+      if (type === 'depot') {
+        if (!access(town, obj)) notify('An einer Straße können Fahrzeuge hier halten.');
       }
       if (isAnimal(obj) || ['dig', 'balloon', 'alpine', 'winter', 'music'].includes(type) ||
-          type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
+          (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
       next.items.push(obj);
       if (type === 'alpine' && variant === 1) {
         const error = addSummit(next, obj);
@@ -837,7 +838,7 @@ function start() {
       edit(next, false);
       if (town !== next) return;
       if (type === 'winter' && variant === 0)
-        notify('Im Winter geht es los. Der Räumwagen unter Autos → Straßenpflege bringt Extrarunden.');
+        notify('Im Winter geht es los. Der Räumwagen unter Dienste → Straßenpflege bringt Extrarunden.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
       if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))
         notify('Setze eine Landematte als Ziel für die Ballonpost.');
@@ -1088,7 +1089,7 @@ function start() {
       roadMode = 'plain';
       drawing = profile();
       selected = null;
-      models = { car: 0, house: 0, tree: 0 };
+      models = defaultChoices();
       paused = false;
       saved = readSave();
       handleId = null;

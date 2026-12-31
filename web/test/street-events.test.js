@@ -113,7 +113,7 @@ test('street edits remove stale events, occupied shoulders stay clear and the pa
   sync();
   assert.equal(routes.streetEvents.length, 0);
   assert.equal(routes.stops.size, 0);
-  const disabled = street(14, { roadCrew: false });
+  const disabled = street(14, { roadCrew: false, spontaneous: false });
   disabled.run(50);
   assert.deepEqual(disabled.routes.streetEvents, []);
   assert.equal(disabled.routes.stops.size, 0);
