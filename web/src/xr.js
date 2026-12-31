@@ -276,7 +276,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       if (wasHidden && session.visibilityState === 'visible') {
         wasHidden = false;
         feedback = {
-          text: 'Für mehr Platz auf der Quest „Grenze → Roomscale“ wählen.',
+          text: 'Prüfe die Grenzen deines Spielbereichs in den XR-Einstellungen.',
           until: performance.now() + 5200,
         };
       }
@@ -389,7 +389,7 @@ export function setupXR(context) {
     } catch (error) {
       if (session) await session.end().catch(() => {});
       button.disabled = false;
-      api.notify('Passthrough konnte nicht starten. Prüfe die XR-Berechtigung im Quest Browser.');
+      api.notify('Passthrough konnte nicht starten. Prüfe die XR-Berechtigung in deinem Browser.');
       console.warn('WebXR', error);
     }
   });
