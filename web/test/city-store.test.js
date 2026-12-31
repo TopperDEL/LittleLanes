@@ -17,6 +17,8 @@ import { buildJob, firstServiceCar, Services } from '../src/services.js';
 import { metres, resized, sampleOffset } from '../src/scale.js';
 import { Traffic } from '../src/traffic.js';
 import { showcase } from '../src/showcase.js';
+import { harborTown } from '../src/harbor-town.js';
+import { brushDig } from '../src/dig.js';
 
 class Storage {
   values = new Map();
@@ -148,13 +150,14 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
-    if (type === 'harbor' && variant < 2) continue;
+    if (type === 'harbor' && variant < 2 || type === 'dig' && variant === 1) continue;
     if (type === 'fence' || type === 'alpine' || type === 'water' || (type === 'rail' && variant !== 2)) continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
       const item = { type, variant, x: town.items.length * 12, z: 12, yaw: Math.PI / 2 };
-      if (type === 'airfield' || type === 'stop' || isAnimal(item) || (type === 'depot' && variant === buildJob))
+      if (type === 'dig' || type === 'balloon' || type === 'airfield' || type === 'stop' ||
+          isAnimal(item) || (type === 'depot' && variant === buildJob))
         item.id = town.serial++;
       if (type === 'lightPost') {
         item.pair = town.serial++;
@@ -437,4 +440,27 @@ test('saved ferries reconnect the same roads, and resizing never spawns a car in
     assert.throws(() => store.save('Hafen', bad, entry), /Ungültiger Spielstand/);
     assert.deepEqual(store.read(entry.id), town);
   }
+});
+
+test('a queued find survives loading and can be brushed into a new museum exactly once', () => {
+  const town = blank(), store = new CityStore(new Storage());
+  const field = { id: town.serial++, type: 'dig', variant: 0, x: 2, z: 2 };
+  town.items.push(field);
+  assert.ok(brushDig(town, field).message);
+  const city = store.read(store.save('Fund', town).id);
+  city.items.push({ id: city.serial++, type: 'dig', variant: 2, x: 6, z: 0 });
+  assert.ok(brushDig(city, field).message);
+  assert.equal(city.items[0].progress, 1);
+  assert.equal(city.items[0].transferred, 1);
+  assert.equal(city.items[1].progress, 1);
+  const entry = store.save('Museum', city);
+  for (const bad of [{ progress: -1 }, { progress: 0.5 }, { transferred: 2 }, { variant: 1 },
+    { variant: 2, transferred: 1 }, { variant: 4, progress: 1 }, { progress: 4 }]) {
+    const invalid = structuredClone(city);
+    Object.assign(invalid.items[0], bad);
+    assert.throws(() => store.save('Museum', invalid, entry), /Ungültiger Spielstand/);
+    assert.deepEqual(store.read(entry.id), city);
+  }
+  const harbor = harborTown();
+  assert.deepEqual(store.read(store.save('Hafeninsel', harbor).id), harbor);
 });

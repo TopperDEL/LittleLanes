@@ -1,3 +1,5 @@
+import { brushDig } from './dig.js';
+import { harborTown } from './harbor-town.js';
 import { addFerry, ferryBlocks, ferryConflict, hitFerry, pierAt, planFerry } from './ferry.js';
 import { addFreighter, cargoPath, hitFreighter, validFreight, waterside } from './freight.js';
 import {
@@ -616,7 +618,9 @@ function start() {
       ghost.castShadow = false;
       world.add(ghost);
     }
-    const ok = isCar ? onRoad(hit, 0.31) : allowed(obj) && (!lightStart || fitsGarland(lightStart, obj));
+    const brush = obj.type === 'dig' && obj.variant === 1;
+    const ok = brush ? town.items.some(o => o.type === 'dig' && o.variant === 0 && distance(p, o) <= 1.28) :
+      isCar ? onRoad(hit, 0.31) : allowed(obj) && (!lightStart || fitsGarland(lightStart, obj));
     ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
     ghost.position.set(p.x, 0.13, p.z);
     if (isCar && ok) {
@@ -687,6 +691,12 @@ function start() {
     }
     const [type, variant] = current(),
       hit = nearest(town, p);
+    if (type === 'dig' && variant === 1) {
+      const result = brushDig(next, p);
+      if (result.error) return notify(result.error);
+      edit(next, false);
+      return notify(result.message);
+    }
     if (type === 'car') {
       if (!onRoad(hit, 0.31)) return notify('Setze dein Auto auf eine Straße.');
       if (next.cars.length >= 32) return notify('Es sind schon 32 Autos unterwegs.');
@@ -721,9 +731,13 @@ function start() {
       if (type === 'stop' || type === 'depot') {
         if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
       }
-      if (isAnimal(obj) || type === 'alpine' || type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
+      if (isAnimal(obj) || type === 'dig' || type === 'balloon' || type === 'alpine' ||
+          type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
       next.items.push(obj);
       edit(next, false);
+      if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
+      if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))
+        notify('Setze eine Landematte als Ziel für die Ballonpost.');
       if (type === 'alpine' && variant <= 1) {
         if (town.items.some(o => o.type === 'alpine' && o.variant === 1 - variant))
           notify('Die Bergrettung ist einsatzbereit.');
@@ -894,7 +908,7 @@ function start() {
         // Only the renderer is shared. Never replace the player's layout,
         // driver positions, pause state, history, route progress or save.
         trial = { traffic, routes: new Services(() => {}), paused: false, running: false };
-        sample = showcase();
+        sample = testPacks === 'harbor' ? harborTown() : showcase();
       } else sample = { ...demo(), size: sizeOf(town) };
       land.setRoadsVisible(true);
       world.visible = false;

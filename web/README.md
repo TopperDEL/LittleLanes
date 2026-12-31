@@ -224,3 +224,11 @@ Zeichne unter **Natur → Gewässer** zuerst einen See oder einen Fluss. Die vie
 - Lass die Fahrwege frei von Brücken und anderen Schiffen. Ein Tunnel unter dem Wasser ist möglich. Der Radierer entfernt eine Fährverbindung am Anleger oder auf ihrer Route und den Frachter auf seinem Fahrweg. Erst danach kannst du das Gewässer entfernen. Ein direkt angetipptes Auto wird auch an Bord zuerst entfernt.
 
 Zum Ausprobieren ohne Headset zeigt die **Probefahrt** rechts am Fluss einen Hafenkran und einen Frachter. Beim Laden einer eigenen Stadt starten die Autos auf der Straße und die Schiffe auf ihren gespeicherten Routen.
+
+## Ballonpost und Dinosauriergrabung
+
+Unter **Häuser → Ballonpost** den Postballon, den Karoballon oder die Honigbiene aufstellen und eine Landematte als Ziel setzen. Der Ballon steigt auf, lässt sein Päckchen am Fallschirm zum Ziel schweben und kehrt zurück. Ein grüner Haken bestätigt die Zustellung. Mehrere Ballons teilen sich die Matten und wählen abwechselnd freie Ziele. Die Windfahne beeinflusst die Flugbahn beim nächsten Start. Zum Entfernen eines Ballons seinen Startplatz antippen.
+
+Unter **Natur → Dinos** ein Sandfeld und ein Museum setzen. Mit dem Pinsel dreimal auf das Feld tippen. Mit jedem Fund wächst das T-Rex-Skelett im nächstgelegenen Museum mit freiem Platz. Ohne Museum bleiben die Funde im Sand. Sobald das Museum steht, die Funde mit dem Pinsel einzeln dorthin schicken. Die Stadt speichert den Fortschritt im Sandfeld und im Museum. Triceratops, Stegosaurus und T-Rex erkunden ihre Umgebung. Mit dem Zaun aus **Natur → Hoftiere** kannst du ein Gehege bauen.
+
+Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest** und **Hafeninsel** wechseln. Auf der Hafeninsel siehst du die Fähre, zwei Kräne am Fluss, einen Bahnübergang mit Schranken, einen Güterzug mit Weiche, die Ballonpost und die Dinosaurier. Im Headset erreichst du die zweite Vorführung über **Zahnrad → Meine Stadt → Hafeninsel**. Die Probefahrten lassen deine Stadt unverändert.

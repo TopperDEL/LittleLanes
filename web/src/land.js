@@ -1,3 +1,5 @@
+import { balloonView } from './balloons.js';
+import { digView } from './dig.js';
 import { harborView } from './harbor-view.js';
 import { fleet } from './freight.js';
 import { railView } from './rail-view.js';
@@ -539,6 +541,8 @@ export function landscape(world, sun) {
   const flights = skyTraffic(world, batch);
   const mountain = alpineLife(world, batch, parts);
   const water = waterView(world, batch, parts);
+  const balloons = balloonView(world, batch, parts);
+  const excavations = digView(world, batch, parts);
   const harbor = harborView(world, batch, parts);
   let ships = () => [];
   const railway = railView(world, batch, parts);
@@ -695,6 +699,8 @@ export function landscape(world, sun) {
     railway.sync(town);
     ships = fleet(town);
     harbor.sync(town);
+    balloons.sync(town);
+    excavations.sync(town);
     weather.step();
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
@@ -727,6 +733,7 @@ export function landscape(world, sun) {
     const group = new T.Group();
     for (const fence of town.fences ?? []) group.add(fenceModel(fence));
     for (const item of town.items) {
+      if (item.type === 'balloon' || item.type === 'dig') continue;
       if (isAnimal(item) || (item.type === 'harbor' && item.variant === 2)) continue;
       if (item.type === 'depot' && item.variant === buildJob) {
         const { plot, levels } = siteParts();
@@ -839,6 +846,8 @@ export function landscape(world, sun) {
     flights.step(dt);
     mountain.step(dt);
     water.step(dt);
+    balloons.step(dt);
+    excavations.step(dt);
     weather.step(stops);
     signals.step(seconds ?? rideTime);
     wildlife.step(dt);
@@ -850,7 +859,8 @@ export function landscape(world, sun) {
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
   const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
-    ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials];
+    ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
+    ...balloons.materials, ...excavations.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
     animals: wildlife.poses, showTraffic };
 }

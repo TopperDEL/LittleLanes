@@ -323,6 +323,10 @@ export function makeToolbar() {
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
+        if (type === 'balloon') tip = variant === 4 ? 'Die Windfahne beeinflusst die Flugbahn.' :
+          'Setze einen Ballon und eine Landematte für die Post.';
+        if (type === 'dig') tip = variant === 1 ? 'Tippe mit dem Pinsel auf das Sandfeld.' :
+          variant <= 2 ? 'Grabe im Sandfeld nach Knochen für das Museum.' : 'Ein Zaun hält die Dinos im Gehege.';
         if (type === 'harbor') tip = [
           state.lineStarted ? 'Wähle die zweite Straße am Wasser.' : 'Verbinde zwei Straßenenden am Wasser.',
           state.lineStarted ? 'Wähle das Ziel im selben Gewässer.' : 'Tippe zwei Stellen im Fluss oder See an.',
@@ -474,7 +478,8 @@ export function makeToolbar() {
         label('cities', 'Städte laden', 909, 140, 568, blue);
         label('tour', 'Probefahrt', 323, 255, 568, grey, !locked);
         label('restore', 'Spielstart laden', 909, 255, 568, grey, hasSave);
-        label('sample', 'Beispielstadt öffnen', 323, 370, 1154, grey, !locked);
+        label('harborTour', 'Hafeninsel', 323, 370, 568, grey, !locked);
+        label('sample', 'Beispielstadt öffnen', 909, 370, 568, grey, !locked);
         label('empty', 'Stadt leeren', 323, 485, 1154, '#ffe0d3', !locked && state.occupied);
         break;
       case 'confirm': {

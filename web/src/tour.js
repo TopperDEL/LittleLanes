@@ -1,3 +1,4 @@
+import { harborTown } from './harbor-town.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -28,22 +29,36 @@ function makeTour(dialog, renderer) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
-  const town = showcase();
+  const tour = dialog.querySelector('select');
   const land = landscape(world, sun);
-  land.rebuild(town);
-  const traffic = new Traffic(town, town.cars);
+  let town, traffic;
+  const cars = [], models = new Map();
   const routes = new Services(text => { message.textContent = text; });
-  routes.sync(town, traffic.cars);
-  const cars = traffic.cars.map(car => {
-    const mesh = batch(makeModel('car', car.variant));
-    world.add(mesh);
-    return { car, mesh };
-  });
   // The game can attach XR depth uniforms to its own batch material.
   const paint = new T.MeshLambertMaterial({ vertexColors: true });
-  world.traverse(obj => {
-    if (obj.material === land.materials[0]) obj.material = paint;
-  });
+  function selectTown() {
+    for (const { mesh } of cars) world.remove(mesh);
+    cars.length = 0;
+    town = tour.value === 'harbor' ? harborTown() : showcase();
+    town.evening = evening.getAttribute('aria-pressed') === 'true';
+    message.textContent = tour.value === 'harbor' ?
+      'Beobachte, wie die Fähre die Autos zum anderen Ufer bringt.' :
+      'Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.';
+    traffic = new Traffic(town, town.cars);
+    routes.sync(town, traffic.cars);
+    land.rebuild(town);
+    land.showTraffic(traffic);
+    for (const car of traffic.cars) {
+      if (!models.has(car.variant)) models.set(car.variant, batch(makeModel('car', car.variant)));
+      const mesh = models.get(car.variant).clone();
+      world.add(mesh);
+      cars.push({ car, mesh });
+    }
+    world.traverse(obj => {
+      if (obj.material === land.materials[0]) obj.material = paint;
+    });
+  }
+  selectTown();
 
   // Bevelled play board. Its top sits just below the road and shadow layers.
   for (const [y, color] of [[-0.31, 0xb9db7a], [-0.73, 0xf3bd70]]) {
@@ -136,6 +151,11 @@ function makeTour(dialog, renderer) {
   new ResizeObserver(resize).observe(canvas);
   document.addEventListener('visibilitychange', sync);
   dialog.onclose = sync;
+  tour.onchange = () => {
+    selectTown();
+    home();
+    sync();
+  };
   evening.onclick = () => {
     town.evening = !town.evening;
     land.setEvening(town.evening);
@@ -180,6 +200,10 @@ export function setupTour() {
     dialog.innerHTML = `
       <div class="tour-header">
         <h2>Probefahrt</h2>
+        <select aria-label="Stadt für die Probefahrt">
+          <option value="town">Stadtfest</option>
+          <option value="harbor">Hafeninsel</option>
+        </select>
         <button class="evening-toggle" aria-pressed="false">Abendlicht</button>
         <button aria-label="Schließen" autofocus>×</button>
       </div>

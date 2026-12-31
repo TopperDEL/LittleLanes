@@ -578,3 +578,16 @@ test('street button switches between drawing, spans and signals with undo and re
     assert.equal(hit(x, 84), undefined);
   }
 });
+
+test('the harbor tour opens a separate preview without confirming a replacement', () => {
+  const { menu, state, calls } = setup();
+  menu.choose('settings');
+  menu.choose('town');
+  menu.choose('harborTour');
+  assert.equal(state.demo, 'harbor');
+  assert.equal(menu.page, 'place');
+  menu.place();
+  assert.equal(menu.page, 'trial');
+  menu.choose('close');
+  assert.deepEqual(calls, ['tour', 'cancel']);
+});

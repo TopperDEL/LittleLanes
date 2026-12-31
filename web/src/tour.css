@@ -109,3 +109,21 @@
   #town-tour .tour-header { flex-wrap: wrap; }
   #town-tour .evening-toggle { order: 1; width: 100%; }
 }
+#town-tour .tour-header select {
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  color: #233750;
+  background: #e0efff;
+  border: 0;
+  border-radius: 15px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+@media (max-width: 560px), (max-height: 520px) and (min-width: 600px) {
+  #town-tour .tour-header h2 { display: none; }
+  #town-tour .tour-header select { flex: 1; padding: 0 5px; font-size: 15px; }
+}

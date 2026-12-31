@@ -92,6 +92,7 @@ export const packs = {
       ],
     },
     pack('harbor', 'Hafen', 'harbor', ['Autofähre', 'Frachter', 'Hafenkran', 'Leuchtturm']),
+    pack('balloon-post', 'Ballonpost', 'balloon', ['Postballon', 'Karoballon', 'Honigbiene', 'Landematte', 'Windfahne']),
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },
@@ -103,6 +104,7 @@ export const packs = {
     ]),
     pack('mountain-rescue', 'Bergrettung', 'alpine', ['Heliport', 'Gipfel', 'Berghütte', 'Seilbahn']),
     pack('water', 'Gewässer', 'water', ['Fluss', 'See']),
+    pack('dinosaurs', 'Dinos', 'dig', ['Sandfeld', 'Pinsel', 'Museum', 'Triceratops', 'Stegosaurus', 'T-Rex']),
   ],
 };
 
