@@ -167,43 +167,36 @@ function applyDepth(material, uniforms, xr, integer, eyes) {
   material.needsUpdate = true;
 }
 
-// Three r181 reads depth before invoking our animation callback. Guard that
-// first read as well, otherwise a sensor exception stops the entire XR loop.
-// Share its result for this frame only, on this session's own binding.
-function depthReader(xr, session, enabled) {
+// Three r181 requests a first-eye texture for its built-in depth pass.
+// We render our own pass, so suppress that request and call the native
+// binding directly for both views on every update. Never cache XR samples.
+function depthReader(xr, session) {
   const binding = xr.getBinding();
   const original = binding?.getDepthInformation;
   if (typeof original !== 'function') return null;
-  let frame, eye, sample;
+  const skipAutomaticDepth = () => null;
+  if (Reflect.set(binding, 'getDepthInformation', skipAutomaticDepth)) {
+    session.addEventListener(
+      'end',
+      () => {
+        if (binding.getDepthInformation === skipAutomaticDepth) binding.getDepthInformation = original;
+      },
+      { once: true },
+    );
+  }
   function read(view) {
-    if (!enabled() || session.visibilityState !== 'visible' || session.depthActive === false) return null;
-    const current = xr.getFrame();
-    if (!current) return null;
-    if (frame === current && eye === view.eye) return sample;
-    frame = current;
-    eye = view.eye;
-    sample = null;
+    if (!xr.getFrame()) return null;
     try {
       const info = original.call(binding, view);
       if (!info) read.problem = 'Warte auf Tiefenbilder';
       else if (info.isValid === false || !info.texture) read.problem = 'Ungültiges Tiefenbild';
       else if (info.textureType && info.textureType !== 'texture-array')
         read.problem = 'Kein Stereo-Array · ' + info.textureType;
-      else sample = info;
+      else return info;
     } catch (error) {
       read.problem = 'Sensorfehler · ' + error.name;
     }
-    return sample;
-  }
-  if (Reflect.set(binding, 'getDepthInformation', read)) {
-    session.addEventListener(
-      'end',
-      () => {
-        if (binding.getDepthInformation === read) binding.getDepthInformation = original;
-        frame = sample = null;
-      },
-      { once: true },
-    );
+    return null;
   }
   return read;
 }
@@ -264,7 +257,7 @@ export function createOcclusion(renderer, materials) {
         if (usage !== 'gpu-optimized') problem = 'Keine GPU-Tiefenbilder';
         else if (!formats.includes(format)) problem = 'Unbekanntes Tiefenformat';
         else {
-          read = depthReader(xr, session, () => modes[mode][1] > 0);
+          read = depthReader(xr, session);
           problem = read ? 'Warte auf Tiefenbilder' : 'WebGL-Tiefenzugriff fehlt';
         }
       } catch (error) {
@@ -397,4 +390,12 @@ export function createOcclusion(renderer, materials) {
       },
     };
   };
+}
+
+// A canvas upload (roads or labels) can leave Y-flipping enabled. WebGL2
+// rejects typed-array uploads to a stereo texture array in that state.
+// Return the context to neutral unpack settings before the next XR frame.
+export function resetDepthUnpack(gl) {
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 }

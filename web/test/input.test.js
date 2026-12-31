@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Ray, Quaternion, Vector3 } from 'three';
-import { HandInput, palmMenuPose } from '../src/input.js';
+import { HandInput, palmMenuPose, PalmMenuTracker } from '../src/input.js';
 
 const left = { handedness: 'left', hand: {} };
 const right = { handedness: 'right', hand: {} };
@@ -87,14 +87,17 @@ for (const handedness of ['left', 'right']) {
       }),
     };
     const head = new Vector3(0, 1.24, 0);
-    const initial = palmMenuPose(frame, null, source, head, false);
+    const initial = new PalmMenuTracker();
+    initial.update(frame, null, [source], head, 0);
     assert.ok(initial.rotation.angleTo(new Quaternion()) < 1e-6);
-    assert.ok(initial.position.distanceTo(new Vector3(0, 1.22, -0.56)) < 1e-8);
-    const side = palmMenuPose(frame, null, source, new Vector3(0.5, 1, -0.4), true);
-    assert.deepEqual(side, initial);
+    assert.ok(initial.position.distanceTo(new Vector3(sign * 0.05, 1.22, -0.56)) < 1e-8);
+    const side = initial.position.clone();
+    initial.update(frame, null, [source], new Vector3(0.5, 1, -0.4), 16);
+    assert.deepEqual(side, initial.position);
     for (const axis of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)]) {
       turn.setFromAxisAngle(axis, -Math.PI / 2);
-      const pose = palmMenuPose(frame, null, source, head, true);
+      const pose = new PalmMenuTracker();
+      pose.update(frame, null, [source], palm.clone().add(new Vector3(0, 0, 0.4).applyQuaternion(turn)), 0);
       assert.ok(pose.rotation.angleTo(turn) < 1e-6);
       const expected = initial.position.clone().sub(palm).applyQuaternion(turn).add(palm);
       assert.ok(pose.position.distanceTo(expected) < 1e-8);
@@ -103,3 +106,47 @@ for (const handedness of ['left', 'right']) {
     assert.equal(palmMenuPose(frame, null, source, head, true), undefined);
   });
 }
+
+test('selection hand cannot move or steal a quiet menu through jitter and short tracking gaps', () => {
+  const tracker = new PalmMenuTracker();
+  const head = new Vector3();
+  const hands = ['left', 'right'].map((handedness) => ({
+    handedness,
+    hand: { get: (name) => ({ name, handedness }) },
+  }));
+  let noise = 0,
+    missing = false;
+  const frame = {
+    getJointPose({ name, handedness }) {
+      const left = handedness === 'left';
+      if (missing && left) return null;
+      const x = left ? -0.2 + noise : 0.2 - noise * 4;
+      const sign = left ? 1 : -1;
+      const y = name === 'wrist' ? 0 : name.startsWith('index') ? 0.03 : -0.03;
+      return { transform: { position: new Vector3(x + sign * (y ? 0.02 : -0.06), y, -0.5 + noise * y * 5) } };
+    },
+  };
+  const update = (now) => tracker.update(frame, null, hands, head, now);
+  const owner = update(0);
+  const start = tracker.position.clone();
+  hands.reverse();
+  for (let i = 1; i <= 30; i++) {
+    noise = i % 2 ? 0.003 : -0.003;
+    assert.equal(update(i * 12), owner);
+    assert.deepEqual(tracker.position, start);
+  }
+  noise = 0.12;
+  assert.equal(update(372), owner);
+  assert.deepEqual(tracker.position, start);
+  noise = 0;
+  missing = true;
+  assert.equal(update(480), owner);
+  assert.deepEqual(tracker.position, start);
+  missing = false;
+  noise = 0.03;
+  update(492);
+  assert.ok(tracker.position.x > start.x + 0.01);
+  missing = true;
+  noise = 0;
+  assert.equal(update(710), hands[0]);
+});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshLambertMaterial, ShaderLib, Vector4 } from 'three';
-import { createOcclusion, requestAR } from '../src/occlusion.js';
+import { createOcclusion, requestAR, resetDepthUnpack } from '../src/occlusion.js';
 
 test('depth is optional and a legacy session keeps hands, room anchors and floor tracking', async () => {
   const calls = [];
@@ -111,9 +111,9 @@ function fixture(format = 'float32') {
   };
   const paint = new MeshLambertMaterial();
   const depth = createOcclusion(renderer, [paint])(session);
-  function step(next, height = 0) {
+  function step(next, height = 0, currentFrame = {}) {
     info = next;
-    frame = {};
+    frame = currentFrame;
     alpha = 1;
     // Like WebXRManager, read the first eye before invoking the app.
     binding.getDepthInformation(viewer.views[0]);
@@ -333,4 +333,31 @@ test('both eyes use their own sensor transforms, texture layers and UV mapping',
   assert.equal(u.reproject.value, false);
   assert.equal(u.eyeLayer.value, 0);
   assert.equal(u.depthUV.value.elements[12], 0.25);
+});
+
+test('read both views every update even when the runtime reuses a frame and texture', () => {
+  const { step, paint, cameras, counts } = fixture();
+  const frame = {};
+  const initial = { ...sample };
+  step(initial, 0, frame);
+  const { uniforms: u } = compile(paint);
+  assert.equal(u.roomDepth.value.sourceTexture, initial.texture);
+  step(null, 0, frame);
+  assert.equal(u.roomDepth.value, null);
+  step({ ...initial, depthNear: 0.25 }, 0, frame);
+  for (const camera of cameras) {
+    paint.onBeforeRender(null, null, camera);
+    assert.equal(u.depthParams.value.x, 0.25);
+  }
+  assert.equal(counts.reads, 5);
+});
+
+test('return neutral unpack state to XR after rendering canvas textures', () => {
+  const values = new Map([[1, true], [2, true]]);
+  resetDepthUnpack({
+    UNPACK_FLIP_Y_WEBGL: 1,
+    UNPACK_PREMULTIPLY_ALPHA_WEBGL: 2,
+    pixelStorei: (key, value) => values.set(key, value),
+  });
+  assert.deepEqual([...values.values()], [false, false]);
 });

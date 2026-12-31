@@ -33,6 +33,7 @@ import { Traffic } from './traffic.js';
 import { makeModel } from './models.js';
 import { landscape, batch } from './land.js';
 import { setupXR } from './xr.js';
+import { resetDepthUnpack } from './occlusion.js';
 import { welcome, unsupported, variants, $ } from './ui.js';
 
 welcome();
@@ -593,5 +594,6 @@ function start() {
       obj.rotation.y = car.yaw;
     }
     renderer.render(scene, camera);
+    resetDepthUnpack(renderer.getContext());
   });
 }

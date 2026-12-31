@@ -1,5 +1,5 @@
 import { Room } from './room.js';
-import { HandInput, palmMenuPose } from './input.js';
+import { HandInput, PalmMenuTracker } from './input.js';
 import { createOcclusion, requestAR } from './occlusion.js';
 import { BuildMenu } from './menu.js';
 import { makeToolbar } from './toolbar.js';
@@ -73,6 +73,7 @@ function playSession({ renderer, scene, world, content, camera, api }, session, 
     lastFrame = 0;
 
   function cancel() {
+    palmMenu.reset();
     drag = feedback = null;
     menu.close();
     api.cancel();
@@ -82,11 +83,13 @@ function playSession({ renderer, scene, world, content, camera, api }, session, 
     room.setHeight(height);
     plane.constant = -height;
   }
+  const palmMenu = new PalmMenuTracker();
   let holder,
     handMode = false;
   function followHead(viewer, now, sources, frameForHands) {
     if (!viewer) {
       toolbar.mesh.visible = false;
+      palmMenu.reset();
       holder = null;
       return;
     }
@@ -108,24 +111,22 @@ function playSession({ renderer, scene, world, content, camera, api }, session, 
     if (sources.length) handMode = sources.some((s) => s.hand);
     if (handMode) {
       panel.visible = false;
-      const previous = holder;
-      holder = null;
-      if (drag) return;
-      for (const source of new Set([previous, ...sources])) {
-        if (!source?.hand || !sources.includes(source)) continue;
-        const pose = palmMenuPose(frameForHands, space, source, head, source === previous);
-        if (!pose) continue;
-        holder = source;
+      if (drag) {
+        palmMenu.reset();
+        holder = null;
+        return;
+      }
+      holder = palmMenu.update(frameForHands, space, sources, head, now);
+      if (holder) {
         panel.scale.setScalar(0.26);
-        const weight = previous === holder ? 1 - Math.exp(-30 * dt) : 1;
-        panel.position.lerp(pose.position, weight);
-        panel.quaternion.slerp(pose.rotation, weight);
+        panel.position.copy(palmMenu.position);
+        panel.quaternion.copy(palmMenu.rotation);
         panel.updateMatrixWorld(true);
         panel.visible = true;
-        break;
       }
       return;
     }
+    palmMenu.reset();
     holder = null;
     if (!panel.visible || panel.scale.x !== 1) {
       panel.scale.setScalar(1);

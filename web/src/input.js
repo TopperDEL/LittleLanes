@@ -84,8 +84,68 @@ export function palmMenuPose(frame, space, source, head, holding) {
   if (view.length() < 0.18 || view.length() > 0.95) return;
   if (normal.dot(view.normalize()) < (holding ? -0.15 : 0.75)) return;
 
-  // Keep the lower edge 15.5 cm from the palm centre on the thumb side.
-  const position = centre.addScaledVector(up, 0.22).addScaledVector(normal, -0.16);
   const rotation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, normal));
-  return { position, rotation };
+  return { centre, rotation };
+}
+
+// Filter the centre and rotation before applying the long offset. Otherwise
+// even small orientation noise sweeps the buttons across a stationary ray.
+export class PalmMenuTracker {
+  centre = new Vector3();
+  position = new Vector3();
+  rotation = new Quaternion();
+  holder = null;
+
+  reset() {
+    this.holder = null;
+    this.jump = null;
+  }
+
+  update(frame, space, sources, head, now) {
+    let source, pose;
+    if (this.holder) {
+      source = sources.find((s) => s.hand && s.handedness === this.holder.handedness);
+      if (source) pose = palmMenuPose(frame, space, source, head, true);
+      // The pointing hand often crosses the palm during a pinch. Keep the
+      // last good transform through short gaps, even if the ray changes.
+      if (!pose && now - this.seen < 200) return this.holder;
+      if (!pose) this.reset();
+    }
+    if (!this.holder) {
+      for (source of sources) {
+        if (!source.hand) continue;
+        pose = palmMenuPose(frame, space, source, head, false);
+        if (pose) break;
+      }
+      if (!pose) return null;
+      this.centre.copy(pose.centre);
+      this.rotation.copy(pose.rotation);
+    } else {
+      const distance = this.centre.distanceTo(pose.centre);
+      const angle = this.rotation.angleTo(pose.rotation);
+      // Require a second consistent sample after an implausible jump.
+      if (distance > 0.08 || angle > 0.5) {
+        if (
+          !this.jump ||
+          this.jump.centre.distanceTo(pose.centre) > 0.04 ||
+          this.jump.rotation.angleTo(pose.rotation) > 0.25
+        ) {
+          this.jump = pose;
+          return this.holder;
+        }
+      }
+      this.jump = null;
+      const dt = Math.min(50, now - this.seen);
+      if (distance > 0.005) this.centre.lerp(pose.centre, 1 - Math.exp(-dt / (distance > 0.025 ? 18 : 48)));
+      if (angle > 0.052) this.rotation.slerp(pose.rotation, 1 - Math.exp(-dt / (angle > 0.18 ? 20 : 60)));
+    }
+    this.seen = now;
+    this.holder = source;
+    const sign = source.handedness === 'left' ? 1 : -1;
+    this.position
+      .set(sign * 0.05, 0.22, -0.16)
+      .applyQuaternion(this.rotation)
+      .add(this.centre);
+    return source;
+  }
 }
