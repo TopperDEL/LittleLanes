@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group, Vector3 } from 'three';
+import { Group, Matrix4, Vector3 } from 'three';
 import { batch } from '../src/land.js';
 import { parts } from '../src/models.js';
 import { alpineLife } from '../src/alpine.js';
+import { blank, point } from '../src/map.js';
+import { addCablePath, CABLE_HEIGHT } from '../src/cable.js';
+import { addTerrain, addSummit, heightAt } from '../src/terrain.js';
 
 const pad = { type: 'alpine', variant: 0, id: 1, x: -3, z: 2, yaw: -1.3 };
 const peak = { type: 'alpine', variant: 1, id: 2, x: 5, z: -4, yaw: 2.2 };
@@ -156,4 +159,62 @@ test('a cable shuttle stays on the straight wire, pauses, returns and survives u
   sync({ items: [a] });
   assert.equal(scene.children.length, 0);
   assert.equal(batches(), 1);
+});
+
+test('one gondola turns at the middle tower, climbs to the top, then comes back down the same wire', () => {
+  const town = blank(), bends = [point(-8, 0), point(0, 0), point(0, 8)];
+  assert.equal(addTerrain(town, 0, [bends[2]]), '');
+  assert.equal(addTerrain(town, 0, [bends[2]]), '');
+  assert.equal(addCablePath(town, bends), '');
+  const { get, sync, step, scene } = setup();
+  sync(town);
+  assert.equal(scene.getObjectsByProperty('name', 'gondola').length, 1);
+  const gondola = get('gondola'), wires = get('cables');
+  assert.equal(wires.count, 2);
+  assert.equal(wires.material, gondola.material);
+  for (let i = 0; i < 2; i++) {
+    const m = new Matrix4();
+    wires.getMatrixAt(i, m);
+    for (let j = 0; j < 2; j++) {
+      const expected = bends[i + j], pos = new Vector3(0, 0, j - 0.5).applyMatrix4(m);
+      assert.ok(pos.distanceTo(new Vector3(expected.x, heightAt(town, expected) + CABLE_HEIGHT, expected.z)) < 1e-6);
+    }
+  }
+  let top = false, returned = false;
+  for (let i = 0; i < 26 * 60; i++) {
+    const before = gondola.position.clone(), rotation = gondola.quaternion.clone();
+    step(1 / 60);
+    const p = gondola.position;
+    assert.ok(p.distanceTo(before) < 0.05);
+    assert.ok(gondola.quaternion.angleTo(rotation) < 0.071);
+    assert.ok(Math.abs(p.x) < 1e-6 || Math.abs(p.z) < 1e-6);
+    assert.ok(Math.abs(p.y - (CABLE_HEIGHT + 3 * p.z / 8)) < 1e-6);
+    if (p.y > 5) top = true;
+    if (top && p.x < -7.4) returned = true;
+  }
+  assert.ok(top && returned);
+  sync(blank());
+  assert.equal(scene.children.length, 0);
+});
+
+test('raising a rescue summit moves the hiker, hoist and flight path to the painted elevation', () => {
+  const town = { ...blank(), items: [pad, peak], serial: 3 };
+  assert.equal(addSummit(town, peak), '');
+  const { get, sync, step } = setup();
+  sync(town);
+  const height = 2.55 + heightAt(town, peak);
+  assert.ok(height > 5 && at(get('hiker'), peak, height));
+  let reached = false, carried = false, home = false;
+  for (let i = 0; i < 28 * 60; i++) {
+    step(1 / 60);
+    const craft = get('helicopter'), person = get('hiker'), rope = get('rescueRope');
+    if (rope.visible && !carried) assert.ok(craft.position.y > height + 1);
+    if (rope.visible && person.position.y > height) {
+      reached = true;
+      assert.ok(Math.abs(rope.position.y - rope.scale.y - person.position.y - 0.697) < 1e-5);
+      if (person.position.x < 1) carried = true;
+    }
+    if (carried && at(craft, pad, 0.1)) home = true;
+  }
+  assert.ok(reached && carried && home);
 });

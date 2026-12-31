@@ -4,7 +4,7 @@ import { Color, Group, Matrix4, Vector3 } from 'three';
 import { batch } from '../src/land.js';
 import { parts, makeModel } from '../src/models.js';
 import { blank, point, addPath } from '../src/map.js';
-import { addRail, railCrossings } from '../src/rail.js';
+import { addRail, addTrain, railCrossings } from '../src/rail.js';
 import { RailTraffic } from '../src/rail-traffic.js';
 import { railView } from '../src/rail-view.js';
 
@@ -22,8 +22,8 @@ function location(mesh, index, x = 0, z = 0) {
   return new Vector3(x, 0, z).applyMatrix4(matrix);
 }
 
-test('the four badges batch correctly and the clock tower station stays inside its plot', () => {
-  for (let i = 0; i < 4; i++) {
+test('the five railway badges batch correctly and the clock tower station stays inside its plot', () => {
+  for (let i = 0; i < 5; i++) {
     const mesh = batch(makeModel('rail', i));
     const pos = mesh.geometry.attributes.position;
     assert.ok(pos.count > 0);
@@ -33,6 +33,24 @@ test('the four badges batch correctly and the clock tower station stays inside i
       if (i === 2) assert.ok(r < 1.28);
     }
   }
+});
+
+test('a bare circular rail has no end buffers and both sets of rolling stock share its track', () => {
+  const town = blank(), loop = [point(-8, -8), point(8, -8), point(8, 8), point(-8, 8), point(-8, -8)];
+  assert.equal(addRail(town, 4, loop), '');
+  const { view, traffic, mesh } = setup(town);
+  const track = mesh('tracks').geometry;
+  track.computeBoundingBox();
+  assert.ok(track.boundingBox.max.y < .1);
+  assert.equal(mesh('steam'), undefined);
+  for (const type of [0, 1]) assert.equal(addTrain(town, point(0, -8), type), '');
+  traffic.sync(town);
+  view.sync(town);
+  view.step(traffic);
+  assert.equal(mesh('steam').count, 1);
+  assert.equal(mesh('diesel').count, 1);
+  assert.equal(mesh('coach').count, 2);
+  assert.equal(mesh('crates').count, 1);
 });
 
 test('both train types fit the clearance envelope and follow the simulated cars without flipping', () => {

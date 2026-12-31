@@ -1,6 +1,10 @@
+import {
+  heightAt, addTerrain, addSummit, hitTerrain, terrainBlocks, terrainConflict, terrainGuide, validTerrain,
+} from './terrain.js';
 import { planParking, addParking, validParking } from './parking.js';
 import { hitNote, planNote, validNotes } from './music.js';
 import { score } from './instruments.js';
+import { alpineTown } from './alpine-town.js';
 import { winterTown } from './winter-town.js';
 import { brushDig } from './dig.js';
 import { harborTown } from './harbor-town.js';
@@ -8,11 +12,11 @@ import { addFerry, ferryBlocks, ferryConflict, hitFerry, pierAt, planFerry } fro
 import { addFreighter, cargoPath, hitFreighter, validFreight, waterside } from './freight.js';
 import {
   addRail, hitRail, railBlocks, railConflict, railSegments, removeRail, validRails,
-  MIN_BRANCH, MIN_RAIL, RAIL_WIDTH,
+  MIN_BRANCH, MIN_TRACK, RAIL_WIDTH, addTrain, planTrain, removeTrain, railPath,
 } from './rail.js';
 import { addWater, hitWater, waterBlocks, waterConflict } from './water.js';
 import { waterGuide, waterStroke } from './water-tools.js';
-import { addCable, cableBlocks, cableConflict, MIN_CABLE, MAX_CABLE } from './cable.js';
+import { addCablePath, cableBlocks, cableConflict, MIN_CABLE, snapCable, cablePath, removeCablePost } from './cable.js';
 import { isAnimal } from './wildlife.js';
 import { addFence, fenceBlocks, hitFence, roadsHitFences, snapFence } from './fences.js';
 import { toggleSignal, pruneSignals } from './signals.js';
@@ -230,13 +234,16 @@ function start() {
   world.add(trace, ring);
   const surface = waterGuide(world);
   const waterKind = () => current()?.[0] === 'water' ? (current()[1] ? 'lake' : 'river') : null;
-  const trackTool = () => current()?.[0] === 'rail' && current()[1] !== 2;
+  const mountainBrush = terrainGuide(world);
+  const sculpting = () => current()?.[0] === 'terrain';
+  const trackTool = () => current()?.[0] === 'rail' && current()[1] >= 3;
+  const trainTool = () => current()?.[0] === 'rail' && current()[1] < 2;
   const shipTool = () => current()?.[0] === 'harbor' && current()[1] < 2;
   const lineTool = () => trackTool() || shipTool() || waterKind();
   let lineStart, ferryGuide;
   function handle(p) {
     ring.visible = !!p;
-    if (p) ring.position.set(p.x, 0.056, p.z);
+    if (p) ring.position.set(p.x, (p.y ?? heightAt(town, p)) + 0.056, p.z);
   }
   const guides = [];
   function preview(points, width = roadWidth(drawing) - 0.26) {
@@ -245,10 +252,12 @@ function start() {
       const a = points[i - 1],
         b = points[i];
       const m = guides[i] ?? (guides[i] = pathMesh.clone());
-      m.position.set((a.x + b.x) / 2, 0.035, (a.z + b.z) / 2);
-      m.rotation.order = 'YXZ';
+      const dy = (b.y ?? 0) - (a.y ?? 0);
+      m.position.set((a.x + b.x) / 2, ((a.y ?? 0) + (b.y ?? 0)) / 2 + 0.035, (a.z + b.z) / 2);
       m.rotation.y = Math.atan2(a.z - b.z, b.x - a.x);
-      m.scale.set(distance(a, b) + 0.16, width, 1);
+      m.rotation.order = 'YZX';
+      m.rotation.z = Math.atan2(dy, distance(a, b));
+      m.scale.set(Math.hypot(distance(a, b), dy) + 0.16, width, 1);
       trace.add(m);
     }
     handle(points.at(-1));
@@ -264,6 +273,7 @@ function start() {
   function cancel() {
     cancelPosts();
     ferryGuide = null;
+    mountainBrush.hide();
     surface.hide();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     if (sample) {
@@ -322,6 +332,10 @@ function start() {
     // Topology edits must never strand a shuttle or erase the water below a vessel.
     if (terrain && (ferryConflict(next) || !validFreight(next)))
       return notify('Halte den Schiffsweg und beide Anleger frei. Entferne bei Bedarf zuerst das Schiff.');
+    if (terrain && (!validTerrain(next) || terrainConflict(next)))
+      return notify('Lass Platz zwischen dem Berghang und der übrigen Stadt.');
+    if (terrain && (town.terrain?.length || next.terrain?.length) && cableConflict(next))
+      return notify('Die Gondel braucht mehr Platz. Setze einen Mast auf den Bergrücken.');
     if (terrain && !validParking(next)) return notify('Halte die Zufahrt frei oder entferne zuerst das Parkhaus.');
     if (terrain && !validNotes(next)) return notify('Entferne zuerst die betroffenen Klangplatten.');
     history.push(town);
@@ -374,6 +388,7 @@ function start() {
     trace.clear();
     handle(null);
     surface.hide();
+    mountainBrush.hide();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     models[tool] = i;
     tone(395);
@@ -410,7 +425,7 @@ function start() {
     return { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 };
   }
   function allowed(obj) {
-    return !blocked(obj, town.items) && !streetOverlaps(town, obj) &&
+    return !terrainBlocks(town, obj) && !blocked(obj, town.items) && !streetOverlaps(town, obj) &&
       !fenceBlocks(town, obj) && !cableBlocks(town, obj) && !waterBlocks(town, obj) &&
       !railBlocks(town, obj) && !ferryBlocks(town, obj);
   }
@@ -461,50 +476,52 @@ function start() {
     notify(strip.variant ? 'Landebahn für Jets und kleine Flugzeuge.' : 'Landebahn für kleine Flugzeuge.');
   }
   const isCable = () => current()?.[0] === 'alpine' && current()[1] === 3;
-  function buildCable(next, a, b) {
-    const error = addCable(next, a, b);
-    if (error) return error;
-    if (next.items.slice(-2).some(item => railBlocks(next, item))) return 'Halte die Gleise frei.';
-    if (next.items.slice(-2).some(item => waterBlocks(next, item))) return 'Beide Masten brauchen festen Boden.';
-    return '';
-  }
-  function previewCable(a, b) {
-    // Trial placement shares the layout and only appends to a private item list.
-    const draft = { ...town, items: town.items.slice() };
-    const error = buildCable(draft, a, b);
-    cableTip = cm(distance(a, b)) + ' · ' + (error || 'Seilbahn bauen');
-    preview([a, b], 0.08);
-    trace.children[0].position.y = 2.3;
+  function previewCable(points) {
+    const path = cablePath(town, points);
+    const error = addCablePath({ ...town }, points);
+    cableTip = error || 'Seilbahn bauen · ' + (path.length - 1) + (path.length === 2 ? ' Abschnitt' : ' Abschnitte');
+    preview(path, 0.09);
+    const b = path.at(-1), a = path.at(-2);
+    if (!a || !b) return hideGhost();
     if (!ghost) {
       ghost = batch(makeModel('alpine', 3));
       ghost.material = ghostPaint;
       ghost.castShadow = false;
       world.add(ghost);
     }
-    ghost.position.set(b.x, 0, b.z);
+    ghost.position.set(b.x, heightAt(town, b), b.z);
     ghost.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
     ghostPaint.color.set(error ? 0xff4444 : 0xffffff);
   }
-  function placeCable(a, b) {
+  function placeCable(points, end) {
     hideGhost();
     cableTip = null;
-    if (!cableStart && distance(a, b) < 0.36) {
-      if (town.items.length > 198) return notify('Eine Seilbahn braucht zwei freie Plätze.');
-      if (!allowed({ ...a, type: 'alpine', variant: 3 })) return notify('Suche einen freien Platz für den Mast.');
+    const start = snapCable(town, points[0]);
+    if (!cableStart && points.length === 1 && distance(points[0], end) < 0.36) {
+      if (!start.pair && !allowed({ ...start, type: 'alpine', variant: 3 }))
+        return notify('Suche einen freien Platz oder wähle einen Endmast.');
       if (!cablePost) {
         cablePost = batch(makeModel('alpine', 3));
         world.add(cablePost);
       }
-      cablePost.position.set(a.x, 0, a.z);
-      cablePost.visible = true;
-      cableStart = a;
+      cablePost.position.set(start.x, heightAt(town, start), start.z);
+      cablePost.visible = !start.pair;
+      cableStart = start;
       tone(335);
       return;
     }
     const next = structuredClone(town);
-    const error = buildCable(next, cableStart ?? a, b);
+    const error = addCablePath(next, [...points, end]);
     if (error) return notify(error);
     cancelPosts();
+    edit(next, false);
+  }
+  function paintMountain(points) {
+    mountainBrush.hide();
+    const next = structuredClone(town);
+    const error = addTerrain(next, current()[1], points);
+    if (error) return notify(error);
+    if (cableConflict(next)) return notify('Die Gondel braucht mehr Platz. Setze zuerst einen Mast auf den Hang.');
     edit(next, false);
   }
   function showLine(points, p) {
@@ -522,7 +539,7 @@ function start() {
       const path = cargoPath(town, points[0], p);
       return preview(path || [points[0], p], 0.54);
     }
-    if (trackTool()) return preview([...points, p], RAIL_WIDTH);
+    if (trackTool()) return preview(railPath(town, current()[1], [...points, p]), RAIL_WIDTH);
     surface.show(waterKind(), waterStroke(waterKind(), [...points, p]));
     handle(p);
   }
@@ -584,6 +601,11 @@ function start() {
   }
   function hover(p) {
     if (drag) return;
+    if (sculpting()) {
+      if (p && validPoint(p)) mountainBrush.show(town, current()[1], [p]);
+      else mountainBrush.hide();
+      return;
+    }
     if (lineTool()) {
       if (p && lineStart) return showLine([lineStart], p);
       surface.hide();
@@ -612,7 +634,15 @@ function start() {
       hideGhost();
       return;
     }
-    if (isCable() && cableStart) return previewCable(cableStart, p);
+    if (isCable()) {
+      if (cableStart) return previewCable([cableStart, p]);
+      const mast = snapCable(town, p);
+      if (mast.pair) {
+        hideGhost();
+        return handle(mast);
+      }
+      handle(null);
+    }
     if (current()[0] === 'airfield') {
       if (runwayStart) return previewRunway(runwayStart, p);
       handle(p);
@@ -627,6 +657,14 @@ function start() {
       ghost.castShadow = false;
       world.add(ghost);
     }
+    if (trainTool()) {
+      const plan = planTrain(town, p, obj.variant);
+      const ok = typeof plan !== 'string', target = ok ? plan : p;
+      ghost.position.set(target.x, 0.09, target.z);
+      ghost.rotation.y = ok ? plan.yaw : 0;
+      ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
+      return;
+    }
     if ((obj.type === 'parking' && obj.variant === 0) || (obj.type === 'music' && obj.variant !== 5)) {
       const plan = obj.type === 'parking' ? planParking(town, p) : planNote(town, p, obj.variant);
       const ok = typeof plan !== 'string', target = ok ? plan : p;
@@ -636,11 +674,19 @@ function start() {
       if (obj.type === 'music') ghost.scale.x = ok ? roadWidth(hit.edge) / roadWidth() : 1;
       return;
     }
+    if (obj.type === 'alpine' && obj.variant === 1) {
+      const draft = { ...town, terrain: town.terrain?.slice() };
+      const ok = allowed(obj) && !addSummit(draft, obj) && !cableConflict(draft);
+      ghost.position.set(p.x, heightAt(draft, p) + 0.05, p.z);
+      ghost.rotation.y = obj.yaw;
+      ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
+      return;
+    }
     const brush = obj.type === 'dig' && obj.variant === 1;
     const ok = brush ? town.items.some(o => o.type === 'dig' && o.variant === 0 && distance(p, o) <= 1.28) :
       isCar ? onRoad(hit, 0.31) : allowed(obj) && (!lightStart || fitsGarland(lightStart, obj));
     ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
-    ghost.position.set(p.x, 0.13, p.z);
+    ghost.position.set(p.x, 0.13 + heightAt(town, p), p.z);
     if (isCar && ok) {
       const dx = hit.b.x - hit.a.x,
         dz = hit.b.z - hit.a.z;
@@ -696,10 +742,16 @@ function start() {
       });
       if (i !== -1) {
         const item = next.items[i];
-        removeToy(next, i);
+        if (!removeCablePost(next, item)) removeToy(next, i);
         return edit(next, item.type === 'parking' && item.variant === 0);
       }
       const hit = nearest(next, p);
+      if (removeTrain(next, p, traffic.rail)) return edit(next);
+      const hill = hitTerrain(next, p);
+      if (hill >= 0) {
+        next.terrain.splice(hill, 1);
+        return edit(next, false);
+      }
       if ((!onRoad(hit) || hit.edge.structure === 'tunnel') && removeRail(next, p)) return edit(next);
       const water = hitWater(next, p);
       if (water >= 0 && (!onRoad(hit) || hit.edge.structure === 'tunnel')) {
@@ -715,6 +767,11 @@ function start() {
     }
     const [type, variant] = current(),
       hit = nearest(town, p);
+    if (trainTool()) {
+      const error = addTrain(next, p, variant);
+      if (error) return notify(error);
+      return edit(next);
+    }
     if (type === 'parking' && variant === 0) {
       const error = addParking(next, p);
       if (error) return notify(error);
@@ -772,7 +829,13 @@ function start() {
       if (isAnimal(obj) || ['dig', 'balloon', 'alpine', 'winter', 'music'].includes(type) ||
           type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
       next.items.push(obj);
+      if (type === 'alpine' && variant === 1) {
+        const error = addSummit(next, obj);
+        if (error) return notify(error);
+      }
+      if (type === 'alpine' && cableConflict(next)) return notify('Lass Platz für die Gondel.');
       edit(next, false);
+      if (town !== next) return;
       if (type === 'winter' && variant === 0)
         notify('Im Winter geht es los. Der Räumwagen unter Autos → Straßenpflege bringt Extrarunden.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
@@ -791,6 +854,10 @@ function start() {
     if (!validPoint(p)) return;
 
     notify('');
+    if (isCable() || sculpting()) {
+      drag = { start: p, points: [cableStart ?? p] };
+      return;
+    }
     if (lineTool()) {
       drag = { start: p, points: [lineStart ?? p] };
       return;
@@ -805,7 +872,12 @@ function start() {
       return showLine(points, p);
     }
     if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
-    if (drag && isCable()) return previewCable(cableStart ?? drag.start, p);
+    if (drag && (isCable() || sculpting())) {
+      const { points } = drag;
+      if (!cableStart && points.length < 200 && distance(points.at(-1), p) > 0.36) points.push(p);
+      if (isCable()) return previewCable([...points, p]);
+      return mountainBrush.show(town, current()[1], [...points, p]);
+    }
     if (drag && current()?.[0] === 'fence')
       return preview([fenceStart ?? snapFence(town, drag.start), snapFence(town, p)], 0.15);
     if (!drag || tool !== 'road' || roadMode === 'signal') return;
@@ -822,7 +894,8 @@ function start() {
     if (lineTool()) return placeLine({ start, points }, p);
     if (current()?.[0] === 'airfield') return placeRunway(start, p);
     if (current()?.[0] === 'fence') return placeFence(start, p);
-    if (isCable()) return placeCable(start, p);
+    if (isCable()) return placeCable(points, p);
+    if (sculpting()) return paintMountain([...points, p]);
     if (tool !== 'road') return place(start);
     if (roadMode === 'signal') {
       const next = structuredClone(town);
@@ -877,6 +950,11 @@ function start() {
     notify,
     hover,
     unsupported,
+    terrainHit(raycaster) {
+      if (!town.terrain?.length || sample) return;
+      const ground = world.getObjectByName('terrain');
+      return ground && raycaster.intersectObject(ground, false)[0]?.point;
+    },
     resize(step) {
       const next = resized(town, step, traffic.cars);
       if (next === town) return;
@@ -952,7 +1030,8 @@ function start() {
         // Only the renderer is shared. Never replace the player's layout,
         // driver positions, pause state, history, route progress or save.
         trial = { traffic, routes: new Services(() => {}), paused: false, running: false };
-        sample = testPacks === 'harbor' ? harborTown() : testPacks === 'winter' ? winterTown() : showcase();
+        const build = { harbor: harborTown, winter: winterTown, alpine: alpineTown }[testPacks] ?? showcase;
+        sample = build();
         if (testPacks === 'winter') {
           trial.routes.elapsed = 45;
           tone(395);
@@ -1062,12 +1141,12 @@ function start() {
       evening: !!(sample ?? town).evening,
       runwayTip: current()?.[0] === 'airfield' && (runwayTip ||
         ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
-      cableTip: isCable() && (cableTip || (cableStart ? 'Setze den zweiten Mast.' :
-        'Seilbahn ziehen · ' + cm(MIN_CABLE) + ' bis ' + cm(MAX_CABLE))),
+      cableTip: isCable() && (cableTip || (cableStart ? 'Setze den nächsten Mast.' :
+        'Seilbahn ziehen oder Endmast verlängern · ab ' + cm(MIN_CABLE))),
       lineStarted: !!lineStart,
       railTip: trackTool() && (lineStart ? 'Wähle das Gleisende.' :
         current()[1] === 3 ? 'Vom Gleis abzweigen · ab ' + cm(MIN_BRANCH) :
-          'Gleis ziehen · ab ' + cm(MIN_RAIL) + ' · Bahnübergang quer zur Straße'),
+          'Gleis ziehen · ab ' + cm(MIN_TRACK) + ' · An Enden weiterbauen'),
       lightStarted: !!lightStart,
       undo: !!(history.length || roadStart || lightStart || runwayStart || fenceStart || cableStart || lineStart),
       redo: !!future.length,
@@ -1085,7 +1164,7 @@ function start() {
     camera,
     button: $('xr'),
     api,
-    materials: [...land.materials, pathMesh.material, ghostPaint, surface.material],
+    materials: [...land.materials, pathMesh.material, ghostPaint, surface.material, mountainBrush.material],
   });
   let last = 0;
   renderer.setAnimationLoop((time) => {

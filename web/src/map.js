@@ -7,7 +7,7 @@ export const point = (x, z) => ({ x, z });
 export const validPoint = (p) => Number.isFinite(p.x) && Number.isFinite(p.z);
 export const blank = () => ({ nodes: [], edges: [], items: [], cars: [], serial: 1 });
 export const occupied = town => !!(town?.items?.length || town?.edges?.length ||
-  town?.fences?.length || town?.water?.length || town?.rails?.length);
+  town?.fences?.length || town?.water?.length || town?.rails?.length || town?.terrain?.length);
 
 // Saves from the first browser version have neither field.
 export const LANE_WIDTH = 0.84;

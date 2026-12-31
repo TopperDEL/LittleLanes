@@ -38,6 +38,9 @@ function barriers(town) {
     a: nodes.get(e.a), b: nodes.get(e.b), clearance: roadWidth(e) / 2 + body - 0.13,
   }));
   for (const f of town.fences ?? []) limits.push({ a: f, b: f.end, clearance: body + postRadius });
+  // A zero-length barrier is a circle. Check the whole stride against
+  // each painted footprint so a walker cannot cut through a hillside.
+  for (const hill of town.terrain ?? []) limits.push({ a: hill, b: hill, clearance: body + hill.r });
   for (const { a, b } of railSegments(town)) limits.push({ a, b, clearance: body + RAIL_WIDTH / 2 });
   for (const { from, to, points } of ferryRoutes(town)) {
     limits.push({ a: from, b: points[0], clearance: body + 0.6 },

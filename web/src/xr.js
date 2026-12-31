@@ -145,7 +145,11 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     }
     if (source !== input.source) return;
     // Keep a short beam visible even if the ray misses the play area.
-    if ((menu.modal && !menu.placing) || room.locked || !ray.intersectPlane(plane, point)) {
+    // A hit on a slope is closer than its projection onto the room floor.
+    const building = (!menu.modal || menu.placing) && !room.locked;
+    const slope = building && !menu.placing && api.terrainHit(raycaster);
+    if (slope) point.copy(slope);
+    else if (!building || !ray.intersectPlane(plane, point)) {
       if (draw) pointer.draw(ray);
       return;
     }

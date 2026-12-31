@@ -338,13 +338,17 @@ export function makeToolbar() {
           'Setze den Kran ans Ufer am Ende einer Frachtroute.',
           'Setze den Leuchtturm am Ufer auf.',
         ][variant];
-        if (type === 'rail') tip = variant === 2 ? 'Setze den Bahnhof dicht neben das Gleis.' :
+        if (type === 'terrain') tip = variant ? 'Tippe oder streiche über den Berg, um ihn abzusenken.' :
+          'Male einen Berg. Mehrmals über dieselbe Stelle erhöht den Hang.';
+        if (type === 'rail') tip = variant < 2 ? 'Setze den Zug auf ein Gleis. Beide Zugarten teilen sich die Strecke.' :
+          variant === 2 ? 'Setze den Bahnhof dicht neben das Gleis.' :
           state.railTip || 'Ziehe ein Gleis oder tippe zwei Punkte an.';
         if (type === 'water') tip = variant
           ? (state.lineStarted ? 'Tippe auf das Ufer des Sees.' : 'Zeichne das Ufer oder tippe Mitte und Rand an.')
           : (state.lineStarted ? 'Tippe auf das Flussende.' : 'Ziehe einen Fluss in Fließrichtung.');
         if (type === 'alpine') {
           if (variant <= 1) tip = 'Setze Gipfel und Heliport für die Bergrettung.';
+          if (variant === 2) tip = 'Setze die Hütte ins Tal oder direkt auf deinen Berg.';
           if (variant === 3) tip = state.cableTip || 'Tippe zwei Masten an oder ziehe eine Seilbahn.';
         }
         if (type === 'fence') tip = 'Ziehe einen Zaun oder tippe zwei Pfosten an.';
@@ -486,7 +490,8 @@ export function makeToolbar() {
         label('restore', 'Spielstart laden', 909, 255, 568, grey, hasSave);
         label('harborTour', 'Hafeninsel', 323, 370, 568, grey, !locked);
         label('sample', 'Beispielstadt öffnen', 909, 370, 568, grey, !locked);
-        label('winterTour', 'Winterdorf', 323, 485, 568, grey, !locked);
+        label('winterTour', 'Winterdorf', 323, 485, 280, grey, !locked);
+        label('alpineTour', 'Alpenbahn', 609, 485, 282, blue, !locked);
         label('empty', 'Stadt leeren', 909, 485, 568, '#ffe0d3', !locked && state.occupied);
         break;
       case 'confirm': {
@@ -557,6 +562,8 @@ export function makeToolbar() {
     if (menu.modal) dialog(state, menu, hint);
     else build(state, menu, hint);
     map.needsUpdate = true;
+    // Select events can arrive after repaint and before the next scene render.
+    mesh.updateWorldMatrix(true, true);
   }
   return { mesh, paint, hit, dispose };
 }
