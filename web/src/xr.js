@@ -1,6 +1,7 @@
 import { roomLight } from './light.js';
 import { Room } from './room.js';
-import { HandInput, PalmMenuTracker } from './input.js';
+import { HandInput } from './input.js';
+import { menuStand } from './menu-stand.js';
 import { createOcclusion, requestAR } from './occlusion.js';
 import { BuildMenu } from './menu.js';
 import { makeToolbar } from './toolbar.js';
@@ -59,23 +60,23 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
   const input = new HandInput();
   const menu = new BuildMenu(api, room, depth, () => session.end());
   const pointer = makePointer();
-  const overlays = [toolbar.mesh, pointer.group];
+  const stand = menuStand(toolbar.mesh);
+  const { pose: seat } = stand;
+  const overlays = [stand.root, stand.ring, pointer.group];
   scene.add(...overlays);
   const raycaster = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const point = new THREE.Vector3();
   const hover = new Set();
-  const origin = new THREE.Vector3();
   const head = new THREE.Vector3();
   const forward = new THREE.Vector3();
   let drag,
     feedback,
     initialized = false;
-  let following = false,
-    lastFrame = 0;
+  let lastFrame = 0;
 
   function cancel() {
-    palmMenu.reset();
+    seat.cancel();
     drag = feedback = null;
     menu.close();
     api.cancel();
@@ -85,76 +86,32 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     room.setHeight(height);
     plane.constant = -height;
   }
-  const palmMenu = new PalmMenuTracker();
-  let holder,
-    handMode = false;
-  function followHead(viewer, now, sources, frameForHands) {
+  function track(viewer, now) {
+    stand.root.visible = !!viewer;
     if (!viewer) {
-      toolbar.mesh.visible = false;
-      palmMenu.reset();
-      holder = null;
+      seat.cancel();
       return;
     }
     const { position, orientation } = viewer.transform;
     head.copy(position);
     forward.set(0, 0, -1).applyQuaternion(orientation);
-    const yaw = Math.atan2(-forward.x, -forward.z);
-    const panel = toolbar.mesh;
-    const dt = Math.min((now - lastFrame) / 1000, 0.1);
-    lastFrame = now;
     if (!initialized) {
       world.position.set(position.x, 0, position.z);
-      world.rotation.y = yaw;
-      origin.copy(head);
-      panel.rotation.y = yaw;
+      world.rotation.y = Math.atan2(-forward.x, -forward.z);
       initialized = true;
     }
-    // Keep the last input mode across brief tracking gaps.
-    if (sources.length) handMode = sources.some((s) => s.hand);
-    if (handMode) {
-      panel.visible = false;
-      if (drag) {
-        palmMenu.reset();
-        holder = null;
-        return;
-      }
-      holder = palmMenu.update(frameForHands, space, sources, head, now);
-      if (holder) {
-        panel.scale.setScalar(0.26);
-        panel.position.copy(palmMenu.position);
-        panel.quaternion.copy(palmMenu.rotation);
-        panel.updateMatrixWorld(true);
-        panel.visible = true;
-      }
-      return;
+    stand.update(head, forward, Math.min((now - lastFrame) / 1000, 0.1));
+    lastFrame = now;
+  }
+
+  function gripPoint(frame, source) {
+    if (source.hand) {
+      const joint = source.hand.get('index-finger-tip');
+      const p = joint && frame.getJointPose?.(joint, space)?.transform.position;
+      if (p) return new THREE.Vector3().copy(p);
     }
-    palmMenu.reset();
-    holder = null;
-    if (!panel.visible || panel.scale.x !== 1) {
-      panel.scale.setScalar(1);
-      panel.rotation.set(0, yaw, 0);
-      origin.copy(head);
-      panel.visible = true;
-      panel.position.copy(head);
-      panel.translateZ(-1.38);
-      panel.position.y += 0.035;
-      panel.updateMatrixWorld(true);
-    }
-    // Dead zones keep the controls stationary during small movements.
-    // Turning or walking shifts only the toolbar, never the town.
-    const delta = THREE.MathUtils.euclideanModulo(yaw - panel.rotation.y + Math.PI, 2 * Math.PI) - Math.PI;
-    const angle = Math.abs(delta),
-      distance = origin.distanceTo(head);
-    if (angle > 0.55 || distance > 0.31) following = true;
-    if (angle < 0.02 && distance < 0.02) following = false;
-    if (!following || drag || (hover.size && angle < 1 && distance < 0.65)) return;
-    const weight = 1 - Math.exp(-5 * dt);
-    origin.lerp(head, weight);
-    panel.rotation.y += delta * weight;
-    panel.position.copy(origin);
-    panel.translateZ(-1.38);
-    panel.position.y += 0.035;
-    panel.updateMatrixWorld(true);
+    const p = source.gripSpace && frame.getPose(source.gripSpace, space)?.transform.position;
+    if (p) return new THREE.Vector3().copy(p);
   }
 
   function aim(frame, source, draw = false) {
@@ -163,7 +120,22 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     if (!pose) return;
     const ray = raycaster.ray;
     input.aim(ray, source, pose, performance.now());
-    const hit = toolbar.mesh.visible && toolbar.hit(raycaster);
+    if (seat.grab) {
+      seat.drag(ray, head, seat.grab.direct ? gripPoint(frame, source) : null);
+      if (draw && seat.grab && !seat.grab.direct) pointer.draw(ray, seat.grab.distance, true);
+      return { ui: true, action: 'stand' };
+    }
+    const distanceToGrip = !drag && stand.root.visible && stand.hit(raycaster);
+    if (distanceToGrip) {
+      if (draw) pointer.draw(ray, distanceToGrip, true);
+      return { ui: true, action: 'stand', distance: distanceToGrip };
+    }
+    if (seat.placing) {
+      const target = seat.target(ray, head);
+      if (draw) pointer.draw(ray, target?.distanceTo(ray.origin), true);
+      return { ui: true, target };
+    }
+    const hit = !drag && stand.root.visible && toolbar.hit(raycaster);
     if (hit) {
       const action = hit.action;
       if (action !== undefined) {
@@ -215,9 +187,23 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     };
   }
   function start({ frame, inputSource }) {
-    if (drag || !initialized || session.visibilityState !== 'visible') return;
-    if (inputSource !== input.source) return;
+    if (drag || seat.grab || !initialized || !stand.root.visible || session.visibilityState !== 'visible') return;
+    input.select(inputSource);
     const hit = aim(frame, inputSource);
+    const grip = gripPoint(frame, inputSource);
+    const near = stand.near(grip);
+    if (near || hit?.action === 'stand') {
+      seat.begin(inputSource, raycaster.ray, hit?.distance, near ? grip : null);
+      return;
+    }
+    if (seat.placing) {
+      if (hit?.target) {
+        seat.position.copy(hit.target);
+        seat.placed = true;
+        seat.cancel();
+      }
+      return;
+    }
     if (hit?.ui) {
       if (hit.action) {
         const description = menu.choose(hit.action);
@@ -261,6 +247,11 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     } else if (drag.moved) api.move(hit);
   }
   function end({ frame, inputSource }) {
+    if (seat.grab?.source === inputSource) {
+      if (aim(frame, inputSource)) seat.release();
+      else seat.cancel();
+      return;
+    }
     if (drag?.inputSource === inputSource) move(aim(frame, inputSource), true);
   }
   const events = new AbortController();
@@ -287,6 +278,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     'reset',
     ({ transform }) => {
       cancel();
+      seat.reset(transform);
       if (!transform || !initialized || room.anchor || room.locked) return;
       // WebXR reports the new origin in the previous coordinate system.
       // Convert back so the roads stay put when the headset recenters.
@@ -303,6 +295,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       events.abort();
       cancel();
       scene.remove(...overlays);
+      stand.dispose();
       toolbar.dispose();
       pointer.group.traverse((child) => {
         child.geometry?.dispose();
@@ -322,7 +315,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     const now = performance.now();
     const viewer = frame.getViewerPose(space);
     const sources = Array.from(session.inputSources);
-    followHead(viewer, now, sources, frame);
+    track(viewer, now);
     if (initialized) {
       room.update(frame, head, Math.atan2(-forward.x, -forward.z));
       plane.constant = -world.position.y;
@@ -336,8 +329,10 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       viewer && session.visibilityState === 'visible'
         ? sources.filter((source) => frame.getPose(source.targetRaySpace, space))
         : [];
-    const active = input.pick(sources, tracked, drag?.inputSource, holder);
+    if (seat.grab && !tracked.includes(seat.grab.source)) seat.cancel();
+    const active = input.pick(tracked, drag?.inputSource ?? seat.grab?.source);
     const hit = active && aim(frame, active, true);
+    stand.paint(hit?.action === 'stand', hit?.target);
     if (menu.placing && hit && !hit.ui && !hit.tooFar) api.moveSample(hit);
     if (drag) move(hit, false);
     if (hit?.action) hover.add(hit.action);
@@ -350,8 +345,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     state.light = viewer ? updateLight(frame, now) : 'Standard';
     state.depth = depth;
     state.height = room.height;
-    const missing = holder && !active ? 'Zeige mit der anderen Hand auf das Menü.' : '';
-    const hint = menu.modal ? feedback?.text : room.hint || feedback?.text || missing || state.message;
+    const hint = menu.modal ? feedback?.text : room.hint || feedback?.text || state.message;
     if (toolbar.mesh.visible) toolbar.paint(state, menu, hover, hint);
   };
 }

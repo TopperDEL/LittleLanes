@@ -87,7 +87,7 @@ Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zur�
 
 **Winterdorf testen.** Am Parkhaus warten, bis zwei Autos auf verschiedenen Etagen stehen. Den Ton einschalten und die Melodie der beiden Geraden vergleichen. Am Rodelberg nach der ersten Schneeräumung auf die kleine gelbe Leuchte achten. Nach dem Wechsel in den Herbst sollte der Schlitten eine Extrarunde drehen. Im eigenen Aufbau zählt jedes gesetzte Klangfeld als ein Objekt.
 
-**Offene Fragen.** Sind die Beschriftungen bei gedrehter Handfläche lesbar? Reicht das farbige Symbol für die Eissorte? Wird bei einem nicht erreichten Ziel deutlich, dass die Straße am Ziel vorbeiführen muss? Bleibt die Bildrate mit Flugzeugen, Riesenrad und mehreren Fahrzeugen stabil? Wie schnell stoßen Spieler in ihrem eigenen Aufbau an die vorgeschlagenen Gratisgrenzen?
+**Offene Fragen.** Sind die Beschriftungen am Menüständer auch aus zwei Metern Entfernung lesbar? Reicht das farbige Symbol für die Eissorte? Wird bei einem nicht erreichten Ziel deutlich, dass die Straße am Ziel vorbeiführen muss? Bleibt die Bildrate mit Flugzeugen, Riesenrad und mehreren Fahrzeugen stabil? Wie schnell stoßen Spieler in ihrem eigenen Aufbau an die vorgeschlagenen Gratisgrenzen?
 
 ## Erst nach dem Praxistest
 
