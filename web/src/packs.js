@@ -38,7 +38,7 @@ function fleet(id, title, first) {
     id, title,
     toys: [
       ...group.map(([name], i) => ['car', firstServiceCar + first + i, name]),
-      ...group.map(([, , target], i) => ['stop', first + i, target]),
+      ...(first === 6 ? [] : group.map(([, , target], i) => ['stop', first + i, target])),
       ['depot', first, group[0][1]],
     ],
   };
@@ -66,7 +66,7 @@ export const packs = {
     {
       id: 'aviation', title: 'Fliegerei',
       toys: [
-        ['airfield', 0, 'Doppeldecker'], ['airfield', 1, 'Jet'],
+        ['airfield', 0, 'Landebahn'],
         ['airport', 0, 'Tower'], ['airport', 1, 'Hangar'],
         ['airport', 2, 'Terminal'], ['airport', 3, 'Windsack'],
       ],

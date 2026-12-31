@@ -34,11 +34,11 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 1 | Stadtflitzer | Retro-Kleinwagen, Cabrio, Kombi mit Dachkoffer, Taxi, Lieferwagen und Pick-up. Alle sechs fahren im normalen Verkehr. | 0,99 € |
 | 2 | Lieblingshäuser | Bäckerei mit Croissant, Kino mit Filmrollen, Buchladen, Stadthaus mit Balkonen und Villa mit Dachterrasse und Pool. | 0,99 € |
 | 3 | Hoftiere | Kuh, Pferd, Schaf, Schwein, Hund und Kaninchen. Sechs frei platzierbare, stehende oder sitzende Figuren. | 0,99 € |
-| 4 | Fliegerei | Doppeldecker und Jet mit eigener Startbahn, Tower, Hangar, Terminal und Windsack. Die Flugzeuge beschleunigen, starten, fliegen Kurven und landen wieder. | 1,99 € |
+| 4 | Fliegerei | Landebahnen zeichnen, Tower, Hangar, Terminal und Windsack setzen. Doppeldecker und Jets fliegen zwischen geeigneten Bahnen und nach draußen. | 1,99 € |
 | 5 | Stadtdienst | Sechs Fahrzeuge, sechs Stationen und sechs Einsatzziele. Wer eine geschickte Strecke baut, erledigt mit mehreren Diensten gleichzeitig Touren. | 2,49 € |
 | 6 | Jahrmarkt | Riesenrad mit frei hängenden Gondeln, Karussell, Tassenfahrt, Popcornwagen, Luftballons, Zuckerwatte und Ringwerfen. Die drei Fahrgeschäfte laufen, die Stände dienen als Kulisse. | 1,49 € |
 | 7 | Stadtpark | Ententeich, Brunnen, Bank mit Blumenbeet, Picknickdecke, bewegliche Schaukel, Rutsche und Kletterburg. | 0,99 € |
-| 8 | Straßenpflege | Kehrmaschine für Laub, Räumwagen für Schnee und Abschlepper für Pannenautos. Alle drei kehren zum Betriebshof mit Waschhalle zurück. | 1,49 € |
+| 8 | Straßenpflege | Auf den Straßen sammeln sich automatisch Laub und Schnee. Auch Pannenautos erscheinen von selbst. Kehrmaschine, Räumwagen und Abschlepper übernehmen die Einsätze. Alle drei kehren zum Betriebshof mit Waschhalle zurück. | 1,49 € |
 | 9 | Eisrunde | Drei farblich passende Eiswagen und Kundengruppen für Vanille, Erdbeere und Minze. Spieler setzen ihre Haltepunkte. Die Wagen bedienen die passenden Wünsche und kehren zur Eistheke zurück. | 1,49 € |
 | 10 | Baustelle | Kipper, Betonmischer, Baggerlader, Ziegelpalette, Bauplatz, Drehkran und Bauwagen. Drei Lieferungen lassen ein Haus mit Erdgeschoss, Obergeschoss und Dach entstehen. | 1,99 € |
 | 11 | Nachtmarkt | Lampions, Laterne, Imbiss, Blumenmarkt, Leuchtreklame und eine Lichterkette zwischen zwei frei gesetzten Pfosten. Abendlicht schaltet beleuchtete Fenster und Lichtschein auf dem Boden ein. | 1,49 € |
@@ -61,7 +61,7 @@ Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zur�
 
 ## So lässt sich die erste Serie testen
 
-**Ohne Headset** zeigt „Probefahrt“ eine laufende 3D-Stadt. Zwölf Fahrzeuge teilen sich einen Rundkurs, acht davon haben Aufträge. In „Spielzeug ansehen“ lassen sich alle 107 Einträge der Spielzeugkiste drehen. Darin enthalten sind 17 Basisangebote und 90 aus den zwölf Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
+**Ohne Headset** zeigt „Probefahrt“ eine laufende 3D-Stadt. Zwölf Fahrzeuge teilen sich einen Rundkurs, acht davon haben Aufträge. In „Spielzeug ansehen“ lassen sich alle 104 Einträge der Spielzeugkiste drehen. Darin enthalten sind 17 Basisangebote und 87 aus den zwölf Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
 
 **Im Headset** lässt sich die Vorführung unter „Meine Stadt“ frei platzieren. Die eigene Stadt bleibt erhalten. Für einen eigenen Test empfiehlt sich eine kleine Straße mit Wendepunkten. Unter „Autos“ liegen Straßenpflege, Eisrunde und Baustelle mit Fahrzeugen und Zubehör zusammen. Den Bauplatz und die Ziegelpalette an unterschiedliche Stellen neben der Straße setzen. Den Kipper auf die Straße stellen und warten, bis das Dach aufgesetzt wird. Einmal nach der ersten Lieferung schließen und wieder öffnen. Das Erdgeschoss sollte erhalten bleiben. Ein fertiges Haus braucht keine weitere Lieferung.
 

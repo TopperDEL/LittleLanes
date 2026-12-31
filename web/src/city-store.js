@@ -1,3 +1,4 @@
+import { MAX_RUNWAY, MIN_RUNWAY } from './runway.js';
 import { garlands } from './garlands.js';
 import { variants } from './packs.js';
 import { buildJob } from './services.js';
@@ -32,6 +33,13 @@ function point(p) {
   return [p?.x, p?.z].every(n => Number.isFinite(n) && Math.abs(n) < 1e6);
 }
 
+// A legacy target was a scenery object. Keep the saved snapshot intact,
+// but let active weather take over on its working copy.
+export function playableTown(town) {
+  const items = town.items.filter(o => !(o.type === 'stop' && [6, 7, 8].includes(o.variant)));
+  return { ...town, items };
+}
+
 // Check foreign keys and toy identifiers before handing off to the renderer.
 function valid(town) {
   if (!town || ![town.edges, town.nodes, town.cars, town.items].every(Array.isArray)) return false;
@@ -51,13 +59,16 @@ function valid(town) {
   }
   if (!nodes.every(n => point(n) && unique(n.id))) return false;
   if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b)) return false;
-  const known = (type, variant) => toys.some(([t, v]) => t === type && v === variant);
+  const known = (type, variant) => (type === 'airfield' && variant === 1) ||
+    (type === 'stop' && [6, 7, 8].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
   if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
   for (const [pair, ends] of garlands(items)) {
     if (!unique(pair) || ends.length !== 2) return false;
   }
   return items.every(item => {
     if (!point(item) || item.type === 'car' || !known(item.type, item.variant)) return false;
+    if (item.type === 'airfield' && item.length != null &&
+        (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;
     if (item.plot != null && !point(item.plot)) return false;
     const site = item.type === 'depot' && item.variant === buildJob;
@@ -113,7 +124,7 @@ export class CityStore {
     }
     const record = decode(raw, id);
     if (!record) throw new Error('Stadt fehlt oder ist beschädigt.');
-    return record.layout;
+    return playableTown(record.layout);
   }
 
   remove(entry) {

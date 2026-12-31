@@ -27,6 +27,7 @@ function setup(variant, car = variant) {
 }
 
 for (const [i, [vehicle, station]] of services.entries()) {
+  if (i >= 6 && i <= 8) continue; // Automatic tasks are covered in street-events.test.js.
   test(vehicle + ' picks up, stops, reaches ' + station + ' and renews the job', () => {
     const { target, traffic, routes, messages, run, sync } = setup(i);
     const model = makeModel('stop', i);

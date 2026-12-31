@@ -137,7 +137,9 @@ Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadt
 
 **Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es weder Kaufgrenzen noch eine Anmeldung.
 
-**Häuser → Fliegerei** setzt mit dem Doppeldecker oder Jet eine eigene Startbahn. Bei 35 % ist sie 35 cm lang und braucht rund 37 cm freien Durchmesser. Die Flugzeuge fliegen automatisch Platzrunden. Plane den Anflug frei von Gebäuden. Die Flugbahn berücksichtigt keine Hindernisse. Tower, Terminal, Hangar und Windsack lassen sich einzeln platzieren. Die Pause gilt auch für Flüge. Der Radierer entfernt eine Bahn samt Flugzeug. Gespeichert wird der Flugplatz, die Runde beginnt nach dem Laden von vorn.
+**Häuser → Fliegerei → Landebahn** zeichnet eine Bahn durch Ziehen oder zwei Punkte. Die Richtung führt vom ersten zum zweiten Punkt. Bei 35 % Größe sind ca. 22 bis 79 cm möglich, ab ca. 44 cm auch für Jets. Die Länge bestimmt die Flugzeuge automatisch. An beiden Enden müssen bei 35 % jeweils weitere 17,5 cm für den Anflug frei bleiben. Auch alte Bahnen bleiben an ihrem Platz. Ihre bisherige Länge von 35 cm reicht für Doppeldecker.
+
+Ein einzelner Flugplatz bekommt Flüge von außen. Bei mehreren Bahnen wählen die Maschinen auch zufällig ein freies, geeignetes Ziel in der Stadt. Während des Fluges sind beide Bahnen reserviert. Die Flugbahn ist in Metern relativ zur Stadt berechnet. Flugzeuge berücksichtigen keine echten Wände, Möbel oder Zimmerdecken. Tower, Terminal, Hangar und Windsack bleiben einzeln platzierbar. Der Radierer entfernt die Bahn samt zugehörigem Flug.
 
 ## Stadtdienst ausprobieren
 
@@ -160,9 +162,9 @@ Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadt
 
 **Natur → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge, drei Ziele und eine gemeinsame Station. Die ersten drei Plätze sind für die Straße, alle weiteren für den Straßenrand.
+Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge und eine gemeinsame Station.
 
-- **Straßenpflege** verbindet Kehrmaschine und Laub, Räumwagen und Schnee sowie Abschlepper und Pannenauto mit dem Betriebshof.
+- **Straßenpflege** lässt im offenen Test alle 45 Spielsekunden Herbst und Winter wechseln. Laub und Schnee sammeln sich auch ohne Fahrzeuge auf der Straße. Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Kehrmaschine, Räumwagen und Abschlepper reinigen die Strecke und schließen ihre Tour beim Betriebshof ab. Die bisherigen drei Zielobjekte entfallen beim Laden.
 - **Eisrunde** hat einen Wagen pro Sorte. Die Kugel über den Wartenden gibt den Wunsch an. Der gelbe Wagen bedient Vanille, der rosa Wagen Erdbeere und der grüne Wagen Minze. Alle fahren zur Eistheke zurück.
 
 ## Baustelle

@@ -48,7 +48,6 @@ export function showcase() {
   drive(6, 12.42, 0.15);
   drive(8, 2.7, 6.92);
   drive(10, -8.42, -0.6);
-  put('stop', 6, 2.49, -8.72);
   put('depot', 6, -2.31, -9.98);
   drive(firstServiceCar + 6, -3, 6.92);
   put('stop', 9, 7.79, 4.64);
@@ -85,7 +84,7 @@ export function showcase() {
   put('nightMarket', 4, 12.44, -10.73, -0.52);
 
   // A small farm south of the airport.
-  put('barn', 0, -11.89, 6.39, 0.5);
+  put('barn', 0, -11.67, 6.39, 0.5);
   put('animal', 0, -8.89, 6.61, 0.31);
   put('animal', 1, -11.81, 9.35, 1.17);
   put('animal', 2, -9.55, 9.12, -0.76);
