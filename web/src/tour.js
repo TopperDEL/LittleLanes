@@ -12,7 +12,8 @@ import { Services } from './services.js';
 function makeTour(dialog, renderer) {
   const canvas = renderer.domElement;
   const message = dialog.querySelector('p');
-  const [, pause, minus, plus, reset] = dialog.querySelectorAll('button');
+  const evening = dialog.querySelector('.evening-toggle');
+  const [pause, minus, plus, reset] = dialog.querySelectorAll('.tour-bar button');
   const scene = new T.Scene();
   const world = new T.Group();
   const sun = new T.DirectionalLight(0xffefd7, 2.24);
@@ -133,6 +134,13 @@ function makeTour(dialog, renderer) {
   new ResizeObserver(resize).observe(canvas);
   document.addEventListener('visibilitychange', sync);
   dialog.onclose = sync;
+  evening.onclick = () => {
+    town.evening = !town.evening;
+    land.setEvening(town.evening);
+    evening.setAttribute('aria-pressed', String(town.evening));
+    canvas.classList.toggle('evening', town.evening);
+    if (paused) draw();
+  };
   pause.onclick = () => {
     paused = !paused;
     pause.textContent = paused ? 'Weiter' : 'Pause';
@@ -170,6 +178,7 @@ export function setupTour() {
     dialog.innerHTML = `
       <div class="tour-header">
         <h2>Probefahrt</h2>
+        <button class="evening-toggle" aria-pressed="false">Abendlicht</button>
         <button aria-label="Schließen" autofocus>×</button>
       </div>
       <canvas tabindex="0" aria-label="Stadtansicht mit Maus oder Pfeiltasten drehen"></canvas>
@@ -180,7 +189,7 @@ export function setupTour() {
         <button aria-label="Vergrößern">+</button>
         <button aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">↺</button>
       </div>`;
-    dialog.querySelector('button').onclick = () => dialog.close();
+    dialog.querySelector('[aria-label="Schließen"]').onclick = () => dialog.close();
     dialog.showModal();
     let renderer;
     try {

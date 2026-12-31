@@ -1,3 +1,4 @@
+import { garlands } from './garlands.js';
 import { variants } from './packs.js';
 import { buildJob } from './services.js';
 import { MAX_SIZE, MIN_SIZE } from './scale.js';
@@ -41,6 +42,7 @@ function valid(town) {
   if (offset != null && !point(offset)) return false;
   if (height != null && !Number.isFinite(height)) return false;
   if (handleId != null && typeof handleId !== 'string') return false;
+  if (town.evening != null && typeof town.evening !== 'boolean') return false;
   const ids = new Set();
   function unique(id) {
     if (!Number.isSafeInteger(id) || id < 1 || id >= serial || ids.has(id)) return false;
@@ -51,6 +53,9 @@ function valid(town) {
   if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b)) return false;
   const known = (type, variant) => toys.some(([t, v]) => t === type && v === variant);
   if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
+  for (const [pair, ends] of garlands(items)) {
+    if (!unique(pair) || ends.length !== 2) return false;
+  }
   return items.every(item => {
     if (!point(item) || item.type === 'car' || !known(item.type, item.variant)) return false;
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;

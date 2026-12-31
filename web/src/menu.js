@@ -76,6 +76,7 @@ export class BuildMenu {
     }
     if (this.page === 'trial') {
       if (action === 'pause') api.pauseTrial();
+      if (action === 'evening') api.toggleEvening();
       return;
     }
     if (this.page === 'place') {
@@ -149,6 +150,9 @@ export class BuildMenu {
       case 'floor':
         api.cancel();
         return room.setHeight(0);
+      case 'evening':
+        if (this.page === 'surface') api.toggleEvening();
+        return;
       case 'asphalt':
         return api.toggleRoads();
       case 'smaller':

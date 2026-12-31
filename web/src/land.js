@@ -1,8 +1,10 @@
+import { eveningLight } from './evening.js';
 import { buildJob } from './services.js';
 import { flightPose } from './flight.js';
 import * as T from 'three';
 import { metres } from './scale.js';
-import { makeModel } from './models.js';
+import { makeModel, makeGarland } from './models.js';
+import { garlands } from './garlands.js';
 import { LANE_WIDTH as lane, distance, profile, roadWidth } from './map.js';
 
 // All static toy parts share a single draw call. Bake transforms, normals and
@@ -535,6 +537,8 @@ export function landscape(world, sun) {
   blades.position.set(0, 0, 0);
   const rotor = batch(blades);
 
+  const lighting = eveningLight(world, sun, roads.material, batch);
+  const { setEvening } = lighting;
   let staticMesh,
     streetKey,
     toyKey,
@@ -581,6 +585,7 @@ export function landscape(world, sun) {
   }
 
   function rebuild(town) {
+    setEvening(town.evening);
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
     const key = JSON.stringify([town.size, town.nodes, town.edges]);
@@ -613,7 +618,6 @@ export function landscape(world, sun) {
       sky.remove(flight.origin);
       flights.delete(id);
     }
-    if (!town.items.length) return;
     const group = new T.Group();
     for (const item of town.items) {
       if (item.type === 'depot' && item.variant === buildJob) {
@@ -700,6 +704,17 @@ export function landscape(world, sun) {
       }
       group.add(o);
     }
+    for (const [a, b] of garlands(town.items).values()) {
+      if (!b) continue;
+      const length = distance(a, b);
+      if (length < 0.01 || length > 80) continue;
+      const wire = makeGarland(length);
+      wire.position.set(a.x, 0, a.z);
+      wire.rotation.y = Math.atan2(a.z - b.z, b.x - a.x);
+      group.add(wire);
+    }
+    lighting.rebuild(group, town.items);
+    if (!town.items.length) return;
     staticMesh = batch(group);
     world.add(staticMesh);
   }
@@ -730,6 +745,6 @@ export function landscape(world, sun) {
     }
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  const materials = [paint, roads.material, selection.material, shadows.material];
-  return { rebuild, step, setDirection, setRoadsVisible, highlight, resizeShadows, materials };
+  const materials = [paint, roads.material, selection.material, shadows.material, ...lighting.materials];
+  return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials };
 }

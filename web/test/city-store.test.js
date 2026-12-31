@@ -144,6 +144,10 @@ test('every selectable toy can share one save using the same ID rules as the XR 
       const item = { type, variant, x: town.items.length * 12, z: 12, yaw: Math.PI / 2 };
       if (type === 'airfield' || type === 'stop' || (type === 'depot' && variant === buildJob))
         item.id = town.serial++;
+      if (type === 'lightPost') {
+        item.pair = town.serial++;
+        town.items.push({ ...item, x: item.x + 8 });
+      }
       town.items.push(item);
     }
   }
@@ -168,4 +172,18 @@ test('live construction callbacks save all three stages as independent snapshots
     routes.step(1 / 60, traffic);
   }
   assert.deepEqual(saves.map(entry => store.read(entry.id).items[1].level), [1, 2, 3]);
+});
+
+test('named evening towns preserve spans and reject incomplete pairs or overlapping IDs', () => {
+  const town = { ...blank(), evening: true };
+  const store = new CityStore(new Storage());
+  const post = { type: 'lightPost', variant: 0, pair: town.serial++, x: 0, z: 0 };
+  town.items.push(post);
+  assert.throws(() => store.save('Abend', town), /Ungültig/);
+  town.items.push({ ...post, z: 5 });
+  const entry = store.save('Abend', town);
+  assert.deepEqual(store.read(entry.id), town);
+  town.items.push({ type: 'stop', variant: 0, id: post.pair, x: 10, z: 1 });
+  assert.throws(() => store.save('Abend', town, entry), /Ungültig/);
+  assert.equal(store.read(entry.id).items.length, 2);
 });
