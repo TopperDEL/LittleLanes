@@ -11,7 +11,7 @@ Jetzt sind alle eingebauten Inhalte ohne Anmeldung zugänglich. Die folgenden Be
 | Little Lanes Vollversion | ohne Gratisgrenze | ohne Gratisgrenze | ohne Gratisgrenze | 4,99 € |
 | Offener Test | wie Vollversion | wie Vollversion | wie Vollversion | kostenlos, alle Testpacks |
 
-Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Eine getrennte Probefahrt zeigt alle sechs Packs auf einem Rundkurs mit zehn Fahrzeugen und lässt den eigenen Stand unangetastet.
+Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Eine getrennte Probefahrt zeigt alle zehn Packs auf einem Rundkurs mit zwölf Fahrzeugen und lässt den eigenen Stand unangetastet.
 
 **Warum 4,99 €?** Ein einziges Mal bezahlen und die begonnene Stadt sofort weiterbauen ist leicht zu erklären. Die fünf Basisfahrzeuge, sieben Gebäude und fünf Bäume bleiben auch ohne Kauf komplett auswählbar. Speichern, Laden, Bearbeiten, Pausieren, Größenwahl und alle Eingabemethoden bleiben frei. Die Vollversion braucht für eine spielbare Stadt kein Zusatzpack. Kein Abo und keine Spielwährung.
 
@@ -27,7 +27,7 @@ Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 
 
 Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlänge, Objekte und Autos in **Meine Stadt** ablesen und den ersten gewünschten, rechnerisch gesperrten Bauzug notieren. Ohne Telemetrie. Ziel ist eine fahrende Stadt vor dem ersten Limit und ein Erweiterungswunsch in der ersten Sitzung. Kommt bei mehr als zwei von zehn Personen das erste Limit vor einer funktionierenden Runde, das betroffene Limit erhöhen. Wirkt die erste Runde unfertig, zuerst Bedienung und Beispielstadt verbessern. Zahlungsbereitschaft für 4,99 € getrennt erfragen. Eine echte Kaufquote lässt sich erst nach Einführung des Shops messen.
 
-## Erste Serie im offenen Test
+## Erste zehn Packs im offenen Test
 
 | Nr. | Pack | Inhalt und Spielwert | Preisidee |
 | --- | --- | --- | ---: |
@@ -37,8 +37,12 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 4 | Fliegerei | Doppeldecker und Jet mit eigener Startbahn, Tower, Hangar, Terminal und Windsack. Die Flugzeuge beschleunigen, starten, fliegen Kurven und landen wieder. | 1,99 € |
 | 5 | Stadtdienst | Sechs Fahrzeuge, sechs Stationen und sechs Einsatzziele. Wer eine geschickte Strecke baut, erledigt mit mehreren Diensten gleichzeitig Touren. | 2,49 € |
 | 6 | Jahrmarkt | Riesenrad mit frei hängenden Gondeln, Karussell, Tassenfahrt, Popcornwagen, Luftballons, Zuckerwatte und Ringwerfen. Die drei Fahrgeschäfte laufen, die Stände dienen als Kulisse. | 1,49 € |
+| 7 | Stadtpark | Ententeich, Brunnen, Bank mit Blumenbeet, Picknickdecke, bewegliche Schaukel, Rutsche und Kletterburg. | 0,99 € |
+| 8 | Straßenpflege | Kehrmaschine für Laub, Räumwagen für Schnee und Abschlepper für Pannenautos. Alle drei kehren zum Betriebshof mit Waschhalle zurück. | 1,49 € |
+| 9 | Eisrunde | Drei farblich passende Eiswagen und Kundengruppen für Vanille, Erdbeere und Minze. Spieler setzen ihre Haltepunkte. Die Wagen bedienen die passenden Wünsche und kehren zur Eistheke zurück. | 1,49 € |
+| 10 | Baustelle | Kipper, Betonmischer, Baggerlader, Ziegelpalette, Bauplatz, Drehkran und Bauwagen. Drei Lieferungen lassen ein Haus mit Erdgeschoss, Obergeschoss und Dach entstehen. | 1,99 € |
 
-Die drei kleinen Sets zusammen könnten als **Spielzeugkiste** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
+Die ersten drei Sets zusammen könnten als **Stadtstarter** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
 
 ### Sechs Touren im Stadtdienst
 
@@ -53,16 +57,20 @@ Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zur�
 | Postauto | Der Brief wird abgeholt. | Postamt | Hausnummern setzen und Pakete an mehrere Adressen verteilen |
 | Linienbus | Die wartende Figur steigt ein. | Busbahnhof | Eigene Linienfarben, Umstieg und Fahrplan |
 
+## So lässt sich die erste Serie testen
+
+**Ohne Headset** zeigt „Probefahrt“ eine laufende 3D-Stadt. Zwölf Fahrzeuge teilen sich einen Rundkurs, acht davon haben Aufträge. In „Spielzeug ansehen“ lassen sich alle 93 Einträge der Spielzeugkiste drehen. Darin enthalten sind 17 Basisangebote und 76 aus den zehn Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
+
+**Im Headset** lässt sich die Vorführung unter „Meine Stadt“ frei platzieren. Die eigene Stadt bleibt erhalten. Für einen eigenen Test empfiehlt sich eine kleine Straße mit Wendepunkten. Unter „Autos“ liegen Straßenpflege, Eisrunde und Baustelle mit Fahrzeugen und Zubehör zusammen. Den Bauplatz und die Ziegelpalette an unterschiedliche Stellen neben der Straße setzen. Den Kipper auf die Straße stellen und warten, bis das Dach aufgesetzt wird. Einmal nach der ersten Lieferung schließen und wieder öffnen. Das Erdgeschoss sollte erhalten bleiben. Ein fertiges Haus braucht keine weitere Lieferung.
+
+**Offene Fragen.** Sind die Beschriftungen bei gedrehter Handfläche lesbar? Reicht das farbige Symbol für die Eissorte? Wird bei einem nicht erreichten Ziel deutlich, dass die Straße am Ziel vorbeiführen muss? Bleibt die Bildrate mit Flugzeugen, Riesenrad und mehreren Fahrzeugen stabil? Wie schnell stoßen Spieler in ihrem eigenen Aufbau an die vorgeschlagenen Gratisgrenzen?
+
 ## Weitere Packs in empfohlener Reihenfolge
 
-Zuerst kurze Erweiterungen, die ohne andere Kaufpacks funktionieren. Anschließend kommen neue Verkehrssysteme. Bei jedem großen Pack soll ein Spieler bereits mit der Grundausstattung eine vollständige Runde erleben können.
+Zuerst kurze Erweiterungen, die ohne andere Kaufpacks funktionieren. Anschließend kommen neue Verkehrssysteme. Das sind Vorschläge für die zweite Serie. Bei jedem großen Pack soll ein Spieler bereits mit der Grundausstattung eine vollständige Runde erleben können.
 
 | Nr. | Pack | Konkreter Inhalt und Spielidee | Preisidee |
 | --- | --- | --- | ---: |
-| 7 | Stadtpark | Teich, Brunnen, Bank, Picknickdecke, Schaukel, Rutsche, Kletterburg und Blumenbeet. Aus einer freien Ecke wird ein Spielplatz. | 0,99 € |
-| 8 | Straßenmeisterei | Kehrmaschine, Streuwagen, Abschlepper, Waschhalle und Betriebshof. Laubspuren verschwinden hinter den Bürsten, liegen gebliebene Autos kommen zur Werkstatt. | 1,49 € |
-| 9 | Eisrunde | Eiswagen, Musikknopf, Eistheke, drei Sorten und wartende Figuren. Der Spieler setzt Haltepunkte, verteilt Kugeln per Hand und sieht die Schlange schrumpfen. | 1,49 € |
-| 10 | Große Baustelle | Bagger, Kipper, Kran, Betonmischer, Absperrung und Rohbau. Mit dem Greifer Steine aufladen. Nach drei Lieferungen wächst ein Haus Stockwerk für Stockwerk. | 2,49 € |
 | 11 | Nachtmarkt | Lampions, Lichterketten, Laternen, Imbiss, Blumenmarkt und Leuchtreklame. Per Schalter die Spielzeugstadt in Abendlicht tauchen und Lichterketten zwischen zwei Punkten spannen. | 1,49 € |
 | 12 | Waldgeflüster | Fuchs, Reh, Igel, Eichhörnchen, Eule, Specht, Pilzgruppe und Baumstumpf als statische Dioramafiguren. | 0,99 € |
 | 13 | Rettung am Berg | Bergstation, Fels, Schutzhütte, Seilbahn, Rettungshelikopter und Winde. Eine Figur am Seil aufnehmen und auf dem Landeplatz absetzen. | 2,49 € |

@@ -1,3 +1,4 @@
+import { buildJob } from './services.js';
 import { flightPose } from './flight.js';
 import * as T from 'three';
 import { metres } from './scale.js';
@@ -455,10 +456,11 @@ export function landscape(world, sun) {
   const fair = new T.Group(), rides = new Map();
   world.add(fair);
   let rideTime = 0;
-  function rideParts(variant) {
-    if (rides.has(variant)) return rides.get(variant);
-    const base = makeModel('ride', variant);
-    const motor = base.getObjectByName('motor');
+  function rideParts(type, variant) {
+    const key = type + '/' + variant;
+    if (rides.has(key)) return rides.get(key);
+    const base = makeModel(type, variant);
+    const motor = base.getObjectByName(type === 'park' ? 'seats' : 'motor');
     base.remove(motor);
     const pivot = motor.position.clone();
     motor.position.set(0, 0, 0);
@@ -473,21 +475,46 @@ export function landscape(world, sun) {
       cabins.push(cabin);
     }
     const rotor = batch(motor);
-    rotor.name = 'motor';
+    rotor.name = type === 'construction' ? 'crane' : motor.name;
     rotor.position.copy(pivot);
     rotor.userData.variant = variant;
     for (const cabin of cabins) rotor.add(cabin);
     const parts = { base, rotor };
-    rides.set(variant, parts);
+    rides.set(key, parts);
     return parts;
   }
 
   function spin(rotor) {
     const variant = rotor.userData.variant;
-    if (variant === 0) {
+    if (rotor.name === 'crane') rotor.rotation.y = Math.sin(rideTime * 0.39) * 1.65;
+    else if (rotor.name === 'seats') {
+      rotor.rotation.x = 0.47 * Math.sin(rideTime * 2.45);
+    } else if (variant === 0) {
       rotor.rotation.z = rideTime * 0.36;
       for (const cabin of rotor.children) cabin.rotation.z = -rotor.rotation.z;
     } else rotor.rotation.y = rideTime * (variant === 1 ? 0.68 : -1.12);
+  }
+
+  // One shared mesh per storey, with its local origin at floor level.
+  const buildings = new T.Group();
+  world.add(buildings);
+  let construction;
+  function siteParts() {
+    if (construction) return construction;
+    const plot = makeModel('depot', buildJob);
+    const levels = new T.Group();
+    for (let i = 1; i <= 3; i++) {
+      const part = plot.getObjectByName('level' + i);
+      plot.remove(part);
+      const origin = part.position.clone();
+      part.position.set(0, 0, 0);
+      const mesh = batch(part);
+      mesh.name = part.name;
+      mesh.position.copy(origin);
+      levels.add(mesh);
+    }
+    construction = { plot, levels };
+    return construction;
   }
 
   const destinations = new T.Group(), stopModels = new Map();
@@ -577,6 +604,7 @@ export function landscape(world, sun) {
     }
     animated.clear();
     destinations.clear();
+    buildings.clear();
     fair.clear();
     // Keep an ongoing flight when another toy is placed or removed.
     const active = new Set(town.items.filter(o => o.type === 'airfield').map(o => o.id));
@@ -588,8 +616,26 @@ export function landscape(world, sun) {
     if (!town.items.length) return;
     const group = new T.Group();
     for (const item of town.items) {
-      if (item.type === 'ride') {
-        const { base, rotor } = rideParts(item.variant);
+      if (item.type === 'depot' && item.variant === buildJob) {
+        const { plot, levels } = siteParts();
+        const base = plot.clone();
+        base.position.set(item.x, 0, item.z);
+        base.rotation.y = item.yaw ?? 0;
+        group.add(base);
+        const frame = levels.clone();
+        frame.position.copy(base.position);
+        frame.rotation.copy(base.rotation);
+        frame.userData.id = item.id;
+        frame.children.forEach((floor, i) => {
+          floor.visible = i < (item.level ?? 0);
+          floor.scale.y = floor.visible ? 1 : 0;
+        });
+        buildings.add(frame);
+        continue;
+      }
+      if (item.type === 'ride' || (item.type === 'park' && item.variant === 4) ||
+          (item.type === 'construction' && item.variant === 0)) {
+        const { base, rotor } = rideParts(item.type, item.variant);
         const fixed = base.clone();
         fixed.position.set(item.x, 0, item.z);
         fixed.rotation.y = item.yaw ?? 0;
@@ -658,7 +704,17 @@ export function landscape(world, sun) {
     world.add(staticMesh);
   }
 
-  function step(dt, stops) {
+  function step(dt, stops, sites) {
+    for (const frame of buildings.children) {
+      const site = sites?.get(frame.userData.id);
+      if (!site) continue;
+      frame.children.forEach((floor, i) => {
+        if (i < site.level && floor.scale.y < 1) {
+          floor.scale.y = Math.min(1, floor.scale.y + 1.5 * dt);
+          floor.visible = floor.scale.y > 0;
+        }
+      });
+    }
     rideTime += dt;
     for (const frame of fair.children) spin(frame.children[0]);
     for (const obj of destinations.children) {

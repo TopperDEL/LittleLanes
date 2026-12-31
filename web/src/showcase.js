@@ -2,7 +2,7 @@ import { addPath, blank, point } from './map.js';
 import { firstServiceCar } from './services.js';
 
 // The inner lane runs clockwise past six pickup points and their depots.
-// The outer lane carries ordinary traffic in the other direction.
+// The outer lane carries the sweeper, ice cream van and ordinary traffic.
 export function showcase() {
   const town = { ...blank(), size: 35 };
   const loop = [];
@@ -48,12 +48,19 @@ export function showcase() {
   drive(6, 12.42, 0.15);
   drive(8, 2.7, 6.92);
   drive(10, -8.42, -0.6);
+  put('stop', 6, 2.49, -8.72);
+  put('depot', 6, -2.31, -9.98);
+  drive(firstServiceCar + 6, -3, 6.92);
+  put('stop', 9, 7.79, 4.64);
+  put('depot', 9, 9.64, 3.11, -left);
+  drive(firstServiceCar + 9, 8.9, -6.92);
 
   // Main square. Leave a promenade between the rides and the food stalls.
   put('ride', 1, -1.65, -2.12);
   put('ride', 0, 2.35, -2.49);
   put('ride', 2, 6.4, -2.12);
   for (let i = 0; i < 4; i++) put('stall', i, -2.23 + i * 3.04, 2.56);
+  put('park', 4, 9.49, -1.56);
 
   // The return leg of the biplane passes over the west side of the loop.
   put('airfield', 0, -14.2, 0);
@@ -64,6 +71,7 @@ export function showcase() {
   put('neighbourhood', 2, 13.23, -7.64, -0.8);
   put('neighbourhood', 3, 13.23, 7.64, -2.31);
   put('neighbourhood', 4, 0, 11.39, back);
+  put('construction', 0, 8.86, -12.41);
 
   // A small farm south of the airport.
   put('barn', 0, -11.89, 6.39, 0.5);
@@ -75,8 +83,8 @@ export function showcase() {
   put('animal', 5, -5.56, -0.52, -0.8);
   const trees = [
     [-10.28, -2.79], [-9.68, -1.48], [-9.56, 1.03], [-4.88, 3.72],
-    [9.44, -3.22], [10.08, -1.84], [9.54, 2.48], [9.63, 1.01],
-    [-9.68, -10.66], [-2.26, -10.01], [2.28, -10.79], [6.55, -10.25],
+    [9.44, -3.91], [9.63, 0.91],
+    [-9.68, -10.66], [2.28, -10.79], [6.55, -10.25],
     [10.76, -9.36], [14.59, -4.7], [14.45, 4.5], [10.49, 8.91],
     [7.6, 10.36], [6, 10.82], [2.06, 11.23], [-2.42, 10.69],
     [-6.19, 11.18], [-11.47, 4.04], [-13.94, 8.64], [-9.84, 10.99],

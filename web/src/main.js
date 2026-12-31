@@ -1,5 +1,5 @@
 import { showcase } from './showcase.js';
-import { Services, access } from './services.js';
+import { Services, access, buildJob } from './services.js';
 import { usageLabel } from './usage.js';
 import * as T from 'three';
 import {
@@ -141,7 +141,7 @@ function start() {
   const routes = new Services((msg) => {
     if (!$('toast').textContent) notify(msg, 2000);
     tone(620);
-  });
+  }, save);
   const current = () => variants[tool]?.[models[tool]];
   let traffic, land, drag, roadStart, stats;
   let drawing = profile(),
@@ -416,7 +416,7 @@ function start() {
       if (type === 'stop' || type === 'depot') {
         if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
       }
-      if (type === 'airfield' || type === 'stop') obj.id = next.serial++;
+      if (type === 'airfield' || type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
       next.items.push(obj);
       edit(next, false);
     }
@@ -631,7 +631,7 @@ function start() {
       const currentRoutes = trial?.routes ?? routes;
       traffic.update(dt);
       currentRoutes.step(dt, traffic);
-      land.step(dt, currentRoutes.stops);
+      land.step(dt, currentRoutes.stops, currentRoutes.sites);
     }
     for (const car of traffic.cars) {
       const obj = vehicles.get(car.id);

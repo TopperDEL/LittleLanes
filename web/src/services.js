@@ -1,6 +1,6 @@
 import { nearest, radius, roadWidth } from './map.js';
 
-// Order is part of the save format: depot/stop variant i uses vehicle 11+i.
+// Save format: stop i uses vehicle 11+i. Some vehicles share a depot.
 export const services = [
   ['Feuerwehr', 'Feuerwache', 'Lagerfeuer', 'Feuer gelöscht!'],
   ['Polizeibus', 'Polizeiwache', 'Absperrung', 'Straße gesichert!'],
@@ -8,7 +8,18 @@ export const services = [
   ['Müllauto', 'Recyclinghof', 'Tonnen', 'Tonnen geleert!'],
   ['Postauto', 'Postamt', 'Briefkasten', 'Post abgeholt!'],
   ['Linienbus', 'Busbahnhof', 'Haltestelle', 'Fahrgäste eingestiegen!'],
+  ['Kehrmaschine', 'Betriebshof', 'Herbstlaub', 'Laub aufgekehrt!', 6],
+  ['Räumwagen', 'Betriebshof', 'Schnee', 'Schnee geräumt!', 6],
+  ['Abschlepper', 'Betriebshof', 'Pannenauto', 'Pannenauto abgeholt!', 6],
+  ['Vanille', 'Eistheke', 'Vanillefans', 'Vanilleeis verteilt!', 9],
+  ['Erdbeere', 'Eistheke', 'Erdbeerfans', 'Erdbeereis verteilt!', 9],
+  ['Minze', 'Eistheke', 'Minzfans', 'Minzeis verteilt!', 9],
+  ['Baufahrzeug', 'Baustelle', 'Baustoffe', 'Material aufgeladen!'],
 ];
+export const buildJob = 12;
+export const isBuilder = v => v >= 23 && v <= 25;
+const serves = (variant, job) => job === buildJob ? isBuilder(variant) : variant === firstServiceCar + job;
+export const stationFor = i => services[i][4] ?? i;
 export const firstServiceCar = 11;
 
 // A stop works in either direction. On a multi-lane road watch a narrow
@@ -29,7 +40,8 @@ export function access(town, item) {
 // A job belongs to one vehicle until it reaches its own base. Editing
 // scenery keeps trips in progress. No transient state is written to a save.
 export class Services {
-  constructor(announce) {
+  constructor(announce, saveConstruction = () => {}) {
+    this.saveConstruction = saveConstruction;
     this.announce = announce;
     this.clear();
   }
@@ -37,6 +49,7 @@ export class Services {
   clear() {
     this.stops = new Map();
     this.depots = [];
+    this.sites = new Map();
     this.completed = 0;
   }
 
@@ -44,16 +57,18 @@ export class Services {
     const old = this.stops;
     this.stops = new Map();
     this.depots = [];
+    this.sites = new Map();
     for (const item of town.items) {
       if (item.type === 'depot') {
         const near = access(town, item);
-        if (near) this.depots.push({ variant: item.variant, near });
+        if (item.variant === buildJob) this.sites.set(item.id, item);
+        if (near) this.depots.push({ variant: item.variant, near, item });
       }
       if (item.type !== 'stop') continue;
       const previous = old.get(item.id);
       const job = previous?.variant === item.variant ? previous : { variant: item.variant, cooldown: 0 };
       job.near = access(town, item);
-      if (!cars.some(c => c.id === job.car && c.variant === firstServiceCar + item.variant)) job.car = null;
+      if (!cars.some(c => c.id === job.car && serves(c.variant, item.variant))) job.car = null;
       this.stops.set(item.id, job);
     }
   }
@@ -66,9 +81,11 @@ export class Services {
         continue;
       }
       const [, station, , response] = services[job.variant];
+      const depot = stationFor(job.variant);
+      const available = d => d.variant === depot && (depot !== buildJob || !(d.item.level >= 3));
       if (job.car != null) {
         const car = traffic.cars.find(c => c.id === job.car);
-        if (!car || !this.depots.some(d => d.variant === job.variant)) {
+        if (!car || !this.depots.some(available)) {
           // A removed depot must not strand the load indefinitely.
           job.car = null;
           job.cooldown = 5;
@@ -77,7 +94,8 @@ export class Services {
         // Opposite sides of one road can share the same access point.
         if (!job.departed && job.near?.(car)) continue;
         job.departed = true;
-        if (!this.depots.some(d => d.variant === job.variant && d.near(car))) continue;
+        const arrival = this.depots.find(d => available(d) && d.near(car));
+        if (!arrival) continue;
         this.completed++;
         traffic.hold(job.car, 0.7);
         // Several stops on one trip count as one return to the depot.
@@ -87,14 +105,20 @@ export class Services {
             load.cooldown = 5;
           }
         }
-        this.announce(station + ' erreicht! Touren: ' + this.completed);
+        if (depot === buildJob) {
+          const site = arrival.item;
+          site.level = (site.level ?? 0) + 1;
+          this.saveConstruction();
+          this.announce(['Erdgeschoss gebaut!', 'Obergeschoss gebaut!', 'Das Haus ist fertig!'][site.level - 1]);
+        } else this.announce(station + ' erreicht! Touren: ' + this.completed);
       } else if (job.near) {
-        const car = traffic.cars.find(c => c.variant === job.variant + firstServiceCar && job.near(c));
+        if (depot === buildJob && !this.depots.some(available)) continue;
+        const car = traffic.cars.find(c => serves(c.variant, job.variant) && job.near(c));
         if (!car) continue;
         job.car = car.id;
         job.departed = false;
         traffic.hold(car.id, 1.25);
-        const destination = this.depots.some(d => d.variant === job.variant)
+        const destination = this.depots.some(available)
           ? ' Nächstes Ziel: ' + station + '.'
           : ' Baue noch die Station „' + station + '“ am Straßenrand.';
         this.announce(response + destination);

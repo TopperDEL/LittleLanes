@@ -1,8 +1,14 @@
+import { construction } from './construction.js';
+import { site, supplies } from './build-site.js';
+import { builder } from './builders.js';
+import { specialCar } from './road-crew.js';
+import { specialStop, specialDepot } from './road-stops.js';
+import { park } from './park.js';
 import { ride } from './fairground.js';
 import { stall } from './stalls.js';
 import { serviceCar } from './service-cars.js';
 import { depot, stop } from './depots.js';
-import { services, firstServiceCar } from './services.js';
+import { services, firstServiceCar, isBuilder, buildJob } from './services.js';
 import { airfield, aircraft, airport } from './aviation.js';
 // Toy scale, Y up. The door of a building and the nose of a car point along +Z.
 // Model instances share immutable geometry and paint so they can be batched.
@@ -239,7 +245,11 @@ function windmill(g) {
 }
 
 function car(g, variant) {
-  if (services[variant - firstServiceCar]) return serviceCar(g, variant, parts);
+  if (isBuilder(variant)) return builder(g, variant, parts);
+  if (services[variant - firstServiceCar]) {
+    const build = variant >= 17 ? specialCar : serviceCar;
+    return build(g, variant, parts);
+  }
   if (variant >= 5 && variant <= 10) return cityCar(g, variant, parts);
   const v = variant % 5,
     van = v === 2,
@@ -283,7 +293,12 @@ function car(g, variant) {
 }
 
 const parts = { box, round, group, leaves };
-const makers = { house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal, aircraft, airport, airfield, depot, stop, ride, stall };
+const makers = {
+  house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
+  aircraft, airport, airfield, ride, stall, park, construction,
+  depot: (g, i) => (i === buildJob ? site : i < 6 ? depot : specialDepot)(g, i, parts),
+  stop: (g, i) => (i === buildJob ? supplies : i < 6 ? stop : specialStop)(g, i, parts),
+};
 
 export function makeModel(type, variant = 0) {
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
