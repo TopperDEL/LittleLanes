@@ -100,6 +100,7 @@ export const packs = {
       'Fuchs', 'Reh', 'Igel', 'Eichhörnchen', 'Eule', 'Specht', 'Pilze', 'Baumstumpf',
     ]),
     pack('mountain-rescue', 'Bergrettung', 'alpine', ['Heliport', 'Gipfel', 'Berghütte', 'Seilbahn']),
+    pack('water', 'Gewässer', 'water', ['Fluss', 'See']),
   ],
 };
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
 import { sampleOffset, applyScale, resized, scaleControls, DEFAULT_SIZE, metres } from '../src/scale.js';
 import { addPath, blank, point, demo } from '../src/map.js';
+import { RIVER_WIDTH } from '../src/water.js';
 
 test('legacy saves retain the original scale, new cities start at carpet scale', () => {
   const existing = demo();
@@ -77,4 +78,28 @@ test('sample bounds stay centred on the hand target while sizing and after reloa
       assert.ok(Math.abs((Math.min(...values) + Math.max(...values)) / 2 - target[axis]) < 1e-8);
     }
   }
+});
+
+test('river banks and the entire shoreline contribute to placement and the drawn points stay anchored', () => {
+  const town = { ...blank(), size: 35, water: [
+    { kind: 'river', points: [point(-12, 3), point(-10, -5), point(-6, -8)] },
+    { kind: 'lake', points: [point(3, 6), point(8, 4), point(7, 11)] },
+  ] };
+  const target = point(2.5, 1);
+  const original = structuredClone(town);
+  for (const next of [town, resized(town, 1), resized(town, -1)]) {
+    const unit = metres(next);
+    const [river, lake] = next.water;
+    const low = point(river.points[0].x - RIVER_WIDTH / 2, river.points[2].z - RIVER_WIDTH / 2);
+    const high = point(lake.points[1].x, lake.points[2].z);
+    const offset = sampleOffset(next, target);
+    for (const axis of ['x', 'z']) {
+      assert.ok(Math.abs((low[axis] + high[axis]) * unit / 2 + offset[axis] - target[axis]) < 1e-10);
+      next.water.forEach((shape, i) => shape.points.forEach((p, j) => {
+        assert.ok(Math.abs(p[axis] * unit - town.water[i].points[j][axis] * metres(town)) < 1e-10);
+      }));
+    }
+  }
+  assert.deepEqual(town, original);
+  assert.equal(resized(blank(), -1).water, undefined);
 });

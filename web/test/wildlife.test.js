@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { blank, point, distance, addPath, radius, streetOverlaps, blocked } from '../src/map.js';
 import { addFence, fenceBlocks, fenceError, fenceModel, hitFence, roadsHitFences, snapFence } from '../src/fences.js';
 import { Wildlife, isAnimal } from '../src/wildlife.js';
+import { RIVER_WIDTH } from '../src/water.js';
 
 function animal(town, x, z, variant = 0, type = 'animal') {
   const item = { type, variant, id: town.serial++, x, z, yaw: 0.14 };
@@ -134,4 +135,34 @@ test('a new plot at an occupied live position does not strand two animals togeth
   const b = animal(town, old.x, old.z);
   wildlife.sync(town);
   assert.ok(distance(wildlife.poses.get(a.id), wildlife.poses.get(b.id)) >= radius('animal') * 2);
+});
+
+test('animals can walk between a river and a lake without crossing either bank', () => {
+  const town = blank(), wildlife = new Wildlife(), rabbit = animal(town, 0, 0, 5);
+  const river = RIVER_WIDTH / 2 + 1.2;
+  town.water = [
+    { kind: 'river', points: [point(river, -6), point(river, 6)] },
+    { kind: 'lake', points: [point(-1.3, -6), point(-7, -6), point(-7, 6), point(-1.3, 6)] },
+  ];
+  wildlife.sync(town);
+  let farthest = 0;
+  for (let frame = 0; frame < 900; frame++) {
+    wildlife.step(frame % 5 ? 0.1 : 1);
+    const p = wildlife.poses.get(rabbit.id);
+    assert.ok(p.x >= -1.3 + radius(rabbit) && p.x <= 1.2 - radius(rabbit));
+    farthest = Math.max(farthest, Math.abs(p.z));
+  }
+  assert.ok(farthest > 1);
+});
+
+test('drawing a river through a live walk sends the animal back to its safe plot', () => {
+  const town = blank(), wildlife = new Wildlife(), dog = animal(town, 0, 0, 4);
+  wildlife.sync(town);
+  const pose = wildlife.poses.get(dog.id);
+  for (let i = 0; i < 600 && distance(dog, pose) < 2.3; i++) wildlife.step(0.1);
+  assert.ok(distance(dog, pose) >= 2.3);
+  const a = point(pose.x + pose.z, pose.z - pose.x), b = point(pose.x - pose.z, pose.z + pose.x);
+  town.water = [{ kind: 'river', points: [a, b] }];
+  wildlife.sync(town);
+  assert.equal(distance(dog, wildlife.poses.get(dog.id)), 0);
 });

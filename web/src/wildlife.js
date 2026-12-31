@@ -1,6 +1,7 @@
 import { clamp, distance, point, project, radius, roadWidth } from './map.js';
 import { postRadius, segmentGap } from './fences.js';
 import { runwayRoadOverlap } from './runway.js';
+import { waterCrosses, waterGap } from './water.js';
 
 export const isAnimal = item => item.type === 'animal' || (item.type === 'woodland' && item.variant < 6);
 const range = 3.2;
@@ -39,6 +40,7 @@ function barriers(town) {
 // Check the whole stride before leaving the resting spot. Every interpolated
 // pose lies on this segment, even when a frame is skipped.
 function clear(actor, from, to) {
+  if (waterCrosses(actor, from, to, body)) return false;
   for (const { a, b, clearance } of actor.limits) {
     if (segmentGap(from, to, a, b) < clearance) return false;
   }
@@ -121,6 +123,7 @@ export class Wildlife {
       if (!isAnimal(item)) continue;
       const old = previous.get(item.id);
       const actor = create(item);
+      actor.water = town.water?.filter(shape => waterGap(shape, item) <= range + body);
       actor.limits = limits.filter(l => distance(item, project(item, l.a, l.b)) < range + l.clearance);
       actor.props = props.filter(p => p.type === 'airfield' || distance(item, p) < range + body + radius(p));
       // Recheck the route from the saved position after edits. Closing a pen

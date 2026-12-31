@@ -12,7 +12,7 @@ Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeu
 
 Blendet die Quest beim Verlassen des stationären Bereichs auch die Bauleiste aus, stelle die Grenze **bei laufendem Spiel** um. Öffne mit der rechten Meta-Taste den Navigator und wähle oben in der Statusleiste **Grenze → Zu Roomscale wechseln**. Zeichne den freien, sicheren Bereich im Zimmer ein. Die Quest kann für die Startumgebung und für Apps verschiedene Grenzen verwenden. [Anleitung von Meta](https://www.meta.com/help/quest/463504908043519/)
 
-Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 platzierte Spielzeuge, 200 Zaunstücke und 32 Fahrzeuge enthalten.
+Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 platzierte Spielzeuge, 200 Zaunstücke, 64 Gewässer und 32 Fahrzeuge enthalten.
 
 ## Die erste Straße
 
@@ -189,3 +189,16 @@ Wähle **Natur → Bergrettung**. Setze einen Gipfel und einen Heliport an zwei 
 Ziehe mit **Seilbahn** eine Verbindung oder tippe nacheinander auf zwei freie Stellen. Bei 35 % Größe passen rund 18 bis 96 cm zwischen die Masten. Die Gondel pendelt selbstständig und hält an beiden Enden. Auf ebener Straße dürfen Autos unter ihr hindurchfahren. Halte die Strecke frei von Häusern, Flugbahnen und anderen Seilen. Mit dem Radierer entfernst du an einem der Masten die ganze Bahn. **Zurück** stellt sie wieder her.
 
 Die Stadt speichert die Standorte. Nach dem Laden beginnt ein neuer Einsatz. Unter **Probefahrt** kannst du Hubschrauber und Seilbahn auch ohne XR-Gerät beobachten.
+
+## Flüsse und Seen
+
+Unter **Natur → Gewässer** findest du zwei Zeichenwerkzeuge.
+
+- **Fluss** folgt deiner Hand. Ziehe in Fließrichtung oder tippe zwei Punkte für ein gerades Stück an. Die Wasseroberfläche ist bei 35 % knapp 9 cm breit. Helle Wellen zeigen die Strömung an.
+- **See** schließt dein frei gezeichnetes Ufer beim Loslassen. Für einen runden See tippst du auf den Mittelpunkt und danach auf den Rand. Eine gerade Bewegung von der Mitte zum Ufer geht auch.
+
+Verbinde einen Fluss mit einem See, indem du den Fluss bis in den See hineinziehst. Gewässer können sich überschneiden. Der Radierer entfernt einen ganzen Fluss oder See, an der Mündung zuerst das zuletzt gezeichnete Gewässer. Mit **Zurück** kannst du das rückgängig machen.
+
+Die Tiere bleiben an Land. Eine Brücke, ein Tunnel oder eine Seilbahn können das Wasser kreuzen. Setze beide Rampen oder Masten auf trockenen Boden. Auf dem Wasser kannst du keine ebene Straße, Häuser oder Zäune bauen. Beim Ändern der Größe bleiben Flussmitten und Seeufer an Ort und Stelle. Die Flussbreite ändert sich wie die Straßenbreite.
+
+Die Probefahrt zeigt rechts neben der Klinik zwei Seen, die ein Fluss verbindet.

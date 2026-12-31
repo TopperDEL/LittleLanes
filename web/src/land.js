@@ -1,3 +1,4 @@
+import { waterView } from './water-view.js';
 import { eveningLight } from './evening.js';
 import { buildJob } from './services.js';
 import { skyTraffic } from './sky.js';
@@ -421,6 +422,7 @@ export function landscape(world, sun) {
     // leaving room for the widest lane and the shadow of a windmill.
     const points = [...town.nodes, ...town.items];
     for (const fence of town.fences ?? []) points.push(fence, fence.end);
+    for (const shape of town.water ?? []) points.push(...shape.points);
     shadows.visible = points.length > 0;
     if (!points.length) points.push({ x: 0, z: 0 });
     // Cover the airborne part of both mirrored turns as well as the strip.
@@ -532,6 +534,7 @@ export function landscape(world, sun) {
   world.add(destinations);
   const flights = skyTraffic(world, batch);
   const mountain = alpineLife(world, batch, parts);
+  const water = waterView(world, batch, parts);
   const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
@@ -681,6 +684,7 @@ export function landscape(world, sun) {
     setEvening(town.evening);
     flights.sync(town.items);
     mountain.sync(town);
+    water.sync(town);
     weather.step();
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
@@ -824,6 +828,7 @@ export function landscape(world, sun) {
     }
     flights.step(dt);
     mountain.step(dt);
+    water.step(dt);
     weather.step(stops);
     signals.step(seconds ?? rideTime);
     wildlife.step(dt);
@@ -831,7 +836,7 @@ export function landscape(world, sun) {
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
   const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
-    ...lighting.materials, ...signals.materials];
+    ...lighting.materials, ...signals.materials, ...water.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
     animals: wildlife.poses };
 }

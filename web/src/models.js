@@ -1,3 +1,4 @@
+import { waterBadge } from './water-tools.js';
 import { alpine, helicopter, gondola, hiker } from './alpine-models.js';
 import { fenceModel } from './fences.js';
 import { nightMarket, lightPost, garland } from './night-market.js';
@@ -298,7 +299,7 @@ function car(g, variant) {
 
 export const parts = { box, round, group, leaves };
 const makers = {
-  alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
+  water: waterBadge, alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
   aircraft, airport, airfield, ride, stall, park, construction, nightMarket, lightPost, woodland,
   depot: (g, i) => (i === buildJob ? site : i < 6 ? depot : specialDepot)(g, i, parts),
   stop: (g, i) => (i === buildJob ? supplies : i < 6 ? stop : specialStop)(g, i, parts),
