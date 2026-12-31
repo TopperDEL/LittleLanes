@@ -452,6 +452,8 @@ export function landscape(world, sun) {
 
   const animated = new T.Group();
   world.add(animated);
+  const destinations = new T.Group(), stopModels = new Map();
+  world.add(destinations);
   const aircraft = new Map(), flights = new Map();
   const sky = new T.Group();
   world.add(sky);
@@ -536,6 +538,7 @@ export function landscape(world, sun) {
       staticMesh = null;
     }
     animated.clear();
+    destinations.clear();
     // Keep an ongoing flight when another toy is placed or removed.
     const active = new Set(town.items.filter(o => o.type === 'airfield').map(o => o.id));
     for (const [id, flight] of flights) {
@@ -546,6 +549,26 @@ export function landscape(world, sun) {
     if (!town.items.length) return;
     const group = new T.Group();
     for (const item of town.items) {
+      if (item.type === 'stop') {
+        if (!stopModels.has(item.variant)) {
+          const model = makeModel('stop', item.variant);
+          // Only the flames, letter, passenger etc. disappear at pickup.
+          const load = model.getObjectByName('load');
+          model.remove(load);
+          stopModels.set(item.variant, { plot: model, toy: batch(load) });
+        }
+        const { plot, toy } = stopModels.get(item.variant);
+        const base = plot.clone();
+        base.position.set(item.x, 0, item.z);
+        base.rotation.y = item.yaw ?? 0;
+        group.add(base);
+        const target = toy.clone();
+        target.userData.id = item.id;
+        target.position.set(item.x, 0, item.z);
+        target.rotation.y = item.yaw ?? 0;
+        destinations.add(target);
+        continue;
+      }
       const isMill = item.type === 'windmill';
       const o = isMill ? mill.clone() : makeModel(item.type, item.variant);
       o.position.set(item.x, 0, item.z);
@@ -581,7 +604,14 @@ export function landscape(world, sun) {
     world.add(staticMesh);
   }
 
-  function step(dt) {
+  function step(dt, stops) {
+    for (const obj of destinations.children) {
+      const job = stops?.get(obj.userData.id);
+      const active = job?.car == null && !(job?.cooldown > 0);
+      const size = T.MathUtils.damp(obj.scale.x, active ? 1 : 0, 9, dt);
+      obj.visible = size > 0.02;
+      obj.scale.setScalar(size);
+    }
     for (const flight of flights.values()) {
       flight.time += dt;
       positionPlane(flight);

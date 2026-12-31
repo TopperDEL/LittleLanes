@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { blank, point, addPath } from '../src/map.js';
+import { firstServiceCar, services, Services } from '../src/services.js';
+import { Traffic } from '../src/traffic.js';
+import { batch } from '../src/land.js';
+import { makeModel } from '../src/models.js';
+
+function setup(variant, car = variant) {
+  const town = blank(), messages = [];
+  addPath(town, [point(0, 0), point(18, 0)]);
+  const target = { type: 'stop', variant, id: town.serial++, x: 5, z: 2 };
+  const base = { type: 'depot', variant, x: 11, z: 2.6 };
+  town.items.push(target, base);
+  town.cars.push({ id: town.serial++, variant: firstServiceCar + car, x: 1, z: 0.42 });
+  const traffic = new Traffic(town, town.cars);
+  const routes = new Services(msg => messages.push(msg));
+  const sync = () => routes.sync(town, traffic.cars);
+  sync();
+  function run(seconds) {
+    for (let i = 0; i < seconds * 60; i++) {
+      traffic.update(1 / 60);
+      routes.step(1 / 60, traffic);
+    }
+  }
+  return { target, base, traffic, routes, messages, run, sync };
+}
+
+for (const [i, [vehicle, station]] of services.entries()) {
+  test(vehicle + ' picks up, stops, reaches ' + station + ' and renews the job', () => {
+    const { target, traffic, routes, messages, run, sync } = setup(i);
+    const model = makeModel('stop', i);
+    const load = model.getObjectByName('load');
+    assert.ok(batch(load).geometry.attributes.position.count > 0);
+    run(2.4);
+    assert.equal(routes.stops.get(target.id).car, traffic.cars[0].id);
+    const at = traffic.cars[0].x;
+    run(0.3);
+    assert.equal(traffic.cars[0].x, at);
+    sync();
+    run(6);
+    assert.equal(routes.completed, 1);
+    assert.equal(messages.length, 2);
+    assert.ok(messages[1].includes(station));
+    run(5);
+    assert.ok(routes.stops.get(target.id).cooldown <= 0);
+    run(20);
+    assert.ok(routes.completed > 1);
+  });
+}
+
+test('wrong vehicle, inaccessible stop or wrong depot cannot finish a trip', () => {
+  const wrong = setup(1, 0);
+  wrong.run(12);
+  assert.deepEqual(wrong.messages, []);
+  const { target, base, sync, run, messages, routes, traffic } = setup(3);
+  target.z = 9;
+  sync();
+  run(8);
+  assert.deepEqual(messages, []);
+  target.z = 2;
+  base.variant = 1;
+  sync();
+  run(30);
+  assert.equal(messages.length, 1);
+  assert.equal(routes.completed, 0);
+  traffic.remove(traffic.cars[0].id);
+  sync();
+  assert.equal(routes.stops.get(target.id).car, null);
+  routes.clear();
+  assert.equal(routes.stops.size, 0);
+});

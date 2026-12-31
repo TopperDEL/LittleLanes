@@ -26,6 +26,52 @@ test('empty, isolated and degenerate streets have no traffic', () => {
   }
 });
 
+test('a timed stop keeps the car on its route and releases it on the next tick', () => {
+  const t = new Traffic(graph([[-5, 0], [0, 0], [0, 10]]), [car(3, -2, 0.4)]);
+  const c = t.cars[0];
+  for (let i = 0; i < 45; i++) t.update(1 / 60);
+  const before = { ...c };
+  assert.ok(t.hold(c.id, 0.5));
+  for (let i = 0; i < 60; i++) {
+    if (i === 10) assert.ok(t.hold(c.id, 0.1));
+    t.update(1 / 120);
+    assert.deepEqual(c, before);
+  }
+  t.update(1 / 60);
+  assert.ok(gap(before, c) > 0 && gap(before, c) < 0.002);
+  for (let i = 0; i < 120; i++) t.update(1 / 60);
+  assert.ok(c.z > 2 && c.yaw === 0);
+});
+
+test('followers queue behind a service vehicle and resume without jumping or passing through it', () => {
+  const t = new Traffic(graph([[-30, 0], [30, 0]]), [car(1, 0, 0.4), car(2, -4, 0.4), car(3, -8, 0.4)]);
+  assert.equal(t.cars.length, 3);
+  const [lead, second, third] = t.cars;
+  assert.ok(t.hold(lead.id, 16));
+  for (let i = 0; i < 20 * 60; i++) {
+    const prev = t.cars.map((c) => ({ ...c }));
+    t.update(1 / 60);
+    if (i < 16 * 60) assert.deepEqual(lead, prev[0]);
+    t.cars.forEach((c, j) => {
+      assert.ok(gap(c, prev[j]) < 0.034);
+      assert.ok(c.x >= prev[j].x);
+      if (j) assert.ok(t.cars[j - 1].x - c.x >= 1.46);
+    });
+  }
+  assert.ok(lead.x > 5 && second.x > 1 && third.x > -2);
+});
+
+test('a stop is scoped to the current car and requires a finite positive duration', () => {
+  const t = new Traffic(graph([[-10, 0], [10, 0]]), [car(1, 0, 0.4)]);
+  for (const seconds of [0, -1, NaN, Infinity]) assert.equal(t.hold(1, seconds), false);
+  assert.equal(t.hold(2, 1), false);
+  assert.ok(t.hold(1, 2));
+  t.remove(1);
+  assert.ok(t.add(car(1, 0, 0.4)));
+  t.update(0.1);
+  assert.ok(t.cars[0].x > 0);
+});
+
 test('adding and removing cars preserves the other cars and their routes', () => {
   const g = graph(
     [
