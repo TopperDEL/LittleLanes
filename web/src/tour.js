@@ -1,3 +1,5 @@
+import { winterTown } from './winter-town.js';
+import { score } from './instruments.js';
 import { harborTown } from './harbor-town.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -14,7 +16,7 @@ function makeTour(dialog, renderer) {
   const canvas = renderer.domElement;
   const message = dialog.querySelector('p');
   const evening = dialog.querySelector('.evening-toggle');
-  const [pause, minus, plus, reset] = dialog.querySelectorAll('.tour-bar button');
+  const [pause, , minus, plus, reset] = dialog.querySelectorAll('.tour-bar button');
   const scene = new T.Scene();
   const world = new T.Group();
   const sun = new T.DirectionalLight(0xffefd7, 2.24);
@@ -30,18 +32,41 @@ function makeTour(dialog, renderer) {
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const tour = dialog.querySelector('select');
+  const music = dialog.querySelector('.tour-music');
+  const playNote = score();
+  let audio;
+  const play = (pad, car) => {
+    if (music.getAttribute('aria-pressed') === 'true') playNote(audio, pad, car);
+  };
+  function soundHint() {
+    return music.hidden || music.getAttribute('aria-pressed') === 'true'
+      ? 'Jedes Auto spielt die Melodie der bunten Klangfelder.'
+      : 'Aktiviere den Ton, um die Musikstraße zu hören.';
+  }
+  music.onclick = () => {
+    audio ??= new AudioContext();
+    audio.resume();
+    const enabled = music.getAttribute('aria-pressed') !== 'true';
+    music.setAttribute('aria-pressed', String(enabled));
+    music.textContent = enabled ? 'Ton an' : 'Ton aus';
+    message.textContent = soundHint();
+  };
   const land = landscape(world, sun);
   let town, traffic;
   const cars = [], models = new Map();
-  const routes = new Services(text => { message.textContent = text; });
+  let routes;
   // The game can attach XR depth uniforms to its own batch material.
   const paint = new T.MeshLambertMaterial({ vertexColors: true });
   function selectTown() {
     for (const { mesh } of cars) world.remove(mesh);
     cars.length = 0;
-    town = tour.value === 'harbor' ? harborTown() : showcase();
+    const snow = tour.value === 'winter';
+    town = tour.value === 'harbor' ? harborTown() : snow ? winterTown() : showcase();
+    music.hidden = !snow || !window.AudioContext;
+    routes = new Services(text => { message.textContent = text; });
+    if (snow) routes.elapsed = 45;
     town.evening = evening.getAttribute('aria-pressed') === 'true';
-    message.textContent = tour.value === 'harbor' ?
+    message.textContent = snow ? soundHint() : tour.value === 'harbor' ?
       'Beobachte, wie die Fähre die Autos zum anderen Ufer bringt.' :
       'Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.';
     traffic = new Traffic(town, town.cars);
@@ -117,7 +142,7 @@ function makeTour(dialog, renderer) {
   let paused = false, previous, frame;
   function draw() {
     if (!dialog.open || document.hidden) return;
-    land.showTraffic(traffic);
+    land.showTraffic(traffic, play);
     for (const { car, mesh } of cars) {
       mesh.visible = !car.hidden;
       mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
@@ -131,7 +156,7 @@ function makeTour(dialog, renderer) {
     previous = now;
     traffic.update(dt);
     routes.step(dt, traffic);
-    land.step(dt, routes.stops, routes.sites, traffic.time);
+    land.step(dt, routes.stops, routes.sites, traffic.time, routes.elapsed, routes);
     draw();
     frame = requestAnimationFrame(animate);
   }
@@ -203,6 +228,7 @@ export function setupTour() {
         <select aria-label="Stadt für die Probefahrt">
           <option value="town">Stadtfest</option>
           <option value="harbor">Hafeninsel</option>
+          <option value="winter">Winterdorf</option>
         </select>
         <button class="evening-toggle" aria-pressed="false">Abendlicht</button>
         <button aria-label="Schließen" autofocus>×</button>
@@ -211,6 +237,7 @@ export function setupTour() {
       <div class="tour-bar">
         <p>Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.</p>
         <button>Pause</button>
+        <button class="tour-music" hidden aria-pressed="false">Ton aus</button>
         <button aria-label="Verkleinern">−</button>
         <button aria-label="Vergrößern">+</button>
         <button aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">↺</button>

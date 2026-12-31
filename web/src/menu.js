@@ -124,8 +124,8 @@ export class BuildMenu {
       }
       return;
     }
-    if ((action === 'tour' || action === 'harborTour') && this.page === 'town' && !room.locked) {
-      api.previewSample(action === 'harborTour' ? 'harbor' : true);
+    if (['tour', 'harborTour', 'winterTour'].includes(action) && this.page === 'town' && !room.locked) {
+      api.previewSample(action === 'harborTour' ? 'harbor' : action === 'winterTour' ? 'winter' : true);
       this.page = 'place';
       return;
     }
@@ -157,6 +157,8 @@ export class BuildMenu {
       case 'evening':
         if (this.page === 'surface') api.toggleEvening();
         return;
+      case 'sound':
+        return api.toggleSound();
       case 'asphalt':
         return api.toggleRoads();
       case 'smaller':

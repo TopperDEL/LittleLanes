@@ -150,13 +150,14 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
-    if (type === 'harbor' && variant < 2 || type === 'dig' && variant === 1) continue;
+    if ((type === 'harbor' && variant < 2) || (type === 'dig' && variant === 1) ||
+        (type === 'parking' && variant === 0) || (type === 'music' && variant !== 5)) continue;
     if (type === 'fence' || type === 'alpine' || type === 'water' || (type === 'rail' && variant !== 2)) continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
       const item = { type, variant, x: town.items.length * 12, z: 12, yaw: Math.PI / 2 };
-      if (type === 'dig' || type === 'balloon' || type === 'airfield' || type === 'stop' ||
+      if (['dig', 'balloon', 'winter', 'music', 'airfield', 'stop'].includes(type) ||
           isAnimal(item) || (type === 'depot' && variant === buildJob))
         item.id = town.serial++;
       if (type === 'lightPost') {

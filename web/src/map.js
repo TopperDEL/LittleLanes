@@ -288,6 +288,7 @@ const footprints = {
 const alpinePlots = [1.65, 1.48, 1.26, 0.6];
 export function radius(type, variant) {
   if (typeof type === 'object') return radius(type.type, type.variant);
+  if ((type === 'parking' || type === 'winter') && variant === 0) return 2.45;
   if (type === 'dig' && variant >= 3) return footprints.animal;
   if (type === 'alpine') return alpinePlots[variant] ?? alpinePlots[0];
   return footprints[type] ?? 1.28;

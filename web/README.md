@@ -179,7 +179,7 @@ Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge und ei
 ## Nachtmarkt und Waldgeflüster
 
 - Unter **Häuser → Nachtmarkt** kannst du Lampions, eine Laterne, einen Imbiss, einen Blumenmarkt und einen Leuchtpfeil aufstellen. Die **Lichterkette** spannst du zwischen zwei Punkten. Die Pfosten brauchen jeweils einen freien Platz und dürfen bei 35 % Größe rund 9 bis 52 cm auseinanderstehen. Eine Straße darf unter der Kette hindurchführen. **Zurück** bricht den ersten Pfosten ab. Mit dem Radierer entfernst du an einem der beiden Enden die ganze Kette.
-- Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Beide Probefahrten haben einen eigenen Schalter.
+- Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Alle drei Probefahrten haben einen eigenen Schalter.
 - Unter **Natur → Waldgeflüster** findest du sechs Waldtiere sowie Pilze und einen Baumstumpf. Fuchs, Reh und Igel laufen umher, das Eichhörnchen hüpft. Eule und Specht bewegen sich an ihrem Platz. In der Probefahrt findest du sie in zwei Baumgruppen beim Bauernhof und hinter dem Flughafen.
 
 ## Bergrettung
@@ -231,4 +231,12 @@ Unter **Häuser → Ballonpost** den Postballon, den Karoballon oder die Honigbi
 
 Unter **Natur → Dinos** ein Sandfeld und ein Museum setzen. Mit dem Pinsel dreimal auf das Feld tippen. Mit jedem Fund wächst das T-Rex-Skelett im nächstgelegenen Museum mit freiem Platz. Ohne Museum bleiben die Funde im Sand. Sobald das Museum steht, die Funde mit dem Pinsel einzeln dorthin schicken. Die Stadt speichert den Fortschritt im Sandfeld und im Museum. Triceratops, Stegosaurus und T-Rex erkunden ihre Umgebung. Mit dem Zaun aus **Natur → Hoftiere** kannst du ein Gehege bauen.
 
-Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest** und **Hafeninsel** wechseln. Auf der Hafeninsel siehst du die Fähre, zwei Kräne am Fluss, einen Bahnübergang mit Schranken, einen Güterzug mit Weiche, die Ballonpost und die Dinosaurier. Im Headset erreichst du die zweite Vorführung über **Zahnrad → Meine Stadt → Hafeninsel**. Die Probefahrten lassen deine Stadt unverändert.
+Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Hafeninsel** und **Winterdorf** wechseln. Auf der Hafeninsel siehst du die Fähre, zwei Kräne am Fluss, einen Bahnübergang mit Schranken, einen Güterzug mit Weiche, die Ballonpost und die Dinosaurier. Im Headset erreichst du die zweite Vorführung über **Zahnrad → Meine Stadt → Hafeninsel**. Die Probefahrten lassen deine Stadt unverändert.
+
+## Winterdorf, Parkhaus und Musikstraße
+
+Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Meine Stadt → Winterdorf**. Die Vorführung startet direkt im Winter.
+
+- **Autos → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Lass hinter dem Ende gut 27 cm bei 35 % Größe frei. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
+- **Natur → Winter** enthält Rodelberg, Hütte, Schneemann und Festbaum. Nach 45 Spielsekunden beginnt der erste Winter. Der Schlitten fährt von selbst und kommt per Förderband wieder nach oben. Setze einen Räumwagen und einen Betriebshof aus **Autos → Straßenpflege** an dieselbe Strecke. Jede abgeholte Schneeladung bringt eine weitere Runde auf allen Rodelbergen, sobald der Winter vorbei ist. Bis zu drei gelbe Leuchten am Tor zeigen den Vorrat.
+- **Häuser → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf freie Straßenabschnitte. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Autos → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.

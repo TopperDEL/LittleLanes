@@ -397,7 +397,7 @@ test('a directed circuit changes widths without jumping or entering the opposing
 
 test('all vehicle models can be dropped bumper to bumper, including asymmetric trucks', () => {
   const town = graph([[-50, 0], [50, 0]]);
-  const bounds = Array.from({ length: 26 }, (_, v) => new Box3().setFromObject(makeModel('car', v), true));
+  const bounds = Array.from({ length: 30 }, (_, v) => new Box3().setFromObject(makeModel('car', v), true));
   let x = 0;
   const drops = [...bounds, bounds[0]].map((box, i) => {
     if (i) x += bounds[i - 1].min.z - box.max.z;

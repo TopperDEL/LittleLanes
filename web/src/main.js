@@ -1,3 +1,7 @@
+import { planParking, addParking, validParking } from './parking.js';
+import { hitNote, planNote, validNotes } from './music.js';
+import { score } from './instruments.js';
+import { winterTown } from './winter-town.js';
 import { brushDig } from './dig.js';
 import { harborTown } from './harbor-town.js';
 import { addFerry, ferryBlocks, ferryConflict, hitFerry, pierAt, planFerry } from './ferry.js';
@@ -150,8 +154,11 @@ function start() {
       return false;
     }
   }
+  let sound = true;
+  const playNote = score();
+  const play = (pad, car) => { if (sound) playNote(audio, pad, car); };
   function tone(hz = 480) {
-    if (!window.AudioContext) return;
+    if (!sound || !window.AudioContext) return;
     audio ??= new AudioContext();
     if (audio.state === 'suspended') audio.resume().catch(() => {});
     const osc = audio.createOscillator(),
@@ -315,6 +322,8 @@ function start() {
     // Topology edits must never strand a shuttle or erase the water below a vessel.
     if (terrain && (ferryConflict(next) || !validFreight(next)))
       return notify('Halte den Schiffsweg und beide Anleger frei. Entferne bei Bedarf zuerst das Schiff.');
+    if (terrain && !validParking(next)) return notify('Halte die Zufahrt frei oder entferne zuerst das Parkhaus.');
+    if (terrain && !validNotes(next)) return notify('Entferne zuerst die betroffenen Klangplatten.');
     history.push(town);
     if (history.length > 60) history.shift();
     future.length = 0;
@@ -618,6 +627,15 @@ function start() {
       ghost.castShadow = false;
       world.add(ghost);
     }
+    if ((obj.type === 'parking' && obj.variant === 0) || (obj.type === 'music' && obj.variant !== 5)) {
+      const plan = obj.type === 'parking' ? planParking(town, p) : planNote(town, p, obj.variant);
+      const ok = typeof plan !== 'string', target = ok ? plan : p;
+      ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
+      ghost.position.set(target.x, 0.08, target.z);
+      ghost.rotation.y = ok ? plan.yaw : 0;
+      if (obj.type === 'music') ghost.scale.x = ok ? roadWidth(hit.edge) / roadWidth() : 1;
+      return;
+    }
     const brush = obj.type === 'dig' && obj.variant === 1;
     const ok = brush ? town.items.some(o => o.type === 'dig' && o.variant === 0 && distance(p, o) <= 1.28) :
       isCar ? onRoad(hit, 0.31) : allowed(obj) && (!lightStart || fitsGarland(lightStart, obj));
@@ -652,6 +670,11 @@ function start() {
         next.cars = next.cars.filter((c) => c.id !== car.id);
         return edit(next, false, false);
       }
+      const note = hitNote(next, p);
+      if (note >= 0) {
+        next.notes.splice(note, 1);
+        return edit(next, false);
+      }
       const ferry = hitFerry(next, p);
       if (ferry >= 0) {
         next.ferries.splice(ferry, 1);
@@ -672,8 +695,9 @@ function start() {
         return hitToy(pose ? { ...o, ...pose } : o, p);
       });
       if (i !== -1) {
+        const item = next.items[i];
         removeToy(next, i);
-        return edit(next, false);
+        return edit(next, item.type === 'parking' && item.variant === 0);
       }
       const hit = nearest(next, p);
       if ((!onRoad(hit) || hit.edge.structure === 'tunnel') && removeRail(next, p)) return edit(next);
@@ -691,6 +715,20 @@ function start() {
     }
     const [type, variant] = current(),
       hit = nearest(town, p);
+    if (type === 'parking' && variant === 0) {
+      const error = addParking(next, p);
+      if (error) return notify(error);
+      return edit(next);
+    }
+    if (type === 'music' && variant !== 5) {
+      const note = planNote(next, p, variant);
+      if (typeof note === 'string') return notify(note);
+      (next.notes ??= []).push(note);
+      next.serial++;
+      edit(next, false);
+      play(variant);
+      return;
+    }
     if (type === 'dig' && variant === 1) {
       const result = brushDig(next, p);
       if (result.error) return notify(result.error);
@@ -731,10 +769,12 @@ function start() {
       if (type === 'stop' || type === 'depot') {
         if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
       }
-      if (isAnimal(obj) || type === 'dig' || type === 'balloon' || type === 'alpine' ||
+      if (isAnimal(obj) || ['dig', 'balloon', 'alpine', 'winter', 'music'].includes(type) ||
           type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
       next.items.push(obj);
       edit(next, false);
+      if (type === 'winter' && variant === 0)
+        notify('Im Winter geht es los. Der Räumwagen unter Autos → Straßenpflege bringt Extrarunden.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
       if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))
         notify('Setze eine Landematte als Ziel für die Ballonpost.');
@@ -863,6 +903,10 @@ function start() {
     direction() {
       configure('direction');
     },
+    toggleSound() {
+      sound = !sound;
+      tone(625);
+    },
     toggleRoads() {
       roadsVisible = !roadsVisible;
       land.setRoadsVisible(roadsVisible);
@@ -908,7 +952,11 @@ function start() {
         // Only the renderer is shared. Never replace the player's layout,
         // driver positions, pause state, history, route progress or save.
         trial = { traffic, routes: new Services(() => {}), paused: false, running: false };
-        sample = testPacks === 'harbor' ? harborTown() : showcase();
+        sample = testPacks === 'harbor' ? harborTown() : testPacks === 'winter' ? winterTown() : showcase();
+        if (testPacks === 'winter') {
+          trial.routes.elapsed = 45;
+          tone(395);
+        }
       } else sample = { ...demo(), size: sizeOf(town) };
       land.setRoadsVisible(true);
       world.visible = false;
@@ -1000,6 +1048,7 @@ function start() {
       selected: !!selection(),
       paused,
       roadsVisible,
+      sound,
       message: $('toast').textContent,
       occupied: occupied(town),
       hasSave: occupied(saved),
@@ -1049,9 +1098,9 @@ function start() {
       const currentRoutes = trial?.routes ?? routes;
       traffic.update(dt);
       currentRoutes.step(dt, traffic);
-      land.step(dt, currentRoutes.stops, currentRoutes.sites, traffic.time);
+      land.step(dt, currentRoutes.stops, currentRoutes.sites, traffic.time, currentRoutes.elapsed, currentRoutes);
     }
-    land.showTraffic(traffic);
+    land.showTraffic(traffic, play);
     for (const car of traffic.cars) {
       const obj = vehicles.get(car.id);
       obj.visible = !car.hidden;

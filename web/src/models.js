@@ -1,3 +1,7 @@
+import { parkingBadge } from './parking-view.js';
+import { winterBadge } from './winter.js';
+import { musicBadge } from './music.js';
+import { instrument } from './instruments.js';
 import { balloonBadge } from './balloons.js';
 import { digBadge } from './dig.js';
 import { harborBadge } from './harbor-view.js';
@@ -260,11 +264,13 @@ function car(g, variant) {
     return build(g, variant, parts);
   }
   if (variant >= 5 && variant <= 10) return cityCar(g, variant, parts);
-  const v = variant % 5,
+  const band = variant >= 26 && variant <= 29;
+  const v = band ? 0 : variant % 5,
     van = v === 2,
     sport = v === 1,
     police = v === 3;
-  const body = [0xff332a, gold, 0x1c8bff, 0xfffaff, 0x14d5b5][v];
+  const body = band ? [0xde4267, 0x00bfa7, 0x725ae5, 0xf1751b][variant - 26] :
+    [0xff332a, gold, 0x1c8bff, 0xfffaff, 0x14d5b5][v];
   const rubber = 0x17223a,
     silver = 0xc9dce6;
   box(g, rubber, 0, 0.112, 0, 0.43, 0.104, 0.98, 0.037);
@@ -285,7 +291,9 @@ function car(g, variant) {
     box(g, silver, 0, 0.135, s * 0.546, 0.405, 0.057, 0.047, 0.021);
   }
   box(g, rubber, 0, 0.205, 0.551, 0.131, 0.068, 0.03);
-  if (police) {
+  if (band) {
+    instrument(g, variant - 26, parts);
+  } else if (police) {
     box(g, 0x1856ce, 0, 0.258, 0, 0.549, 0.079, 0.93);
     box(g, slate, 0, 0.551, -0.059, 0.4, 0.041, 0.093);
     for (const s of sides) box(g, s < 0 ? coral : 0x108cff, s * 0.127, 0.595, -0.059, 0.144, 0.063, 0.095);
@@ -303,6 +311,7 @@ function car(g, variant) {
 
 export const parts = { box, round, group, leaves };
 const makers = {
+  parking: parkingBadge, winter: winterBadge, music: musicBadge,
   balloon: balloonBadge, dig: digBadge,
   harbor: harborBadge, rail: railBadge, water: waterBadge, alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
   aircraft, airport, airfield, ride, stall, park, construction, nightMarket, lightPost, woodland,

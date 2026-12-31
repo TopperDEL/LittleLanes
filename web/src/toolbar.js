@@ -230,9 +230,9 @@ export function makeToolbar() {
   }
   function picker({ tool, choices }, tab) {
     const tabs = packs[tool];
-    const tabWidth = Math.min(440, 1420 / tabs.length);
+    const tabWidth = Math.min(440, 1780 / tabs.length);
     tabs.forEach(({ title }, i) => {
-      const x = 1070 + (i - tabs.length / 2) * tabWidth;
+      const x = 900 + (i - tabs.length / 2) * tabWidth;
       label('tab:' + i, title, x, 0, tabWidth, i === tab ? gold : blue);
     });
     const { toys: items, start } = tabs[tab],
@@ -323,6 +323,11 @@ export function makeToolbar() {
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
+        if (type === 'parking' && variant === 0) tip = 'Setze das Parkhaus ans Ende einer Straße mit Gegenverkehr.';
+        if (type === 'winter') tip = 'Geräumter Schnee bringt dem Rodelberg Extrarunden.';
+        if (type === 'music') tip = variant === 5 ? 'Der Glockenturm reagiert auf die Musikstraße.' :
+          'Setze eine Klangplatte auf die Straße. Jedes Auto spielt sie.';
+        if (type === 'car' && variant >= 26) tip = 'Die Klangplatten findest du unter Häuser → Musikstraße.';
         if (type === 'balloon') tip = variant === 4 ? 'Die Windfahne beeinflusst die Flugbahn.' :
           'Setze einen Ballon und eine Landematte für die Post.';
         if (type === 'dig') tip = variant === 1 ? 'Tippe mit dem Pinsel auf das Sandfeld.' :
@@ -348,7 +353,7 @@ export function makeToolbar() {
         if (type === 'depot') tip = variant === buildJob
           ? 'Drei Lieferungen bauen dein Haus. Wähle einen Platz am Straßenrand.'
           : 'Setze die Station an den Straßenrand.';
-        if (type === 'car' && variant >= firstServiceCar) {
+        if (type === 'car' && variant >= firstServiceCar && variant < 26) {
           const [, station, target] = services[isBuilder(variant) ? buildJob : variant - firstServiceCar];
           tip = variant >= 17 && variant <= 19
             ? ['Kehrt Laub von der Straße.', 'Räumt im Winter den Schnee.', 'Holt liegen gebliebene Autos ab.'][variant - 17]
@@ -428,7 +433,8 @@ export function makeToolbar() {
         text('Straßenbreite   ' + size + ' %', 900, 454, 645, 46);
         label('bigger', '+', 1273, 399, 204, gold, bigger);
         const level = height ? 'Höhe ' + altitude : 'Am Boden';
-        text('Straßenbreite ' + widthCm.toFixed(1).replace('.', ',') + ' cm   ·   ' + level, 900, 594, 1090);
+        text('Straßenbreite ' + widthCm.toFixed(1).replace('.', ',') + ' cm   ·   ' + level, 696, 590, 695, 36);
+        label('sound', state.sound ? 'Ton an' : 'Ton aus', 1080, 536, 397, state.sound ? gold : grey);
         break;
       }
       case 'height':
@@ -480,7 +486,8 @@ export function makeToolbar() {
         label('restore', 'Spielstart laden', 909, 255, 568, grey, hasSave);
         label('harborTour', 'Hafeninsel', 323, 370, 568, grey, !locked);
         label('sample', 'Beispielstadt öffnen', 909, 370, 568, grey, !locked);
-        label('empty', 'Stadt leeren', 323, 485, 1154, '#ffe0d3', !locked && state.occupied);
+        label('winterTour', 'Winterdorf', 323, 485, 568, grey, !locked);
+        label('empty', 'Stadt leeren', 909, 485, 568, '#ffe0d3', !locked && state.occupied);
         break;
       case 'confirm': {
         const [question, answer] = confirmations[menu.pending];
@@ -503,6 +510,7 @@ export function makeToolbar() {
       menu.page === 'cities' && menu.library.paintKey,
       state.trialTours,
       state.trialPaused,
+      state.sound,
       menu.pending,
       menu.diagnostics,
       menu.range,

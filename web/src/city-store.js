@@ -1,3 +1,5 @@
+import { validParking } from './parking.js';
+import { validNotes } from './music.js';
 import { ferryConflict } from './ferry.js';
 import { validFreight } from './freight.js';
 import { validRails, railConflict } from './rail.js';
@@ -87,6 +89,7 @@ function valid(town) {
   const plotsValid = items.every(item => {
     if (!point(item) || ['car', 'fence', 'water'].includes(item.type) || !known(item.type, item.variant)) return false;
     if (item.type === 'harbor' && item.variant < 2) return false;
+    if (item.type === 'music' && item.variant !== 5) return false;
     if (item.type === 'dig') {
       if (item.variant === 1) return false;
       const { progress = 0, transferred = 0 } = item;
@@ -103,12 +106,14 @@ function valid(town) {
     const site = item.type === 'depot' && item.variant === buildJob;
     if (site && item.level != null && ![0, 1, 2, 3].includes(item.level)) return false;
     if (item.type === 'alpine') return (item.variant === 3 || item.pair === undefined) && unique(item.id);
-    if (item.type === 'dig' || item.type === 'balloon') return unique(item.id);
+    if (['balloon', 'dig', 'music', 'winter'].includes(item.type) ||
+        (item.type === 'parking' && item.variant === 0)) return unique(item.id);
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
-  if (!plotsValid || cableConflict(town) || waterConflict(town) || railConflict(town)) return false;
+  if (!plotsValid || !validParking(town) || cableConflict(town) || waterConflict(town) || railConflict(town)) return false;
   if (ferryConflict(town) || !validFreight(town)) return false;
+  if (!validNotes(town) || town.notes?.some(note => !unique(note.id))) return false;
   return !town.ferries?.some(route => !unique(route.id)) && !town.freighters?.some(route => !unique(route.id));
 }
 

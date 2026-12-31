@@ -63,6 +63,8 @@ export const packs = {
       ],
     },
     pack('railway', 'Eisenbahn', 'rail', ['Personenzug', 'Güterzug', 'Bahnhof', 'Weiche']),
+    pack('parking', 'Parkhaus', 'parking', ['Parkhaus', 'Ladesäule', 'Parkuhr']),
+    pack('music-road', 'Musikautos', 'car', ['Glocke', 'Xylofon', 'Orgel', 'Trommel'], 26),
   ],
   house: [
     { id: 'base', title: 'Dorf', toys: base.house },
@@ -93,6 +95,7 @@ export const packs = {
     },
     pack('harbor', 'Hafen', 'harbor', ['Autofähre', 'Frachter', 'Hafenkran', 'Leuchtturm']),
     pack('balloon-post', 'Ballonpost', 'balloon', ['Postballon', 'Karoballon', 'Honigbiene', 'Landematte', 'Windfahne']),
+    pack('music-road', 'Musikstraße', 'music', ['Do', 'Re', 'Mi', 'Sol', 'La', 'Glockenturm', 'Trommel']),
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },
@@ -105,6 +108,7 @@ export const packs = {
     pack('mountain-rescue', 'Bergrettung', 'alpine', ['Heliport', 'Gipfel', 'Berghütte', 'Seilbahn']),
     pack('water', 'Gewässer', 'water', ['Fluss', 'See']),
     pack('dinosaurs', 'Dinos', 'dig', ['Sandfeld', 'Pinsel', 'Museum', 'Triceratops', 'Stegosaurus', 'T-Rex']),
+    pack('winter', 'Winter', 'winter', ['Rodelberg', 'Winterhütte', 'Schneemann', 'Festbaum']),
   ],
 };
 
