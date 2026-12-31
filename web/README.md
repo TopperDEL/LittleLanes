@@ -12,7 +12,7 @@ Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeu
 
 Blendet die Quest beim Verlassen des stationären Bereichs auch die Bauleiste aus, stelle die Grenze **bei laufendem Spiel** um. Öffne mit der rechten Meta-Taste den Navigator und wähle oben in der Statusleiste **Grenze → Zu Roomscale wechseln**. Zeichne den freien, sicheren Bereich im Zimmer ein. Die Quest kann für die Startumgebung und für Apps verschiedene Grenzen verwenden. [Anleitung von Meta](https://www.meta.com/help/quest/463504908043519/)
 
-Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 platzierte Objekte und 32 Fahrzeuge enthalten.
+Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 platzierte Spielzeuge, 200 Zaunstücke und 32 Fahrzeuge enthalten.
 
 ## Die erste Straße
 
@@ -20,6 +20,8 @@ Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen.
 2. Mit dem Controller oder dem Handstrahl auf den Boden zielen. Mit dem Auslöser oder einem Pinch zwei Punkte setzen oder gedrückt halten und ziehen. Kreuzungen verbinden sich. **Zurück** verwirft auch einen begonnenen Abschnitt.
 3. **Autos** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Modelle aus **Häuser** und **Natur** kommen auf freie Flächen. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
 4. Mit dem **Radierer** einzelne Spielzeuge oder Straßen entfernen. **Zurück** macht die letzte Änderung rückgängig. Dann erscheint **Vor** zum Wiederholen. Über das Pausensymbol neben dem Zahnrad kannst du den Verkehr anhalten und fortsetzen.
+
+Sportwagen holen langsamere Busse ein, auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
 
 ## Am Zahnrad einstellen
 
@@ -72,6 +74,9 @@ Am besten zuerst den Maßstab wählen und dann die aufgedruckten Straßen nachze
 Drehe die linke oder rechte Handfläche zu deinem Gesicht. Halte den Daumen nach oben und die Finger seitlich. Die Bauleiste schwebt über dem Daumen, etwas weiter von dir entfernt, und dreht sich mit deiner Hand. Mit der anderen Hand wählst du aus und baust auch nach dem Absenken weiter. Zum Wechseln zeigst du die andere Handfläche. Während eines Strichs bleibt die beginnende Hand zuständig. Bei Controllern bleibt die Leiste im Blickfeld.
 
 - Die gelb markierte **Straße** erneut antippen, um die Optionen ein- oder auszublenden. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
+- Über der Spurentaste kannst du **Straße**, **Brücke**, **Tunnel** oder **Ampel** auswählen. Tippe erneut auf das gelbe Werkzeug, um zurückzuwechseln.
+- **Brücke** und **Tunnel** ziehst du gerade oder setzt zwei Endpunkte. Bei 35 % brauchst du gut 61 cm Platz. Die Enden schließen an Straßen an. Eine quer verlaufende Straße in der Mitte bleibt unabhängig. Lass die Rampen frei. Beim Ausblenden des Straßenbelags bleiben die Bauwerke sichtbar.
+- Wähle **Ampel** und tippe auf eine Kreuzung oder eine T-Einmündung. Die Fahrzeuge warten an der Haltelinie und fahren bei Grün an. Erneutes Antippen schaltet die Anlage ab.
 - Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.
 - Für bestehende Straßen **Straße ändern** wählen und auf den Abschnitt zeigen. Der markierte Abschnitt lässt sich mit denselben Tasten sofort ändern. **Neue Straße** wechselt zurück zum Zeichnen. Die Änderung endet an Kreuzungen oder am Ende des gezeichneten Strichs. In älteren Spielständen ohne gespeicherten Strich bearbeitet man jeweils das angetippte Teilstück.
 - **Zurück** und **Vor** nehmen Änderungen zurück oder wenden sie erneut an. Wenn breitere Straßen mit Gebäuden oder Bäumen kollidieren würden, überspringt das Spiel die zu breite Einstellung.
@@ -133,7 +138,7 @@ Auf der Startseite öffnet **Probefahrt** die animierte Vorführstadt ohne Heads
 
 Unter **Häuser → Jahrmarkt** stehen ein Riesenrad mit acht aufrecht hängenden Gondeln, ein Pferdekarussell, die Tassenfahrt und vier Stände. Das Pausensymbol hält die Fahrgeschäfte an.
 
-Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Häuser → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Figuren. Die Tiere sind frei platzierbare Spielzeuge. Das zuletzt gewählte Modell jeder Gruppe bleibt während der Sitzung ausgewählt.
+Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Häuser → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Tiere und einen Zaun. Tiere bewegen sich in der Umgebung ihres Startpunkts und meiden Straßen. Ziehe unter **Natur → Hoftiere → Zaun** einzelne Zaunstücke oder tippe jeweils zwei Pfosten an. Die Enden rasten an benachbarten Pfosten ein. Schließe die letzte Lücke, damit die Tiere im Gehege bleiben. Der Radierer entfernt ein Zaunstück oder ein Tier an seiner aktuellen Position. Das zuletzt gewählte Modell jeder Gruppe bleibt während der Sitzung ausgewählt.
 
 **Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es weder Kaufgrenzen noch eine Anmeldung.
 
@@ -175,4 +180,4 @@ Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge und ei
 
 - Unter **Häuser → Nachtmarkt** kannst du Lampions, eine Laterne, einen Imbiss, einen Blumenmarkt und einen Leuchtpfeil aufstellen. Die **Lichterkette** spannst du zwischen zwei Punkten. Die Pfosten brauchen jeweils einen freien Platz und dürfen bei 35 % Größe rund 9 bis 52 cm auseinanderstehen. Eine Straße darf unter der Kette hindurchführen. **Zurück** bricht den ersten Pfosten ab. Mit dem Radierer entfernst du an einem der beiden Enden die ganze Kette.
 - Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Beide Probefahrten haben einen eigenen Schalter.
-- Unter **Natur → Waldgeflüster** findest du sechs Waldtiere sowie Pilze und einen Baumstumpf. Alle acht Modelle sind frei platzierbar. In der Probefahrt findest du sie in zwei Baumgruppen beim Bauernhof und hinter dem Flughafen.
+- Unter **Natur → Waldgeflüster** findest du sechs Waldtiere sowie Pilze und einen Baumstumpf. Fuchs, Reh und Igel laufen umher, das Eichhörnchen hüpft. Eule und Specht bewegen sich an ihrem Platz. In der Probefahrt findest du sie in zwei Baumgruppen beim Bauernhof und hinter dem Flughafen.

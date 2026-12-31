@@ -137,6 +137,10 @@ export class BuildMenu {
     }
     if (room.locked) return;
     const { tool } = api.state();
+    if (action.startsWith('mode:') && this.page === 'road' && tool === 'road') {
+      api.roadMode(action.slice(5));
+      return this.close();
+    }
     switch (action) {
       case 'pause':
         return api.pause();

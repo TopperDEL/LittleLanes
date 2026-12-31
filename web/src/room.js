@@ -1,4 +1,5 @@
 import { CityAnchors } from './city-anchors.js';
+import { occupied } from './map.js';
 
 // One floor anchor defines the coordinate system for all roads, cars and props.
 // Its identifier is scoped to the site and headset. Never use a previous
@@ -18,7 +19,7 @@ export class Room {
     };
     space.addEventListener?.('reset', invalidate);
     session.addEventListener('visibilitychange', invalidate);
-    if (this.saved?.items.length || this.saved?.edges.length) this.restore();
+    if (occupied(this.saved)) this.restore();
     session.addEventListener(
       'end',
       () => {

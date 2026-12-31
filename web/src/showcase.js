@@ -1,5 +1,6 @@
 import { addPath, blank, point } from './map.js';
 import { firstServiceCar } from './services.js';
+import { isAnimal } from './wildlife.js';
 
 // The inner lane runs clockwise past six pickup points and their depots.
 // The outer lane carries the sweeper, ice cream van and ordinary traffic.
@@ -20,7 +21,7 @@ export function showcase() {
 
   function put(type, variant, x, z, yaw = 0) {
     const item = { type, variant, x, z, yaw };
-    if (type === 'stop' || type === 'airfield') item.id = town.serial++;
+    if (type === 'stop' || type === 'airfield' || isAnimal(item)) item.id = town.serial++;
     town.items.push(item);
   }
   function drive(variant, x, z) {

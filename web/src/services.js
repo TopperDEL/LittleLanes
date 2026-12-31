@@ -26,13 +26,14 @@ export const firstServiceCar = 11;
 // A stop works in either direction. On a multi-lane road watch a narrow
 // cross-section at the closest point, not the entire area around the toy.
 export function access(town, item) {
-  const { at, d, edge, a, b } = nearest(town, item);
+  const { at, d, edge, a, b } = nearest(town, item, true);
   if (!edge) return null;
   const half = roadWidth(edge) / 2;
   if (d > half + radius(item.type) + 1.8) return null;
   const length = Math.hypot(b.x - a.x, b.z - a.z);
   const x = (b.x - a.x) / length, z = (b.z - a.z) / length;
   return (car) => {
+    if (Math.abs(car.height ?? 0) > 0.15) return false;
     const dx = car.x - at.x, dz = car.z - at.z;
     return Math.abs(dx * x + dz * z) < 0.85 && Math.abs(dx * z - dz * x) <= half;
   };

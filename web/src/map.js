@@ -1,4 +1,4 @@
-// Planar road graph in model units. Its extent grows with the player.
+// Road graph in model units. Its extent grows with the player.
 import { runwayGap, runwayRoadOverlap, runwaysOverlap } from './runway.js';
 
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -6,9 +6,11 @@ export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 export const point = (x, z) => ({ x, z });
 export const validPoint = (p) => Number.isFinite(p.x) && Number.isFinite(p.z);
 export const blank = () => ({ nodes: [], edges: [], items: [], cars: [], serial: 1 });
+export const occupied = town => !!(town?.items?.length || town?.edges?.length || town?.fences?.length);
 
 // Saves from the first browser version have neither field.
 export const LANE_WIDTH = 0.84;
+export const MIN_STRUCTURE = 14, RAMP_LENGTH = 4;
 export function profile(edge = {}) {
   const { lanes, direction } = edge;
   return {
@@ -67,8 +69,9 @@ export function changeSection(graph, edge, settings) {
   if (!section.length) return false;
   if (roadWidth(shape) > roadWidth(edge)) {
     const wider = { nodes: graph.nodes, edges: section.map((e) => ({ ...e, ...shape })) };
-
     if (graph.items.some((o) => streetOverlaps(wider, o))) return false;
+    const edges = graph.edges.map(e => section.includes(e) ? { ...e, ...shape } : e);
+    if (structureConflict({ nodes: graph.nodes, edges })) return false;
   }
   for (const e of section) Object.assign(e, shape);
   return true;
@@ -81,18 +84,25 @@ export function project(p, a, b) {
   return point(a.x + x * t, a.z + z * t);
 }
 
-export function nearest(graph, p) {
+export function nearest(graph, p, groundOnly = false) {
   const dict = new Map(graph.nodes.map((n) => [n.id, n]));
   let best = { d: Infinity },
-    onSurface = false;
+    layer = -Infinity;
   for (const edge of graph.edges) {
-    const a = dict.get(edge.a),
-      b = dict.get(edge.b),
-      at = project(p, a, b),
-      d = distance(p, at);
+    const a = dict.get(edge.a), b = dict.get(edge.b);
+    // Both ends can join a ground road. The span itself is not a magnet.
+    const at = groundOnly && edge.structure
+      ? (distance(p, a) <= distance(p, b) ? a : b)
+      : project(p, a, b);
+    const d = distance(p, at);
     const contains = d <= roadWidth(edge) / 2;
-    if ((contains && !onSurface) || (contains === onSurface && d < best.d)) {
-      onSurface = contains;
+    // At crossings the eraser and editor should pick the visible road,
+    // independent of which one was built first. All endpoints are level.
+    const atEnd = (at.x === a.x && at.z === a.z) || (at.x === b.x && at.z === b.z);
+    const level = groundOnly || !edge.structure || atEnd ? 0 : edge.structure === 'bridge' ? 1 : -1;
+    const rank = contains ? level : -2;
+    if (rank > layer || (rank === layer && d < best.d)) {
+      layer = rank;
       best = { edge, at, d, a, b };
     }
   }
@@ -100,7 +110,7 @@ export function nearest(graph, p) {
 }
 
 export function snap(graph, q, start = null) {
-  const hit = nearest(graph, q);
+  const hit = nearest(graph, q, true);
   if (!onRoad(hit)) return q;
   let target = hit.at;
   for (const node of [hit.a, hit.b].sort((a, b) => distance(a, hit.at) - distance(b, hit.at))) {
@@ -127,11 +137,78 @@ function crossing(a, b, c, d) {
   return t >= -1e-6 && t <= 1.000001 && s >= -1e-6 && s <= 1.000001 ? point(a.x + t * u, a.z + t * v) : null;
 }
 
-// Split both streets at every crossing. Reusing shared endpoints makes T-junctions
-// and erasure independent of the order in which the user drew the streets.
+// Compare the other road's position within the width of the structure.
+// It must stay on the flat span, clear of the walls on either ramp.
+function conflictsWithSpan(a, b, span, c, d, road) {
+  const length = distance(a, b);
+  const ux = (b.x - a.x) / length, uz = (b.z - a.z) / length;
+  const along = p => (p.x - a.x) * ux + (p.z - a.z) * uz;
+  const across = p => (p.x - a.x) * uz - (p.z - a.z) * ux;
+  // A junction is allowed at either end, but not a road doubling back
+  // down the centre of the same ramp.
+  for (const [end, sign] of [[a, 1], [b, -1]]) {
+    if (c !== end && d !== end) continue;
+    const other = c === end ? d : c;
+    return sign * (along(other) - along(end)) > distance(end, other) * 0.97;
+  }
+  const left = across(c), right = across(d);
+  const radius = roadWidth(road) / 2, width = roadWidth(span) / 2 + radius;
+  if (Math.min(left, right) >= width || Math.max(left, right) <= -width) return false;
+  let start = along(c), end = along(d);
+  if (Math.min(start, end) >= length - 1e-6 || Math.max(start, end) <= 1e-6) return false;
+  if (left !== right) {
+    const z = x => start + (end - start) * clamp((x - left) / (right - left), 0, 1);
+    [start, end] = [z(-width), z(width)];
+  }
+  const near = Math.min(start, end), far = Math.max(start, end);
+  if (near >= length - 1e-6 || far <= 1e-6) return false;
+  return road.structure === span.structure || near < RAMP_LENGTH + radius || far > length - RAMP_LENGTH - radius;
+}
+
+export function structureConflict(graph) {
+  const nodes = new Map(graph.nodes.map(n => [n.id, n]));
+  return graph.edges.some(span => {
+    if (!span.structure) return false;
+    const a = nodes.get(span.a), b = nodes.get(span.b);
+    if (distance(a, b) < MIN_STRUCTURE - 1e-6) return true;
+    return graph.edges.some(road => road !== span &&
+      conflictsWithSpan(a, b, span, nodes.get(road.a), nodes.get(road.b), road));
+  });
+}
+
+// Edges and nodes are replaced, never modified by insertPath. Try the
+// splits on private arrays so a rejected ramp cannot leave a junction.
+function tryPath(graph, path, settings, structure) {
+  const trial = { ...graph, nodes: graph.nodes.slice(), edges: graph.edges.slice() };
+  insertPath(trial, path, settings, structure);
+  if (structure && !trial.edges.some(e => e.stroke === graph.serial))
+    return 'Zwischen diesen Punkten liegt schon eine Straße.';
+  if (structureConflict(trial)) return 'Halte die Rampen frei. Kreuze die Straße weiter in der Mitte.';
+  Object.assign(graph, trial);
+  return '';
+}
+
+export function addStructure(graph, a, b, settings) {
+  const kind = settings?.structure;
+  if (kind !== 'bridge' && kind !== 'tunnel') return 'Wähle eine Brücke oder einen Tunnel.';
+  if (!validPoint(a) || !validPoint(b)) return 'Wähle zwei Punkte auf der Spielfläche.';
+  const start = snap(graph, a), end = snap(graph, b, start);
+  if (distance(start, end) < MIN_STRUCTURE - 1e-6)
+    return kind === 'bridge' ? 'Die Brücke braucht mehr Länge.' : 'Der Tunnel braucht mehr Länge.';
+  return tryPath(graph, [start, end], settings, kind);
+}
+
 export function addPath(graph, path, settings) {
+  if (graph.edges.some(e => e.structure)) return tryPath(graph, path, settings);
+  insertPath(graph, path, settings);
+}
+
+// Split streets at ground crossings. Bridge and tunnel interiors always
+// stay a single editable edge, independent of which road was drawn first.
+function insertPath(graph, path, settings, structure) {
   const stroke = graph.serial++;
   const style = { ...profile(settings), stroke };
+  if (structure) style.structure = structure;
   const lookup = new Map(graph.nodes.map((n) => [n.id, n]));
   const makeNode = (p) => {
     const near = graph.nodes.find((n) => distance(p, n) < 0.12);
@@ -154,15 +231,17 @@ export function addPath(graph, path, settings) {
     for (const edge of [...graph.edges]) {
       const c = lookup.get(edge.a),
         d = lookup.get(edge.b);
-      const hit = crossing(a, b, c, d);
+      const hit = !structure && !edge.structure && crossing(a, b, c, d);
       const cuts = new Set([c, d]);
       if (hit) {
         const node = makeNode(hit);
         cuts.add(node);
         line.add(node);
       } else {
-        for (const n of [a, b]) if (distance(n, project(n, c, d)) < 0.001) cuts.add(n);
-        for (const n of [c, d]) if (distance(n, project(n, a, b)) < 0.001) line.add(n);
+        if (!edge.structure)
+          for (const n of [a, b]) if (distance(n, project(n, c, d)) < 0.001) cuts.add(n);
+        if (!structure)
+          for (const n of [c, d]) if (distance(n, project(n, a, b)) < 0.001) line.add(n);
       }
       if (cuts.size > 2) {
         graph.edges.splice(graph.edges.indexOf(edge), 1);

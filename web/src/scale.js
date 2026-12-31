@@ -63,14 +63,23 @@ export function resized(town, step, liveCars = []) {
     return p;
   });
   const live = new Map(liveCars.map((car) => [car.id, car]));
-  const cars = town.cars.map((car) => convert({ ...car, ...live.get(car.id) }));
-  return { ...town, size, nodes, items, cars };
+  const cars = town.cars.map(car => {
+    const pose = live.get(car.id);
+    if (!pose) return convert(car);
+    const current = convert({ ...car, ...pose });
+    if (car.deck) current.deck = pose.height > 0 ? 'bridge' : pose.height < 0 ? 'tunnel' : 'ground';
+    return current;
+  });
+  const next = { ...town, size, nodes, items, cars };
+  if (town.fences) next.fences = town.fences.map(f => ({ ...convert(f), end: convert(f.end) }));
+  return next;
 }
 
 // Anchor-local metres. Centre the whole asymmetric layout on the pointer,
 // including the outlying plots and the road leading out of town.
 export function sampleOffset(layout, target) {
   const points = [...layout.nodes, ...layout.items];
+  for (const fence of layout.fences ?? []) points.push(fence, fence.end);
   for (const item of layout.items) if (item.type === 'airfield') points.push(...runwayEnds(item));
   if (!points.length) return { x: target.x, z: target.z };
   const offset = {};

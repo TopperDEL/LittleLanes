@@ -44,6 +44,9 @@ function fleet(id, title, first) {
   };
 }
 
+const farm = pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']);
+farm.toys.push(['fence', 0, 'Zaun']);
+
 export const packs = {
   car: [
     { id: 'base', title: 'Garage', toys: base.car },
@@ -90,7 +93,7 @@ export const packs = {
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },
-    pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']),
+    farm,
     pack('city-services', 'Einsatzziele', 'stop', services.slice(0, 6).map(s => s[2])),
     pack('park', 'Stadtpark', 'park', ['Ententeich', 'Brunnen', 'Parkbank', 'Picknick', 'Schaukel', 'Rutsche', 'Kletterburg']),
     pack('woodland', 'Waldgeflüster', 'woodland', [

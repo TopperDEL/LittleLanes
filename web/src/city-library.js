@@ -1,6 +1,7 @@
 import { CityStore, sameName } from './city-store.js';
 import { typeCityName } from './city-keyboard.js';
 import { usageLabel } from './usage.js';
+import { occupied } from './map.js';
 
 const pageSize = 4;
 const previousId = 'previous-session-copy';
@@ -85,7 +86,7 @@ export class CityLibrary {
 
   open(match) {
     const active = this.api.state().occupied ? this.api.snapshot() : this.room.saved;
-    const old = active && (active.items.length || active.edges.length) ? structuredClone(active) : null;
+    const old = occupied(active) ? structuredClone(active) : null;
     this.room.openCity(this.layout, match);
     // Keep an extra way back for this session, including changes made
     // since the initial autosave. Store no additional persistent copies.

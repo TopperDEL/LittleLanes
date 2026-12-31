@@ -1,4 +1,6 @@
 import { MAX_RUNWAY, MIN_RUNWAY } from './runway.js';
+import { distance, structureConflict } from './map.js';
+import { isAnimal } from './wildlife.js';
 import { garlands } from './garlands.js';
 import { variants } from './packs.js';
 import { buildJob } from './services.js';
@@ -33,19 +35,24 @@ function point(p) {
   return [p?.x, p?.z].every(n => Number.isFinite(n) && Math.abs(n) < 1e6);
 }
 
-// A legacy target was a scenery object. Keep the saved snapshot intact,
-// but let active weather take over on its working copy.
+// Retire legacy weather targets and give older animals stable animation
+// IDs on the working copy only. Reopening the snapshot gives the same IDs.
 export function playableTown(town) {
-  const items = town.items.filter(o => !(o.type === 'stop' && [6, 7, 8].includes(o.variant)));
-  return { ...town, items };
+  let serial = town.serial;
+  const items = town.items
+    .filter(o => !(o.type === 'stop' && [6, 7, 8].includes(o.variant)))
+    .map(o => isAnimal(o) && o.id == null ? { ...o, id: serial++ } : o);
+  return { ...town, items, serial };
 }
 
 // Check foreign keys and toy identifiers before handing off to the renderer.
 function valid(town) {
   if (!town || ![town.edges, town.nodes, town.cars, town.items].every(Array.isArray)) return false;
-  const { serial, nodes, edges, cars, items, size, offset, height, handleId } = town;
+  const { serial, nodes, edges, cars, items, size, offset, height, handleId, fences = [] } = town;
   if (!Number.isSafeInteger(serial) || serial < 1 || nodes.length > 1000 || edges.length > 500 ||
       cars.length > 32 || items.length > 200) return false;
+  if (!Array.isArray(fences) || fences.length > 200 ||
+      !fences.every(f => point(f) && point(f.end) && distance(f, f.end) > 0)) return false;
   if (size != null && (!Number.isFinite(size) || size < MIN_SIZE || size > MAX_SIZE)) return false;
   if (offset != null && !point(offset)) return false;
   if (height != null && !Number.isFinite(height)) return false;
@@ -57,8 +64,11 @@ function valid(town) {
     ids.add(id);
     return true;
   }
-  if (!nodes.every(n => point(n) && unique(n.id))) return false;
-  if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b)) return false;
+  if (!nodes.every(n => point(n) && unique(n.id) &&
+      (n.signal === undefined || typeof n.signal === 'boolean'))) return false;
+  if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b &&
+      (e.structure === undefined || e.structure === 'bridge' || e.structure === 'tunnel'))) return false;
+  if (structureConflict(town)) return false;
   const known = (type, variant) => (type === 'airfield' && variant === 1) ||
     (type === 'stop' && [6, 7, 8].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
   if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
@@ -66,13 +76,14 @@ function valid(town) {
     if (!unique(pair) || ends.length !== 2) return false;
   }
   return items.every(item => {
-    if (!point(item) || item.type === 'car' || !known(item.type, item.variant)) return false;
+    if (!point(item) || item.type === 'car' || item.type === 'fence' || !known(item.type, item.variant)) return false;
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;
     if (item.plot != null && !point(item.plot)) return false;
     const site = item.type === 'depot' && item.variant === buildJob;
     if (site && item.level != null && ![0, 1, 2, 3].includes(item.level)) return false;
+    if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
 }

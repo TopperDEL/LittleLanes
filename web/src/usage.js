@@ -5,7 +5,8 @@ import { metres } from './scale.js';
 export function usage(town) {
   const nodes = new Map(town.nodes.map((n) => [n.id, n]));
   const length = town.edges.reduce((sum, e) => sum + distance(nodes.get(e.a), nodes.get(e.b)), 0);
-  return { road: length * metres(town), objects: town.items.length, cars: town.cars.length };
+  const objects = town.items.length + (town.fences?.length ?? 0);
+  return { road: length * metres(town), objects, cars: town.cars.length };
 }
 
 export function usageLabel(town, moving = town.cars.length) {
