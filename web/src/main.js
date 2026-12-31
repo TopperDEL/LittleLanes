@@ -1,3 +1,5 @@
+import { MIN_RUNWAY, MAX_RUNWAY, JET_RUNWAY, runwayFrom } from './runway.js';
+import { playableTown } from './city-store.js';
 import { addGarland, fitsGarland, removeToy } from './garlands.js';
 import { showcase } from './showcase.js';
 import { Services, access, buildJob } from './services.js';
@@ -20,15 +22,16 @@ import {
   snap,
   prune,
   simplify,
-  radius,
+  hitToy,
   blocked,
-  inApproach,
+  runwayConflict,
 } from './map.js';
 import {
   MIN_SIZE,
   MAX_SIZE,
   DEFAULT_SIZE,
   sizeOf,
+  metres,
   scaleControls,
   resized,
   applyScale,
@@ -105,7 +108,7 @@ function start() {
   function readSave() {
     try {
       const data = JSON.parse(localStorage.getItem(storage));
-      if (data?.nodes && data?.items && data?.edges && data?.cars) return data;
+      if (data?.nodes && data?.items && data?.edges && data?.cars) return playableTown(data);
     } catch {
       notify('Der Browser blockiert das Speichern.');
     }
@@ -214,13 +217,14 @@ function start() {
     }
     handle(points.at(-1));
   }
-  let lightStart, post, sample, sampleTarget, trial, cityPreview;
+  let runwayStart, runwayTip, lightStart, post, sample, sampleTarget, trial, cityPreview;
   function cancelGarland() {
     lightStart = null;
     if (post) post.visible = false;
   }
   function cancel() {
     cancelGarland();
+    runwayStart = runwayTip = null;
     if (sample) {
       sample = null;
       if (trial || cityPreview) {
@@ -282,7 +286,7 @@ function start() {
     tone();
   }
   function undo() {
-    if (roadStart || drag || lightStart) {
+    if (roadStart || drag || lightStart || runwayStart) {
       cancel();
       return;
     }
@@ -319,6 +323,8 @@ function start() {
     if (!variants[tool]?.[i]) return;
     hideGhost();
     cancelGarland();
+    if (runwayStart) handle(null);
+    runwayStart = runwayTip = null;
     models[tool] = i;
     tone(395);
   }
@@ -346,6 +352,52 @@ function start() {
   function allowed(obj) {
     return !blocked(obj, town.items) && !streetOverlaps(town, obj);
   }
+  const cm = units => Math.round(units * metres(town) * 100) + ' cm';
+  function runwayError(strip) {
+    if (strip.length < MIN_RUNWAY) return 'Zu kurz · ab ' + cm(MIN_RUNWAY);
+    if (strip.length > MAX_RUNWAY) return 'Zu lang · bis ' + cm(MAX_RUNWAY);
+    if (!allowed(strip)) return 'Halte Bahn und Anflug frei.';
+    return '';
+  }
+  function previewRunway(a, b) {
+    const strip = runwayFrom(a, b), error = runwayError(strip);
+    runwayTip = cm(strip.length) + ' · ' + (error || (strip.variant ? 'Jet' : 'Doppeldecker · Jet ab ' + cm(JET_RUNWAY)));
+    if (!ghost) {
+      const field = makeModel('airfield');
+      field.remove(field.getObjectByName('plane'));
+      ghost = batch(field);
+      ghost.material = ghostPaint;
+      ghost.castShadow = false;
+      world.add(ghost);
+    }
+    ghost.position.set(strip.x, 0.02, strip.z);
+    ghost.rotation.y = strip.yaw;
+    ghost.scale.z = Math.max(0.01, strip.length / 8);
+    ghostPaint.color.set(error ? 0xff4444 : 0xffffff);
+  }
+  function placeRunway(a, b) {
+    hideGhost();
+    runwayTip = null;
+    if (!runwayStart && distance(a, b) < 0.36) {
+      runwayStart = a;
+      handle(a);
+      return;
+    }
+    const strip = runwayFrom(runwayStart ?? a, b);
+    const error = runwayError(strip);
+    if (error) {
+      if (runwayStart) handle(runwayStart);
+      return notify(error);
+    }
+    if (town.items.length >= 200) return notify('Die Stadt ist voll.');
+    const next = structuredClone(town);
+    strip.id = next.serial++;
+    next.items.push(strip);
+    runwayStart = null;
+    handle(null);
+    edit(next, false);
+    notify(strip.variant ? 'Landebahn für Jets und kleine Flugzeuge.' : 'Landebahn für kleine Flugzeuge.');
+  }
   function hover(p) {
     if (drag) return;
     if (roadStart) {
@@ -358,6 +410,11 @@ function start() {
     }
     if (!p || !validPoint(p) || !current()) {
       hideGhost();
+      return;
+    }
+    if (current()[0] === 'airfield') {
+      if (runwayStart) return previewRunway(runwayStart, p);
+      handle(p);
       return;
     }
     const hit = nearest(town, p),
@@ -398,7 +455,7 @@ function start() {
         next.cars = next.cars.filter((c) => c.id !== car.id);
         return edit(next, false, false);
       }
-      const i = next.items.findIndex((o) => distance(o, p) < radius(o.type) + 0.19);
+      const i = next.items.findIndex((o) => hitToy(o, p));
       if (i !== -1) {
         removeToy(next, i);
         return edit(next, false);
@@ -456,6 +513,7 @@ function start() {
     if (tool === 'road') handle(drag.points[0]);
   }
   function move(p) {
+    if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
     if (!drag || tool !== 'road') return;
     const q = p;
     if (!roadStart && distance(q, drag.points.at(-1)) > 0.32 && drag.points.length < 170) drag.points.push(q);
@@ -467,6 +525,7 @@ function start() {
     drag = undefined;
     trace.clear();
     handle(null);
+    if (current()?.[0] === 'airfield') return placeRunway(start, p);
     if (tool !== 'road') return place(start);
     const end = snap(town, p, points[0]);
     if (!roadStart && distance(start, p) < 0.36 && points.length < 3) {
@@ -510,7 +569,7 @@ function start() {
     resize(step) {
       const next = resized(town, step, traffic.cars);
       if (next === town) return;
-      if (next.items.some(s => s.type === 'airfield' && next.items.some(o => o !== s && inApproach(s, o))))
+      if (runwayConflict(next))
         return notify('Die Flugbahn braucht mehr Platz. Versetze zuerst den Flugplatz.');
       cancel();
       edit(next);
@@ -665,8 +724,10 @@ function start() {
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
       roadStarted: !!roadStart,
       evening: !!(sample ?? town).evening,
+      runwayTip: current()?.[0] === 'airfield' && (runwayTip ||
+        ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
       lightStarted: !!lightStart,
-      undo: !!(history.length || roadStart || lightStart),
+      undo: !!(history.length || roadStart || lightStart || runwayStart),
       redo: !!future.length,
     }),
   };

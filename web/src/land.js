@@ -1,6 +1,8 @@
 import { eveningLight } from './evening.js';
 import { buildJob } from './services.js';
-import { flightPose } from './flight.js';
+import { skyTraffic } from './sky.js';
+import { streetWeather } from './street-weather.js';
+import { runwayLength } from './runway.js';
 import * as T from 'three';
 import { metres } from './scale.js';
 import { makeModel, makeGarland } from './models.js';
@@ -521,14 +523,8 @@ export function landscape(world, sun) {
 
   const destinations = new T.Group(), stopModels = new Map();
   world.add(destinations);
-  const aircraft = new Map(), flights = new Map();
-  const sky = new T.Group();
-  world.add(sky);
-  function positionPlane(flight) {
-    const { x, y, z, yaw, pitch, roll } = flightPose(flight.time, flight.variant);
-    flight.mesh.position.set(x, y, z);
-    flight.mesh.rotation.set(pitch, yaw, roll, 'YXZ');
-  }
+  const flights = skyTraffic(world, batch);
+  const weather = streetWeather(world, batch);
 
   const mill = makeModel('windmill');
   const blades = mill.getObjectByName('sails');
@@ -586,6 +582,8 @@ export function landscape(world, sun) {
 
   function rebuild(town) {
     setEvening(town.evening);
+    flights.sync(town.items);
+    weather.step();
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
     const key = JSON.stringify([town.size, town.nodes, town.edges]);
@@ -611,13 +609,6 @@ export function landscape(world, sun) {
     destinations.clear();
     buildings.clear();
     fair.clear();
-    // Keep an ongoing flight when another toy is placed or removed.
-    const active = new Set(town.items.filter(o => o.type === 'airfield').map(o => o.id));
-    for (const [id, flight] of flights) {
-      if (active.has(id)) continue;
-      sky.remove(flight.origin);
-      flights.delete(id);
-    }
     const group = new T.Group();
     for (const item of town.items) {
       if (item.type === 'depot' && item.variant === buildJob) {
@@ -679,21 +670,7 @@ export function landscape(world, sun) {
       o.rotation.y = item.yaw ?? 0;
       if (item.type === 'airfield') {
         o.remove(o.getObjectByName('plane'));
-        let flight = flights.get(item.id);
-        if (!flight || flight.variant !== item.variant) {
-          if (flight) sky.remove(flight.origin);
-          if (!aircraft.has(item.variant)) aircraft.set(item.variant, batch(makeModel('aircraft', item.variant)));
-          const mesh = aircraft.get(item.variant).clone();
-          mesh.name = 'aircraft';
-          const origin = new T.Group();
-          origin.add(mesh);
-          sky.add(origin);
-          flight = { mesh, origin, time: 0, variant: item.variant };
-          flights.set(item.id, flight);
-        }
-        flight.origin.position.copy(o.position);
-        flight.origin.rotation.copy(o.rotation);
-        positionPlane(flight);
+        o.scale.z = runwayLength(item) / 8;
       }
       if (isMill) {
         const sails = rotor.clone();
@@ -739,12 +716,10 @@ export function landscape(world, sun) {
       obj.visible = size > 0.02;
       obj.scale.setScalar(size);
     }
-    for (const flight of flights.values()) {
-      flight.time += dt;
-      positionPlane(flight);
-    }
+    flights.step(dt);
+    weather.step(stops);
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  const materials = [paint, roads.material, selection.material, shadows.material, ...lighting.materials];
+  const materials = [paint, roads.material, selection.material, shadows.material, weather.material, ...lighting.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials };
 }

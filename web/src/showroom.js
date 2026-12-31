@@ -105,7 +105,10 @@ function turntable(canvas, renderer) {
 
 export function setupShowroom() {
   const dialog = document.getElementById('showroom');
-  const tabs = Object.values(packs).flat();
+  // The builder has one runway tool. Here both aircraft can be inspected.
+  const tabs = Object.values(packs).flat().map(tab => tab.id === 'aviation' ? {
+    ...tab, toys: [['airfield', 0, 'Doppeldecker'], ['airfield', 1, 'Jet'], ...tab.toys.slice(1)],
+  } : tab);
   let selected = 0, index = 0;
   document.getElementById('show-toys').onclick = () => {
     dialog.innerHTML = `

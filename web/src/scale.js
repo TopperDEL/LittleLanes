@@ -1,4 +1,5 @@
 import { roadWidth, project, radius } from './map.js';
+import { runwayEnds } from './runway.js';
 
 // Percent of the original 12.5 cm per model unit. Older saved layouts must
 // never change size relative to the room without an explicit user action.
@@ -33,6 +34,9 @@ export function resized(town, step, liveCars = []) {
   const nodes = town.nodes.map(convert);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const items = town.items.map((item) => {
+    // Keep the drawn centre fixed in the room and length fixed in model
+    // units. The caller checks runwayConflict before applying a resize.
+    if (item.type === 'airfield') return convert(item);
     // Remember the original plot in anchor-relative metres so narrowing
     // a road lets its neighbours return without accumulating displacement.
     const plot = item.plot ?? { x: item.x * metres(town), z: item.z * metres(town) };
@@ -67,6 +71,7 @@ export function resized(town, step, liveCars = []) {
 // including the outlying plots and the road leading out of town.
 export function sampleOffset(layout, target) {
   const points = [...layout.nodes, ...layout.items];
+  for (const item of layout.items) if (item.type === 'airfield') points.push(...runwayEnds(item));
   if (!points.length) return { x: target.x, z: target.z };
   const offset = {};
   for (const axis of ['x', 'z']) {

@@ -1,4 +1,6 @@
 // Planar road graph in model units. Its extent grows with the player.
+import { runwayGap, runwayRoadOverlap, runwaysOverlap } from './runway.js';
+
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 export const point = (x, z) => ({ x, z });
@@ -25,6 +27,9 @@ export function onRoad(hit, margin = 0) {
 // distant street at an intersection. A small allowance covers garden plots.
 export function streetOverlaps(graph, obj) {
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  if (obj.type === 'airfield') return graph.edges.some(e =>
+    runwayRoadOverlap(obj, nodes.get(e.a), nodes.get(e.b), roadWidth(e) / 2),
+  );
   return graph.edges.some(
     (e) =>
       distance(obj, project(obj, nodes.get(e.a), nodes.get(e.b))) <
@@ -201,21 +206,29 @@ const footprints = {
   woodland: 0.85, lightPost: 0.36, nightMarket: 1.36,
 };
 export const radius = (type) => footprints[type] ?? 1.28;
-// Reserve a narrow approach on both sides only where planes fly low.
+export function hitToy(item, p) {
+  if (item.type === 'airfield') return runwayGap(item, p, false) < 0.19;
+  return distance(item, p) < radius(item.type) + 0.19;
+}
+
 export function inApproach(strip, toy) {
   if (strip.type !== 'airfield') return false;
-  const yaw = strip.yaw ?? 0;
-  const dx = toy.x - strip.x, dz = toy.z - strip.z;
-  const along = Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw));
-  const across = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
-  return along < 8 + radius(toy.type) && across < 1 + radius(toy.type);
+  if (toy.type === 'airfield') return runwaysOverlap(strip, toy);
+  return runwayGap(strip, toy) < radius(toy.type);
 }
 
 export function blocked(p, items) {
-  const r = radius(p.type);
-  return !validPoint(p) || items.some((item) =>
-    distance(item, p) < r + radius(item.type) || inApproach(item, p) || inApproach(p, item),
-  );
+  return !validPoint(p) || items.some((item) => {
+    if (p.type === 'airfield') return inApproach(p, item);
+    if (item.type === 'airfield') return inApproach(item, p);
+    return distance(item, p) < radius(p.type) + radius(item.type);
+  });
+}
+
+export function runwayConflict(town) {
+  return town.items.some(strip => strip.type === 'airfield' && (
+    streetOverlaps(town, strip) || town.items.some(o => o !== strip && inApproach(strip, o))
+  ));
 }
 
 export function demo() {

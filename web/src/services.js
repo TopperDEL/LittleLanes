@@ -1,4 +1,5 @@
 import { nearest, radius, roadWidth } from './map.js';
+import { accumulate, streetEvents } from './street-events.js';
 
 // Save format: stop i uses vehicle 11+i. Some vehicles share a depot.
 export const services = [
@@ -40,13 +41,16 @@ export function access(town, item) {
 // A job belongs to one vehicle until it reaches its own base. Editing
 // scenery keeps trips in progress. No transient state is written to a save.
 export class Services {
-  constructor(announce, saveConstruction = () => {}) {
+  constructor(announce, saveConstruction = () => {}, { roadCrew = true } = {}) {
+    this.roadCrew = roadCrew;
     this.saveConstruction = saveConstruction;
     this.announce = announce;
     this.clear();
   }
 
   clear() {
+    this.elapsed = 0;
+    this.streetEvents = [];
     this.stops = new Map();
     this.depots = [];
     this.sites = new Map();
@@ -64,21 +68,40 @@ export class Services {
         if (item.variant === buildJob) this.sites.set(item.id, item);
         if (near) this.depots.push({ variant: item.variant, near, item });
       }
-      if (item.type !== 'stop') continue;
+      if (item.type !== 'stop' || (item.variant >= 6 && item.variant <= 8)) continue;
       const previous = old.get(item.id);
       const job = previous?.variant === item.variant ? previous : { variant: item.variant, cooldown: 0 };
       job.near = access(town, item);
       if (!cars.some(c => c.id === job.car && serves(c.variant, item.variant))) job.car = null;
       this.stops.set(item.id, job);
     }
+    this.streetEvents = this.roadCrew ? streetEvents(town) : [];
+    for (const job of this.streetEvents) {
+      const previous = old.get(job.id);
+      job.cooldown = previous?.cooldown ?? 0;
+      job.amount = previous?.amount ?? 0;
+      if (previous?.next != null) job.next = previous.next;
+      job.car = previous?.car ?? null;
+      job.departed = previous?.departed;
+      if (job.car != null && !cars.some(c => c.id === job.car && serves(c.variant, job.variant))) {
+        job.car = null;
+        job.cooldown = 5;
+      }
+      this.stops.set(job.id, job);
+    }
   }
 
   step(dt, traffic) {
-    if (!this.stops.size) return;
+    if (!this.stops.size || !(dt > 0) || !Number.isFinite(dt)) return;
+    this.elapsed += dt;
     for (const job of this.stops.values()) {
       if (job.cooldown > 0) {
         job.cooldown -= dt;
         continue;
+      }
+      if (job.amount != null && job.car == null) {
+        accumulate(job, dt, this.elapsed);
+        if (!job.amount) continue;
       }
       const [, station, , response] = services[job.variant];
       const depot = stationFor(job.variant);
@@ -100,7 +123,7 @@ export class Services {
         traffic.hold(job.car, 0.7);
         // Several stops on one trip count as one return to the depot.
         for (const load of this.stops.values()) {
-          if (load.car === car.id && load.departed) {
+          if (load.car === car.id && (load.departed || load.amount != null)) {
             load.car = null;
             load.cooldown = 5;
           }
@@ -115,9 +138,13 @@ export class Services {
         if (depot === buildJob && !this.depots.some(available)) continue;
         const car = traffic.cars.find(c => serves(c.variant, job.variant) && job.near(c));
         if (!car) continue;
+        const cleaning = job.amount != null && job.variant !== 8;
+        const alreadyLoaded = cleaning && this.streetEvents.some(other => other.car === car.id);
+        if (job.amount != null) job.amount = 0;
         job.car = car.id;
         job.departed = false;
-        traffic.hold(car.id, 1.25);
+        if (!cleaning) traffic.hold(car.id, 1.25);
+        if (alreadyLoaded) continue;
         const destination = this.depots.some(available)
           ? ' Nächstes Ziel: ' + station + '.'
           : ' Baue noch die Station „' + station + '“ am Straßenrand.';

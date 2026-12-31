@@ -314,14 +314,16 @@ export function makeToolbar() {
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
-        if (type === 'airfield') tip = 'Setze die Startbahn auf eine große freie Fläche.';
+        if (type === 'airfield') tip = state.runwayTip || 'Ziehe eine Landebahn.';
         if (type === 'stop') tip = 'Am Straßenrand platzieren für ' + services[variant][0] + '.';
         if (type === 'depot') tip = variant === buildJob
           ? 'Drei Lieferungen bauen dein Haus. Wähle einen Platz am Straßenrand.'
           : 'Setze die Station an den Straßenrand.';
         if (type === 'car' && variant >= firstServiceCar) {
           const [, station, target] = services[isBuilder(variant) ? buildJob : variant - firstServiceCar];
-          tip = 'Meine Tour: ' + target + ' → ' + station;
+          tip = variant >= 17 && variant <= 19
+            ? ['Kehrt Laub von der Straße.', 'Räumt im Winter den Schnee.', 'Holt liegen gebliebene Autos ab.'][variant - 17]
+            : 'Meine Tour: ' + target + ' → ' + station;
         }
       }
       message(hint || tip, 205, 1100);
@@ -491,6 +493,7 @@ export function makeToolbar() {
       state.selected,
       state.roadStarted,
       state.lightStarted,
+      state.runwayTip,
       state.evening,
       state.size,
       state.widthCm,
