@@ -234,7 +234,7 @@ test('toy, road and shadow shader hooks all run after colour output', () => {
   for (const source of [ShaderLib.lambert, ShaderLib.basic, ShaderLib.shadow]) {
     const shader = compile(paint, source);
     assert.match(shader.vertexShader, /fragmentHeight = /);
-    assert.match(shader.fragmentShader, /#include <colorspace_fragment>[\s\S]*roomVisibility\(\)/);
+    assert.match(shader.fragmentShader, /#include <colorspace_fragment>[\s\S]*roomVisibility\(measured\)/);
     assert.match(shader.fragmentShader, /gl_FragColor.a \*= visibility/);
   }
 });
@@ -303,4 +303,13 @@ test('the settings menu can select any depth mode directly even while waiting fo
   depth.select(0);
   step(sample);
   assert.equal(depth.label, 'Normal');
+});
+
+test('projected depth uses metric clipping planes independently of linear scale', () => {
+  const { step, paint, depth } = fixture('unsigned-short');
+  step({ ...sample, rawValueToMeters: 65535 });
+  const shader = compile(paint, ShaderLib.basic);
+  assert.match(shader.fragmentShader, /return depthParams.x \/ \(1.0 - raw \* depthParams.y\)/);
+  assert.match(depth.debugInfo, /65535/);
+  assert.equal(shader.uniforms.depthDebug.value, false);
 });

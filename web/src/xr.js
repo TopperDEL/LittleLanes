@@ -319,7 +319,7 @@ function playSession({ renderer, scene, world, content, camera, api }, session, 
       room.update(frame, head, Math.atan2(-forward.x, -forward.z));
       plane.constant = -world.position.y;
     }
-    depth.update(viewer, world.position.y);
+    depth.update(viewer, world.position.y, menu.diagnostics);
     if (room.locked && drag) cancel();
     menu.sync();
     hover.clear();

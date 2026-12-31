@@ -48,16 +48,25 @@ uniform int eyeLayer;
 uniform vec3 depthParams;
 uniform float surfaceHeight;
 uniform float floorTolerance;
+uniform bool depthDebug;
 varying float fragmentHeight;
 
-float coverAt(ivec2 pixel, float virtualZ) {
+float metresAt(ivec2 pixel) {
   float raw = float(texelFetch(roomDepth, ivec3(pixel, eyeLayer), 0).r);
   if (!(raw > 0.0)) return 0.0;
-  float realZ = raw * depthParams.z;
+
   if (depthParams.x > 0.0) {
     if (raw >= 1.0) return 0.0;
-    realZ = depthParams.z * depthParams.x / (1.0 - raw * depthParams.y);
+    // Normalized projection depth already has metric near/far planes.
+    // rawValueToMeters only converts linear sensor samples.
+    return depthParams.x / (1.0 - raw * depthParams.y);
   }
+  return raw * depthParams.z;
+}
+
+float coverAt(ivec2 pixel, float virtualZ) {
+  float realZ = metresAt(pixel);
+  if (!(realZ > 0.0)) return 0.0;
   float cover = smoothstep(0.002, 0.01, virtualZ - realZ);
   // Project the measured point back onto this eye ray in room coordinates.
   // Ignore noise close to the carpet or the chosen tabletop, even at a slant.
@@ -68,12 +77,13 @@ float coverAt(ivec2 pixel, float virtualZ) {
   return cover;
 }
 
-float roomVisibility() {
+float roomVisibility(out float measured) {
   vec2 uv = (gl_FragCoord.xy - eyeViewport.xy) / eyeViewport.zw;
   ivec2 size = textureSize(roomDepth, 0).xy;
   vec2 p = clamp(uv * vec2(size) - 0.5, vec2(0.0), vec2(size - 1));
   ivec2 a = ivec2(p), b = min(a + 1, size - 1);
   vec2 w = fract(p);
+  measured = depthDebug ? metresAt(ivec2(p + 0.5)) : 0.0;
   float z = 1.0 / gl_FragCoord.w;
   float bottom = mix(coverAt(a, z), coverAt(ivec2(b.x, a.y), z), w.x);
   float top = mix(coverAt(ivec2(a.x, b.y), z), coverAt(b, z), w.x);
@@ -83,7 +93,8 @@ float roomVisibility() {
 
 function applyDepth(material, uniforms, xr, integer) {
   const sampler = integer ? 'usampler2DArray' : 'sampler2DArray';
-  material.customProgramCacheKey = () => 'room-depth-' + sampler;
+  const filter = (material.userData.beforeDepth ??= material.onBeforeCompile);
+  material.customProgramCacheKey = () => 'room-depth-' + sampler + filter.name;
   // The town uses shared materials. Patch each once, including future clones
   // of the toy meshes. The toolbar, pointer and placement ring stay untouched.
   material.onBeforeRender = (_, scene, camera) => {
@@ -92,6 +103,7 @@ function applyDepth(material, uniforms, xr, integer) {
     uniforms.eyeLayer.value = camera === xr.getCamera().cameras[1] ? 1 : 0;
   };
   material.onBeforeCompile = (shader) => {
+    filter.call(material, shader);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader =
       'varying float fragmentHeight;\n' +
@@ -108,7 +120,15 @@ function applyDepth(material, uniforms, xr, integer) {
         '#include <colorspace_fragment>',
         `#include <colorspace_fragment>
       if (floorTolerance > 0.0) {
-        float visibility = roomVisibility();
+        float measured;
+        float visibility = roomVisibility(measured);
+        if (depthDebug) {
+          // Keep the town visible during diagnosis. Never retain camera data.
+          vec3 tint = measured <= 0.0 ? vec3(1., 0., 1.) :
+            mix(vec3(1., 0.1, 0.), vec3(0., 0.8, 0.45), visibility);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, tint, 0.75);
+          return;
+        }
         if (visibility <= 0.0) discard;
         #ifdef OPAQUE
           gl_FragColor.rgb *= visibility;
@@ -170,6 +190,7 @@ export function createOcclusion(renderer, materials) {
     eyeLayer: { value: 0 },
     depthParams: { value: new Vector3() },
     floorTolerance: { value: 0 },
+    depthDebug: { value: false },
     surfaceHeight: { value: 0 },
   };
   let mode = 0,
@@ -193,6 +214,7 @@ export function createOcclusion(renderer, materials) {
     let problem = 'Browser ohne Tiefenzugriff';
     let details = depthError ? 'Tiefenanfrage · ' + depthError : 'WebXR ohne depth-sensing';
     let lastDepth = -Infinity;
+    let parameters = '';
     if (!session.enabledFeatures && !depthError) details = 'WebXR ohne enabledFeatures';
     if (session.enabledFeatures?.includes('depth-sensing')) {
       try {
@@ -220,7 +242,8 @@ export function createOcclusion(renderer, materials) {
       { once: true },
     );
 
-    function update(viewer, height) {
+    function update(viewer, height, debug = false) {
+      uniforms.depthDebug.value = debug;
       resetFrame();
       // Three r181 inserts a hard, full-screen depth pass and skips its usual
       // clear after the first depth frame. Suppress that pass even on gaps.
@@ -256,6 +279,8 @@ export function createOcclusion(renderer, materials) {
       const projected = near > 0;
       const integer = format === 'unsigned-short' && !projected;
       projection = projected ? 'projiziert' : 'linear';
+      parameters = projected ? 'Nah ' + near.toPrecision(3) + ' · Fern ' + (far ?? '∞') : '';
+      parameters += ' · Faktor ' + (scale ?? 1);
       texture.sourceTexture = info.texture;
       if (integerShader !== integer) {
         if (integer && !emptyInteger) {
@@ -290,6 +315,9 @@ export function createOcclusion(renderer, materials) {
         if (!read) return 'Ohne Tiefe';
         // Brief gaps immediately drop the mask but needn't repaint the toolbar.
         return modes[mode][1] && performance.now() - lastDepth > 600 ? 'Warte …' : modes[mode][0];
+      },
+      get debugInfo() {
+        return uniforms.floorTolerance.value ? parameters : '';
       },
       get diagnostics() {
         if (!read) return [problem, details];

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { metres } from './scale.js';
 import { makeModel } from './models.js';
 import { LANE_WIDTH as lane, distance, profile, roadWidth } from './map.js';
 
@@ -147,7 +148,7 @@ function arrow(c, x, z, angle, count, size) {
   c.restore();
 }
 
-function markings(c, { points, count, twoWay }) {
+function markings(c, { points, count, twoWay }, small) {
   const { at, offset, lengths, total } = line(points);
   const a = points[0],
     b = points.at(-1);
@@ -194,6 +195,7 @@ function markings(c, { points, count, twoWay }) {
     }
     path.push(end === total ? offset(points.length - 1, d) : cut(end));
     if (center && count > 2) stroke(c, path, 0.105, '#ffdc76');
+    else if (small) stroke(c, path, center ? 0.12 : 0.1, '#fff9ec', [0.62, 0.54]);
     else stroke(c, path, center ? 0.081 : 0.064, '#fff9ec', [0.45, 0.44]);
   }
   if (!twoWay) {
@@ -210,61 +212,149 @@ function markings(c, { points, count, twoWay }) {
   }
 }
 
-function drawStreets(c, g) {
-  const runs = streetRuns(g);
+function drawStreets(c, g, runs) {
+  // Very thin alternating borders cause subpixel stripes on the carpet.
+  // Keep the outside width identical, merging the trim into one verge.
+  const small = metres(g) <= 0.05;
+  const compact = [
+    [null, '#e5dac6'],
+    [0.16, '#596472'],
+  ];
   // Paint the entire network one layer at a time so intersecting streets
   // open into one another regardless of their individual lane counts.
-  for (const [extra, color] of [
+  const detailed = [
     [null, '#726f65'],
     [0.44, '#e1d7c6'],
     [0.22, '#f4e7cf'],
     [0.12, '#525e6c'],
     [0.026, '#f7f3e5'],
     [-0.093, '#596472'],
-  ]) {
+  ];
+  for (const [extra, color] of small ? compact : detailed) {
     for (const run of runs)
       stroke(c, run.points, extra === null ? run.width : run.count * lane + extra, color);
   }
-  for (const run of runs) markings(c, run);
+  for (const run of runs) markings(c, run, small);
 }
 
-// Size the GPU texture to the streets, independent of the tracking area.
-// Cap both individual dimensions and the combined texel budget on Quest.
+// Allocate texture space only to occupied tiles. Subdivide long segments
+// for the bounds calculation so a diagonal doesn't fill its bounding box.
+export function roadTiles(town) {
+  const nodes = new Map(town.nodes.map((n) => [n.id, n]));
+  const tiles = new Map();
+  let size = 8;
+  while (true) {
+    tiles.clear();
+    for (const edge of town.edges) {
+      const a = nodes.get(edge.a),
+        b = nodes.get(edge.b);
+      const margin = roadWidth(edge) / 2 + 0.1;
+      const steps = Math.max(1, Math.ceil((distance(a, b) * 2) / size));
+      const dx = (b.x - a.x) / steps,
+        dz = (b.z - a.z) / steps;
+      for (let i = 0; i < steps; i++) {
+        const x = a.x + dx * i,
+          z = a.z + dz * i;
+        const left = Math.floor((Math.min(x, x + dx) - margin) / size);
+        const right = Math.floor((Math.max(x, x + dx) + margin) / size);
+        const near = Math.floor((Math.min(z, z + dz) - margin) / size);
+        const far = Math.floor((Math.max(z, z + dz) + margin) / size);
+        for (let u = left; u <= right; u++) {
+          for (let v = near; v <= far; v++) tiles.set(u + ',' + v, { x: u * size, z: v * size });
+        }
+        if (tiles.size > 256) break;
+      }
+      if (tiles.size > 256) break;
+    }
+    if (tiles.size <= 256) break;
+    size *= 2;
+  }
+  const columns = Math.max(1, Math.ceil(Math.sqrt(tiles.size)));
+  const rows = Math.max(1, Math.ceil(tiles.size / columns));
+  // Align tile boundaries through the first mip levels. The gutter
+  // contains real neighbouring paint for samples across a tile seam.
+  const pitch = Math.min(1536, 32 * Math.floor(4096 / (32 * columns)));
+  const gutter = pitch / 16;
+  return { tiles: [...tiles.values()], columns, rows, pitch, gutter, size };
+}
+
 function redraw(roads, town) {
   const map = roads.material.map,
     canvas = map.image;
-  const margin = 0.1 + Math.max(...town.edges.map(roadWidth)) / 2;
-  const xs = town.nodes.map((n) => n.x),
-    zs = town.nodes.map((n) => n.z);
-  const x0 = Math.floor(Math.min(...xs) - margin),
-    z0 = Math.floor(Math.min(...zs) - margin);
-  const width = Math.ceil(Math.max(...xs) + margin) - x0,
-    depth = Math.ceil(Math.max(...zs) + margin) - z0;
-  const density = Math.min(112, 4096 / width, 4096 / depth, Math.sqrt(9e6 / (width * depth)));
-  const w = Math.min(4096, Math.ceil(width * density)),
-    h = Math.min(4096, Math.ceil(depth * density));
+  const { tiles, columns, rows, pitch, gutter, size } = roadTiles(town);
+  const w = columns * pitch,
+    h = rows * pitch;
   if (canvas.width !== w || canvas.height !== h) {
     map.dispose();
     canvas.width = w;
     canvas.height = h;
   }
   const c = canvas.getContext('2d', { alpha: true });
-  c.setTransform(w / width, 0, 0, h / depth, (-x0 * w) / width, (-z0 * h) / depth);
-  c.clearRect(x0, z0, width, depth);
-  drawStreets(c, town);
-  roads.scale.set(width, 1, depth);
-  roads.position.set(x0 + width / 2, 0, z0 + depth / 2);
+  c.clearRect(0, 0, w, h);
+  const density = (pitch - 2 * gutter) / size;
+  const runs = streetRuns(town);
+  const positions = [],
+    uvs = [],
+    indices = [];
+  tiles.forEach(({ x, z }, i) => {
+    const u = (i % columns) * pitch,
+      v = Math.floor(i / columns) * pitch;
+    c.save();
+    c.beginPath();
+    c.rect(u, v, pitch, pitch);
+    c.clip();
+    c.setTransform(density, 0, 0, density, u + gutter - x * density, v + gutter - z * density);
+    drawStreets(c, town, runs);
+    c.restore();
+    for (const [a, b] of [
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [1, 0],
+    ]) {
+      positions.push(x + a * size, 0, z + b * size);
+      uvs.push((u + gutter + a * size * density) / w, 1 - (v + gutter + b * size * density) / h);
+    }
+    const n = i * 4;
+    indices.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  });
+  roads.geometry.dispose();
+  roads.geometry = new T.BufferGeometry();
+  roads.geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  roads.geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  roads.geometry.setIndex(indices);
   map.needsUpdate = true;
+}
+
+function filterRoadPaint(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <map_fragment>',
+    /* glsl */ `
+    vec2 dx = dFdx(vMapUv);
+    vec2 dy = dFdy(vMapUv);
+    vec2 a = 0.375 * dx + 0.125 * dy;
+    vec2 b = 0.375 * dy - 0.125 * dx;
+    dx *= 0.55;
+    dy *= 0.55;
+    vec4 c0 = textureGrad(map, vMapUv + a, dx, dy);
+    vec4 c1 = textureGrad(map, vMapUv - a, dx, dy);
+    vec4 c2 = textureGrad(map, vMapUv + b, dx, dy);
+    vec4 c3 = textureGrad(map, vMapUv - b, dx, dy);
+    float coverage = c0.a + c1.a + c2.a + c3.a;
+    vec3 paint = c0.rgb*c0.a + c1.rgb*c1.a + c2.rgb*c2.a + c3.rgb*c3.a;
+    diffuseColor *= vec4(paint / max(coverage, 0.00001), coverage * 0.25);
+  `,
+  );
 }
 
 export function landscape(world, sun) {
   const map = new T.CanvasTexture(document.createElement('canvas'));
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 4;
   map.minFilter = T.LinearMipmapLinearFilter;
   const floor = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const roads = new T.Mesh(
-    floor,
+    new T.BufferGeometry(),
     new T.MeshBasicMaterial({
       map,
       transparent: true,
@@ -273,6 +363,10 @@ export function landscape(world, sun) {
       toneMapped: false,
     }),
   );
+  // MSAA only smooths the boundary of the road plane. Integrate the paint
+  // inside it over a rotated four-point grid in screen space, keeping the
+  // mip derivatives for oblique views and averaging premultiplied colours.
+  roads.material.onBeforeCompile = filterRoadPaint;
   const shadows = new T.Mesh(
     floor,
     new T.ShadowMaterial({
@@ -392,7 +486,7 @@ export function landscape(world, sun) {
   function rebuild(town) {
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
-    const key = JSON.stringify([town.nodes, town.edges]);
+    const key = JSON.stringify([town.size, town.nodes, town.edges]);
     if (key !== streetKey) {
       streetKey = key;
       network = town;

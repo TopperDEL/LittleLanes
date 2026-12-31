@@ -368,8 +368,12 @@ export function makeToolbar() {
         label('info', menu.diagnostics ? 'Diagnose schließen' : 'Diagnose öffnen', 323, 394, 1154, blue);
         if (menu.diagnostics) {
           const [status, details] = depth.diagnostics;
-          text(status, 900, 553, 1100, 39);
-          text(details, 900, 622, 1100, 37);
+          text(status, 900, 523, 1100, 37);
+          text(details, 900, 567, 1100, 35);
+          if (depth.debugInfo) {
+            text(depth.debugInfo, 900, 611, 1100, 33);
+            text('Rot verdeckt · Grün sichtbar · Pink ohne Messwert', 900, 658, 1100, 33);
+          }
         } else text(hint || depth.label, 900, 579, 1100);
         break;
       case 'town':
@@ -419,6 +423,7 @@ export function makeToolbar() {
       menu.modal && depth.label,
       menu.modal && depth.mode,
       menu.diagnostics && depth.diagnostics,
+      menu.diagnostics && depth.debugInfo,
     ].join('|');
     if (key === previous) return;
     previous = key;

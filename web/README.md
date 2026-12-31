@@ -45,7 +45,7 @@ Wähle unter **Zahnrad → Verdeckung** eine der vier Einstellungen. Sie gilt f�
 
 Die Werte sind Toleranzen für die Darstellung. Sehr dünne, glänzende oder durchsichtige Dinge und schnelle Bewegungen können Lücken an den Kanten hinterlassen. Stelle unter **Spielfläche → Höhe festlegen** zuerst die richtige Höhe ein. Eine falsche Höhe kann die Straße im Untergrund verschwinden lassen.
 
-Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Tiefenbildern. Mit **×** gelangst du zurück zur Bauleiste. Die Einstellung und eine angefangene Straße bleiben erhalten.
+Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Tiefenbildern. Mit **×** gelangst du zurück zur Bauleiste. Die Einstellung und eine angefangene Straße bleiben erhalten. Bei geöffneter Diagnose zeigt Rot die verdeckten Teile der Stadt, Grün die sichtbaren und Pink Stellen ohne gültigen Messwert. Schließe die Diagnose für die normale Verdeckung.
 
 - **Tiefenbilder aktiv** zeigt die Art der Messwerte (linear oder projiziert), das vom Browser gewählte GPU-Format (`unsigned-short` oder `float32`) und die Auflösung, sofern verfügbar.
 - **Ohne Tiefe** bedeutet, dass die Sitzung keinen nutzbaren Tiefenzugriff hat. **WebXR ohne depth-sensing** heißt, dass WebXR die Funktion für diese Sitzung nicht meldet. Der genaue Grund ist dann unbekannt. Hat der Browser die Tiefenanfrage mit einem Fehler abgelehnt oder ein unbekanntes Format geliefert, zeigt die Diagnose das an.
@@ -63,7 +63,7 @@ Am besten zuerst den Maßstab wählen und dann die aufgedruckten Straßen nachze
 
 ## Hand, Fahrspuren und Richtung
 
-Drehe die linke oder rechte Handfläche zu deinem Gesicht. Die Bauleiste folgt der Hand. Mit der anderen Hand wählst du aus und baust auch nach dem Absenken weiter. Zum Wechseln zeigst du die andere Handfläche. Während eines Strichs bleibt die beginnende Hand zuständig. Bei Controllern bleibt die Leiste im Blickfeld.
+Drehe die linke oder rechte Handfläche zu deinem Gesicht. Die Bauleiste schwebt oberhalb der Finger, etwas weiter von dir entfernt, und dreht sich mit deiner Hand. Mit der anderen Hand wählst du aus und baust auch nach dem Absenken weiter. Zum Wechseln zeigst du die andere Handfläche. Während eines Strichs bleibt die beginnende Hand zuständig. Bei Controllern bleibt die Leiste im Blickfeld.
 
 - Die gelb markierte **Straße** erneut antippen, um die Optionen ein- oder auszublenden. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
 - Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.
