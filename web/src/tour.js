@@ -102,7 +102,7 @@ function makeTour(dialog, renderer) {
   let paused = false, previous, frame;
   function draw() {
     if (!dialog.open || document.hidden) return;
-    land.showTrains(traffic.rail);
+    land.showTraffic(traffic);
     for (const { car, mesh } of cars) {
       mesh.visible = !car.hidden;
       mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);

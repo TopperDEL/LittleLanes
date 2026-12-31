@@ -5,6 +5,9 @@ import { CityLibrary } from '../src/city-library.js';
 import { addPath, addStructure, blank, changeSection, demo, occupied, point, prune } from '../src/map.js';
 import { addFence } from '../src/fences.js';
 import { addRail } from '../src/rail.js';
+import { addFerry } from '../src/ferry.js';
+import { addFreighter } from '../src/freight.js';
+import { addWater } from '../src/water.js';
 import { addCable } from '../src/cable.js';
 import { isAnimal } from '../src/wildlife.js';
 import { toggleSignal } from '../src/signals.js';
@@ -145,6 +148,7 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
+    if (type === 'harbor' && variant < 2) continue;
     if (type === 'fence' || type === 'alpine' || type === 'water' || (type === 'rail' && variant !== 2)) continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
@@ -391,6 +395,46 @@ test('damaged tracks, duplicate identities and loose train tools cannot replace 
     const bad = structuredClone(town);
     change(bad);
     assert.throws(() => store.save('Güterzug', bad, entry), /Ungültiger Spielstand/);
+    assert.deepEqual(store.read(entry.id), town);
+  }
+});
+
+test('saved ferries reconnect the same roads, and resizing never spawns a car in the water', () => {
+  const town = { ...blank(), size: 35 };
+  assert.equal(addWater(town, 'lake', [point(0, 0), point(5, 0)]), '');
+  for (const i of [-1, 1]) addPath(town, [point(i * 16, 0), point(i * 7, 0)]);
+  assert.equal(addFerry(town, point(-7, 0), point(7, 0)), '');
+  assert.equal(addFreighter(town, point(-2, 3), point(2, 3)), '');
+  town.cars.push({ id: town.serial++, variant: 1, x: -9, z: 0.42, deck: 'ground' });
+  assert.equal(usage(town).objects, 3);
+  const store = new CityStore(new Storage());
+  const entry = store.save('Hafen', town);
+  const traffic = new Traffic(town, town.cars);
+  for (let t = 0; t < 900 && !traffic.cars[0].ferry; t++) traffic.update(1 / 60);
+  assert.equal(traffic.cars[0].ferry, town.ferries[0].id);
+  for (let t = 0; t < 220; t++) traffic.update(1 / 60);
+  assert.ok(Math.abs(traffic.cars[0].x) < 5);
+  const city = resized(town, -1, traffic.cars);
+  assert.equal(city.cars[0].ferry, undefined);
+  assert.equal(city.cars[0].x, -10.5);
+  assert.equal(city.freighters[0].points[0].z, 3.5);
+  const restored = store.read(store.save('Neuer Hafen', city).id);
+  assert.deepEqual(restored, city);
+  assert.equal(new Traffic(restored, restored.cars).ferries.length, 1);
+  for (const change of [
+    t => { t.water = []; },
+    t => { t.ferries[0].a = -1; },
+    t => { t.freighters[0].id = t.ferries[0].id; },
+    t => { t.ferries[0].id = t.nodes[0].id; },
+    t => { t.edges.pop(); },
+    t => { t.freighters[0].points = null; },
+    t => { t.freighters[0].points[0].z = 14; },
+    t => t.items.push({ type: 'harbor', variant: 0, x: 5, z: 12 }),
+    t => t.items.push({ type: 'harbor', variant: 1, x: 5, z: 12 }),
+  ]) {
+    const bad = structuredClone(town);
+    change(bad);
+    assert.throws(() => store.save('Hafen', bad, entry), /Ungültiger Spielstand/);
     assert.deepEqual(store.read(entry.id), town);
   }
 });

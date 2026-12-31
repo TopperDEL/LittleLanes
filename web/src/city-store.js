@@ -1,3 +1,5 @@
+import { ferryConflict } from './ferry.js';
+import { validFreight } from './freight.js';
 import { validRails, railConflict } from './rail.js';
 import { MAX_RUNWAY, MIN_RUNWAY } from './runway.js';
 import { distance, structureConflict } from './map.js';
@@ -84,6 +86,7 @@ function valid(town) {
   }
   const plotsValid = items.every(item => {
     if (!point(item) || ['car', 'fence', 'water'].includes(item.type) || !known(item.type, item.variant)) return false;
+    if (item.type === 'harbor' && item.variant < 2) return false;
     if (item.type === 'rail' && item.variant !== 2) return false;
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
@@ -95,7 +98,9 @@ function valid(town) {
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
-  return plotsValid && !cableConflict(town) && !waterConflict(town) && !railConflict(town);
+  if (!plotsValid || cableConflict(town) || waterConflict(town) || railConflict(town)) return false;
+  if (ferryConflict(town) || !validFreight(town)) return false;
+  return !town.ferries?.some(route => !unique(route.id)) && !town.freighters?.some(route => !unique(route.id));
 }
 
 function metadata({ id, name, updated, layout }) {

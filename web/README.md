@@ -213,3 +213,14 @@ Wähle unter **Autos → Eisenbahn** einen **Personenzug** oder **Güterzug**. Z
 - Mit dem Radierer auf dem Abzweig entfernst du nur die Weiche. Auf dem Hauptgleis entfernst du die Strecke samt Zug. Den Bahnhof kannst du separat versetzen, indem du ihn entfernst und neu aufstellst.
 
 In der Probefahrt pendelt ein Personenzug neben dem Flugplatz. Beim Laden deiner Stadt starten die Züge wieder am ersten Prellbock.
+
+## Hafen und Fähre
+
+Zeichne unter **Natur → Gewässer** zuerst einen See oder einen Fluss. Die vier Werkzeuge findest du unter **Häuser → Hafen**.
+
+- Für die **Autofähre** baust du zwei normale Straßen mit Gegenverkehr. Lass sie zum Wasser zeigen und kurz vor dem Ufer enden. Bei 35 % Größe sind rund 9 cm zwischen Straßenende und Ufer ein guter Anfang. Tippe mit der Fähre nacheinander auf beide Straßenenden oder ziehe eine Verbindung. Die Anleger entstehen automatisch. Ein Auto fährt an Bord, setzt über und fährt auf der anderen Seite weiter. Wartet dort ein Auto, nimmt die Fähre es auf der Rückfahrt mit. Ohne Fahrgäste wartet sie, bis sie gebraucht wird. Auf Straßen mit mehreren Spuren fährt die innerste Spur zur Fähre.
+- Für einen **Frachter** wählst du zwei Punkte auf demselben Gewässer. Auf einem See fährt er geradeaus. Tippe mit etwas Abstand zum Ufer ins Wasser. Auf einem Fluss folgt er den Kurven. Mit einem **Hafenkran** am Ende der Route bekommt der Frachter Container. Bei 35 % darf der Kran höchstens knapp 20 cm vom Haltepunkt entfernt sein. Jeder Kran bedient den nächsten freien Haltepunkt. Mit zwei Kränen kannst du das Be- und Entladen beobachten.
+- Der **Leuchtturm** gibt regelmäßig ein Lichtsignal.
+- Lass die Fahrwege frei von Brücken und anderen Schiffen. Ein Tunnel unter dem Wasser ist möglich. Der Radierer entfernt eine Fährverbindung am Anleger oder auf ihrer Route und den Frachter auf seinem Fahrweg. Erst danach kannst du das Gewässer entfernen. Ein direkt angetipptes Auto wird auch an Bord zuerst entfernt.
+
+Zum Ausprobieren ohne Headset zeigt die **Probefahrt** rechts am Fluss einen Hafenkran und einen Frachter. Beim Laden einer eigenen Stadt starten die Autos auf der Straße und die Schiffe auf ihren gespeicherten Routen.
