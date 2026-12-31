@@ -1,0 +1,55 @@
+const base = {
+  car: [
+    ['car', 0, 'Flitzer'],
+    ['car', 1, 'Sportler'],
+    ['car', 2, 'Bus'],
+    ['car', 3, 'Polizei'],
+    ['car', 4, 'Mini'],
+  ],
+  house: [
+    ['house', 0, 'Rot'],
+    ['house', 1, 'Blau'],
+    ['house', 2, 'Gelb'],
+    ['house', 3, 'Grün'],
+    ['shop', 0, 'Eisdiele'],
+    ['barn', 0, 'Hof'],
+    ['windmill', 0, 'Mühle'],
+  ],
+  tree: [
+    ['tree', 0, 'Eiche'],
+    ['tree', 1, 'Tanne'],
+    ['tree', 2, 'Linde'],
+    ['tree', 3, 'Herbst'],
+    ['tree', 4, 'Fichte'],
+  ],
+};
+
+// Saved towns identify toys by type and variant. Never repurpose those pairs.
+// Each tab is one short row of physical buttons, including in the open playtest.
+function pack(id, title, type, names, first = 0) {
+  return { id, title, toys: names.map((name, i) => [type, first + i, name]) };
+}
+
+export const packs = {
+  car: [
+    { id: 'base', title: 'Garage', toys: base.car },
+    pack('city-cars', 'Stadtflitzer', 'car', ['Retro', 'Cabrio', 'Kombi', 'Taxi', 'Lieferwagen', 'Pick-up'], 5),
+  ],
+  house: [
+    { id: 'base', title: 'Dorf', toys: base.house },
+    pack('neighbourhood', 'Lieblingshäuser', 'neighbourhood', ['Bäckerei', 'Kino', 'Buchladen', 'Stadthaus', 'Villa']),
+  ],
+  tree: [
+    { id: 'base', title: 'Bäume', toys: base.tree },
+    pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']),
+  ],
+};
+
+export const variants = {};
+for (const [tool, tabs] of Object.entries(packs)) {
+  const toys = (variants[tool] = []);
+  for (const tab of tabs) {
+    tab.start = toys.length;
+    toys.push(...tab.toys);
+  }
+}

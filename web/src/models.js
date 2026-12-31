@@ -1,5 +1,8 @@
 // Toy scale, Y up. The door of a building and the nose of a car point along +Z.
 // Model instances share immutable geometry and paint so they can be batched.
+import { cityCar } from './city-cars.js';
+import { neighbourhood } from './neighbourhood.js';
+import { animal } from './animals.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -230,6 +233,7 @@ function windmill(g) {
 }
 
 function car(g, variant) {
+  if (variant >= 5 && variant <= 10) return cityCar(g, variant, parts);
   const v = variant % 5,
     van = v === 2,
     sport = v === 1,
@@ -271,11 +275,12 @@ function car(g, variant) {
   }
 }
 
-const makers = { house: cottage, shop, tree, barn, windmill, car };
+const parts = { box, round, group, leaves };
+const makers = { house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal };
 
 export function makeModel(type, variant = 0) {
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
   const model = new THREE.Group();
-  makers[type](model, variant);
+  makers[type](model, variant, parts);
   return model;
 }

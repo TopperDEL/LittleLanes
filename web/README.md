@@ -1,8 +1,8 @@
 # Little Lanes
 
-[In der Quest 3 öffnen](https://topperdel.github.io/LittleLanes/)
+[Im XR-Browser öffnen](https://little-lanes.com/)
 
-Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den Quest-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung.
+Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeugverkehr aus MagicCARpet in den XR-Browser. Das Spiel läuft ausschließlich in einer WebXR-Sitzung mit Passthrough. Andere Geräte zeigen die Anleitung und den Link. Einbahnstraßen und Straßen mit Gegenverkehr haben eine bis drei Spuren je Richtung.
 
 [Ideen für spätere Erweiterungen](IDEEN.md)
 
@@ -10,13 +10,13 @@ Little Lanes bringt die vernetzten Straßen, Wegepunkte, Spuren und den Spielzeu
 
 Blendet die Quest beim Verlassen des stationären Bereichs auch die Bauleiste aus, stelle die Grenze **bei laufendem Spiel** um. Öffne mit der rechten Meta-Taste den Navigator und wähle oben in der Statusleiste **Grenze → Zu Roomscale wechseln**. Zeichne den freien, sicheren Bereich im Zimmer ein. Die Quest kann für die Startumgebung und für Apps verschiedene Grenzen verwenden. [Anleitung von Meta](https://www.meta.com/help/quest/463504908043519/)
 
-Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 Gebäude oder Bäume und 32 Fahrzeuge enthalten.
+Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 platzierte Objekte und 32 Fahrzeuge enthalten.
 
 ## Die erste Straße
 
 1. Im normalen Browserprofil der Quest die HTTPS-Seite öffnen. **In XR starten** wählen und den Zugriff auf Mixed Reality erlauben. Die Spielfläche beginnt leer. Bei bereits gespeichertem Ort kurz im Raum umsehen.
 2. Mit dem Controller oder dem Handstrahl auf den Boden zielen. Mit dem Auslöser oder einem Pinch zwei Punkte setzen oder gedrückt halten und ziehen. Kreuzungen verbinden sich. **Zurück** verwirft auch einen begonnenen Abschnitt.
-3. **Autos** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. **Häuser** und **Bäume** kommen auf freie Flächen. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
+3. **Autos** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Modelle aus **Häuser** und **Natur** kommen auf freie Flächen. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
 4. Mit dem **Radierer** einzelne Spielzeuge oder Straßen entfernen. **Zurück** macht die letzte Änderung rückgängig. Dann erscheint **Vor** zum Wiederholen. Über das Pausensymbol neben dem Zahnrad kannst du den Verkehr anhalten und fortsetzen.
 
 ## Am Zahnrad einstellen
@@ -112,3 +112,9 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - Die Sitzung unterbrechen, wieder aufnehmen und neu starten. Ohne Tiefenfreigabe und bei vorübergehend fehlenden Messwerten darf kein altes Tiefenbild die Stadt verdecken.
 
 Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am physischen Gerät stehen aus.
+
+## Offener Test der Erweiterungen
+
+Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Häuser → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Figuren. Die Tiere sind frei platzierbare Spielzeuge. Das zuletzt gewählte Modell jeder Gruppe bleibt während der Sitzung ausgewählt.
+
+**Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es weder Kaufgrenzen noch eine Anmeldung.

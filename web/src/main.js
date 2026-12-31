@@ -1,3 +1,4 @@
+import { usageLabel } from './usage.js';
 import * as T from 'three';
 import {
   profile,
@@ -34,7 +35,8 @@ import { makeModel } from './models.js';
 import { landscape, batch } from './land.js';
 import { setupXR } from './xr.js';
 import { resetDepthUnpack } from './occlusion.js';
-import { welcome, unsupported, variants, $ } from './ui.js';
+import { variants } from './packs.js';
+import { welcome, unsupported, $ } from './ui.js';
 
 welcome();
 if (!navigator.xr || !window.isSecureContext) unsupported();
@@ -134,7 +136,7 @@ function start() {
     osc.stop(t + 0.15);
   }
   const current = () => variants[tool]?.[models[tool]];
-  let traffic, land, drag, roadStart;
+  let traffic, land, drag, roadStart, stats;
   let drawing = profile(),
     selected = null;
   function selection() {
@@ -218,6 +220,7 @@ function start() {
   }
 
   function rebuild(resetCars = true, terrain = true, layout = town) {
+    stats = usageLabel(layout);
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
@@ -374,7 +377,7 @@ function start() {
         return edit(next, false);
       }
       const hit = nearest(next, p);
-      if (!onRoad(hit, 0.08)) return notify('Ziele auf ein Auto, einen Baum, ein Haus oder eine Straße.');
+      if (!onRoad(hit, 0.08)) return notify('Ziele auf ein Spielzeug oder eine Straße.');
       next.edges.splice(next.edges.indexOf(hit.edge), 1);
       prune(next);
       return edit(next);
@@ -440,12 +443,7 @@ function start() {
     if (!added.edges.length) return retry('Hier liegt bereits eine Straße. Wähle einen anderen Endpunkt.');
     if (next.edges.length > 500) return retry('500 Straßenabschnitte erreicht. Entferne zuerst eine Straße.');
     const obstacle = next.items.find((o) => streetOverlaps(added, o));
-    if (obstacle)
-      return retry(
-        obstacle.type === 'tree'
-          ? 'Ein Baum ist im Weg. Wähle eine andere Strecke.'
-          : 'Ein Gebäude ist im Weg. Wähle eine andere Strecke.',
-      );
+    if (obstacle) return retry('Ein Spielzeug ist im Weg. Wähle eine andere Strecke.');
     roadStart = null;
     edit(next);
   }
@@ -559,6 +557,7 @@ function start() {
       occupied: !!(town.edges.length || town.items.length),
       hasSave: !!(saved?.items.length || saved?.edges.length),
       choices: models,
+      stats,
       roadStarted: !!roadStart,
       undo: !!(history.length || roadStart),
       redo: !!future.length,

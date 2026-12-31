@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { makePreviews } from './previews.js';
-import { variants } from './ui.js';
+import { packs, variants } from './packs.js';
 import { confirmations } from './menu.js';
 import { depthModes } from './occlusion.js';
 
@@ -13,7 +13,7 @@ const tools = [
   ['road', 'Straße'],
   ['car', 'Autos'],
   ['house', 'Häuser'],
-  ['tree', 'Bäume'],
+  ['tree', 'Natur'],
   ['erase', 'Radierer'],
   ['undo', 'Zurück'],
 ];
@@ -21,7 +21,7 @@ const hints = {
   road: 'Zieh eine Straße.',
   car: 'Setz mich auf die Straße!',
   house: 'Suche einen freien Platz.',
-  tree: 'Pflanze deinen Baum.',
+  tree: 'Suche einen freien Platz.',
   erase: 'Was soll weg?',
   edit: 'Tippe eine Straße an.',
 };
@@ -224,13 +224,20 @@ export function makeToolbar() {
     });
     box(1257, 420, 5, 226, '#d4dee8');
   }
-  function picker({ tool, choices }) {
-    const items = variants[tool],
+  function picker({ tool, choices }, tab) {
+    const tabs = packs[tool];
+    const tabWidth = Math.min(440, 1420 / tabs.length);
+    tabs.forEach(({ title }, i) => {
+      const x = 1070 + (i - tabs.length / 2) * tabWidth;
+      label('tab:' + i, title, x, 0, tabWidth, i === tab ? gold : blue);
+    });
+    const { toys: items, start } = tabs[tab],
       width = items.length * 200 + 36;
     const left = 1070 - width / 2;
     panel(left, 98, width, 249);
-    items.forEach((v, i) => {
-      const x = left + 18 + i * 200,
+    items.forEach((v, slot) => {
+      const i = start + slot,
+        x = left + 18 + slot * 200,
         active = i === choices[tool];
       button('model:' + i, x, 115, 200, 201, active ? gold : grey);
       preview(v, x + 100, 191, 118, 'model:' + i);
@@ -283,8 +290,7 @@ export function makeToolbar() {
     bar(state);
     const options = tool === 'edit' || menu.page === 'road';
     if (menu.page === 'models') {
-      picker(state);
-      if (hint) message(hint, 0, 1410);
+      picker(state, menu.tab);
       return;
     }
     if (options) {
@@ -295,7 +301,9 @@ export function makeToolbar() {
         redo ? 1100 : 1410,
       );
     } else {
-      message(hint || hints[tool], 205, 1100);
+      const selected = variants[tool]?.[state.choices[tool]];
+      const tip = selected?.[0] === 'animal' ? 'Setze dein Tier auf eine freie Fläche.' : hints[tool];
+      message(hint || tip, 205, 1100);
     }
     if (redo) {
       const y = options ? 5 : 174;
@@ -403,6 +411,7 @@ export function makeToolbar() {
         } else text(hint || depth.label, 900, 579, 1100);
         break;
       case 'town':
+        if (state.stats && !locked) text(state.stats, 900, 652, 1100, 37);
         label('restore', 'Stand vom Spielstart laden', 323, 177, 1154, grey, hasSave);
         label('sample', 'Beispielstadt öffnen', 323, 331, 1154, grey, !locked);
         label('empty', 'Stadt leeren', 323, 508, 1154, '#ffe0d3', !locked && state.occupied);
@@ -423,6 +432,8 @@ export function makeToolbar() {
     const { choices, depth } = state;
     const key = [
       menu.page,
+      menu.tab,
+      menu.page === 'town' && state.stats,
       menu.pending,
       menu.diagnostics,
       menu.range,
