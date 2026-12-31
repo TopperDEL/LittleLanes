@@ -202,3 +202,14 @@ Verbinde einen Fluss mit einem See, indem du den Fluss bis in den See hineinzieh
 Die Tiere bleiben an Land. Eine Brücke, ein Tunnel oder eine Seilbahn können das Wasser kreuzen. Setze beide Rampen oder Masten auf trockenen Boden. Auf dem Wasser kannst du keine ebene Straße, Häuser oder Zäune bauen. Beim Ändern der Größe bleiben Flussmitten und Seeufer an Ort und Stelle. Die Flussbreite ändert sich wie die Straßenbreite.
 
 Die Probefahrt zeigt rechts neben der Klinik zwei Seen, die ein Fluss verbindet.
+
+## Kleine Eisenbahn
+
+Wähle unter **Autos → Eisenbahn** einen **Personenzug** oder **Güterzug**. Ziehe ein Gleis mit sanften Bögen oder tippe Anfang und Ende an. Bei 35 % Größe muss die Strecke mindestens 44 cm lang sein. Zwischen den Prellböcken pendelt der Zug von selbst.
+
+- **Bahnhof** neben die Strecke setzen, bei 35 % rund 9 bis 15 cm von der Gleismitte entfernt. Lass etwas Platz zu den Gleisenden. Der Zug bremst und hält in beiden Richtungen kurz am Bahnsteig.
+- **Weiche** auf dem Hauptgleis beginnen und schräg in Richtung des zweiten Gleisendes ziehen. Bei 35 % jeweils rund 22 cm bis zu beiden Enden freihalten und den Abzweig mindestens 22 cm lang machen. Pro Strecke ist eine Weiche möglich. Nach der Rückkehr zum Start steuert der Zug das jeweils andere Ziel an.
+- Für einen **Bahnübergang** eine gerade Straße möglichst rechtwinklig kreuzen. Halte Abstand zu Straßenenden, Kreuzungen, Weichen und Prellböcken. Die Warnlichter blinken, Autos halten und die Schranken senken sich, sobald der Übergang frei ist. Eine Brücke oder ein Tunnel lassen beide unabhängig voneinander fahren.
+- Mit dem Radierer auf dem Abzweig entfernst du nur die Weiche. Auf dem Hauptgleis entfernst du die Strecke samt Zug. Den Bahnhof kannst du separat versetzen, indem du ihn entfernst und neu aufstellst.
+
+In der Probefahrt pendelt ein Personenzug neben dem Flugplatz. Beim Laden deiner Stadt starten die Züge wieder am ersten Prellbock.

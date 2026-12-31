@@ -4,6 +4,7 @@ import { CityStore, playableTown, sameName } from '../src/city-store.js';
 import { CityLibrary } from '../src/city-library.js';
 import { addPath, addStructure, blank, changeSection, demo, occupied, point, prune } from '../src/map.js';
 import { addFence } from '../src/fences.js';
+import { addRail } from '../src/rail.js';
 import { addCable } from '../src/cable.js';
 import { isAnimal } from '../src/wildlife.js';
 import { toggleSignal } from '../src/signals.js';
@@ -144,7 +145,7 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
-    if (type === 'fence' || type === 'alpine' || type === 'water') continue;
+    if (type === 'fence' || type === 'alpine' || type === 'water' || (type === 'rail' && variant !== 2)) continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
@@ -351,4 +352,45 @@ test('a bridge over a river survives a save, while damaged or obstructed water c
   storage.setItem(storage.key(0), JSON.stringify({ ...first, layout: { ...town, water: [null] } }));
   assert.deepEqual(store.list(), []);
   assert.throws(() => store.read(first.id), /beschädigt/);
+});
+
+test('a railway alone can be placed, resized and restored with its branch and station', () => {
+  const town = { ...blank(), size: 35 };
+  assert.equal(addRail(town, 0, [point(-14, 0), point(14, 0)]), '');
+  assert.equal(addRail(town, 3, [point(0, 0), point(10, 6)]), '');
+  assert.ok(occupied(town));
+  assert.deepEqual(usage(town), { road: 0, objects: 1, cars: 0 });
+  assert.deepEqual(sampleOffset(town, point(1, 2)), point(1, 2 - 3 * metres(town)));
+  const store = new CityStore(new Storage());
+  const entry = store.save('Talbahn', town);
+  assert.deepEqual(store.read(entry.id), town);
+  town.items.push({ type: 'rail', variant: 2, x: -7, z: 2.4, yaw: Math.PI });
+  const next = resized(town, -1);
+  assert.deepEqual(sampleOffset(next, point(1, 2)), sampleOffset(town, point(1, 2)));
+  assert.equal(next.rails[0].branch.at(-1).z, 7);
+  const city = store.read(store.save('Talbahn', next, entry).id);
+  const traffic = new Traffic(city);
+  assert.equal(traffic.rail.trains[0].paths.length, 2);
+  assert.ok(traffic.rail.trains[0].paths.every(path => path.stops.length === 1));
+  assert.deepEqual(city, next);
+});
+
+test('damaged tracks, duplicate identities and loose train tools cannot replace a city', () => {
+  const town = { ...blank(), size: 35 };
+  assert.equal(addRail(town, 1, [point(-14, 0), point(14, 0)]), '');
+  const store = new CityStore(new Storage());
+  const entry = store.save('Güterzug', town);
+  for (const change of [
+    t => t.nodes.push({ id: 1, x: 1, z: 2 }),
+    t => t.cars.push({ id: 1, x: 1, z: 2, variant: 0 }),
+    t => { t.rails[0].branch = [point(2, 4), point(8, 8)]; },
+    t => { t.rails[0].points[0].z = NaN; },
+    t => t.items.push({ type: 'rail', variant: 0, x: 0, z: 4 }),
+    t => t.items.push({ type: 'house', variant: 0, x: 0, z: 0 }),
+  ]) {
+    const bad = structuredClone(town);
+    change(bad);
+    assert.throws(() => store.save('Güterzug', bad, entry), /Ungültiger Spielstand/);
+    assert.deepEqual(store.read(entry.id), town);
+  }
 });

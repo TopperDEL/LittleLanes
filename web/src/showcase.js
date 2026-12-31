@@ -1,3 +1,4 @@
+import { addRail } from './rail.js';
 import { addWater } from './water.js';
 import { addCable } from './cable.js';
 import { addPath, blank, point } from './map.js';
@@ -126,5 +127,6 @@ export function showcase() {
     point(15.15, -5.7), point(15.96, -3.76), point(15.97, -1.62),
   ]);
   addWater(town, 'lake', [point(15.88, -1.3), point(17.04, -1.3)]);
+  addRail(town, 0, [point(-16.42, -8.05), point(-16.42, 7.22)]);
   return town;
 }

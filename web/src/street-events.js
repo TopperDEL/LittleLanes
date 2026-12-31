@@ -1,3 +1,4 @@
+import { railBlocks } from './rail.js';
 import { waterBlocks } from './water.js';
 import { fenceBlocks } from './fences.js';
 import { blocked, distance, radius, roadWidth, streetOverlaps } from './map.js';
@@ -40,7 +41,7 @@ export function streetEvents(town) {
         const offset = half + radius('stop');
         for (const side of [-1, 1]) {
           const p = { type: 'stop', x: x - dz * side * offset, z: z + dx * side * offset };
-          if (blocked(p, town.items) || streetOverlaps(town, p) || fenceBlocks(town, p) || waterBlocks(town, p)) continue;
+          if (blocked(p, town.items) || streetOverlaps(town, p) || fenceBlocks(town, p) || waterBlocks(town, p) || railBlocks(town, p)) continue;
           jobs.push({ id: key + ':8', variant: 8, x: p.x, z: p.z, yaw, near, amount: 0, next: 24 });
           breakdown = true;
           break;

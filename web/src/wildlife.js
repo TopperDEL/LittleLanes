@@ -1,3 +1,4 @@
+import { railSegments, RAIL_WIDTH } from './rail.js';
 import { clamp, distance, point, project, radius, roadWidth } from './map.js';
 import { postRadius, segmentGap } from './fences.js';
 import { runwayRoadOverlap } from './runway.js';
@@ -34,6 +35,7 @@ function barriers(town) {
     a: nodes.get(e.a), b: nodes.get(e.b), clearance: roadWidth(e) / 2 + body - 0.13,
   }));
   for (const f of town.fences ?? []) limits.push({ a: f, b: f.end, clearance: body + postRadius });
+  for (const { a, b } of railSegments(town)) limits.push({ a, b, clearance: body + RAIL_WIDTH / 2 });
   return limits;
 }
 
