@@ -1,0 +1,90 @@
+#town-tour {
+  width: min(1120px, 96vw);
+  max-width: 96vw;
+  height: min(850px, 94dvh);
+  max-height: 94dvh;
+  padding: clamp(12px, 2vw, 22px);
+}
+#town-tour[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.tour-header,
+.tour-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#town-tour h2,
+#town-tour p {
+  margin: 0 auto 0 0;
+}
+#town-tour button {
+  padding: 0 12px;
+  min-width: 44px;
+  height: 44px;
+  box-shadow: none;
+  background: #ffe8b9;
+  border-radius: 15px;
+  font-size: 24px;
+}
+#town-tour .tour-bar button:first-of-type {
+  width: 90px;
+  font-size: 17px;
+  background: var(--gold);
+}
+#town-tour canvas {
+  cursor: grab;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 20%, #fff8df, #d6edf0 70%, #badbe2);
+}
+#town-tour canvas:active {
+  cursor: grabbing;
+}
+#town-tour :focus-visible {
+  outline: 3px solid #135da4;
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  #town-tour {
+    height: min(94dvh, 135vw);
+  }
+  .tour-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #town-tour p {
+    width: 100%;
+    text-align: center;
+    font-size: 14px;
+    min-height: 2.9em;
+  }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  #town-tour[open] {
+    padding: 10px;
+    grid-template-columns: minmax(0, 1fr) 205px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #town-tour canvas {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .tour-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+  }
+  #town-tour .tour-bar button:first-of-type {
+    width: 100%;
+  }
+  #town-tour p {
+    font-size: 14px;
+    text-align: center;
+    min-height: 5.8em;
+  }
+}

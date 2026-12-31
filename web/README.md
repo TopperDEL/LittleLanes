@@ -117,6 +117,8 @@ Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am 
 
 ## Offener Test der Erweiterungen
 
+Auf der Startseite öffnet **Probefahrt** die animierte Vorführstadt ohne Headset. Mit der Maus oder einem Finger drehen, per Mausrad oder mit zwei Fingern zoomen. Mit **Pause** hält die Simulation an. Die Vorführung liest und schreibt keine Spielstände.
+
 **Zahnrad → Meine Stadt → Probefahrt mit allen Packs** öffnet eine eigene Vorführstadt. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. Die separate Funktion **Beispielstadt öffnen** ersetzt dagegen nach Bestätigung und Platzierung weiterhin die persönliche Stadt.
 
 Unter **Häuser → Jahrmarkt** stehen ein Riesenrad mit acht aufrecht hängenden Gondeln, ein Pferdekarussell, die Tassenfahrt und vier Stände. Das Pausensymbol hält die Fahrgeschäfte an.

@@ -1,7 +1,9 @@
+import { setupTour } from './tour.js';
 import { setupShowroom } from './showroom.js';
 export const $ = (id) => document.getElementById(id);
 export function welcome() {
   setupShowroom();
+  setupTour();
   $('help').onclick = () => $('guide').showModal();
   $('close').onclick = () => $('guide').close();
   $('copy').onclick = async () => {
