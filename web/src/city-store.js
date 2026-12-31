@@ -2,6 +2,7 @@ import { MAX_RUNWAY, MIN_RUNWAY } from './runway.js';
 import { distance, structureConflict } from './map.js';
 import { isAnimal } from './wildlife.js';
 import { garlands } from './garlands.js';
+import { cablePairs, cableConflict } from './cable.js';
 import { variants } from './packs.js';
 import { buildJob } from './services.js';
 import { MAX_SIZE, MIN_SIZE } from './scale.js';
@@ -75,7 +76,10 @@ function valid(town) {
   for (const [pair, ends] of garlands(items)) {
     if (!unique(pair) || ends.length !== 2) return false;
   }
-  return items.every(item => {
+  for (const [pair, ends] of cablePairs(items)) {
+    if (!unique(pair) || ends.length !== 2) return false;
+  }
+  const plotsValid = items.every(item => {
     if (!point(item) || item.type === 'car' || item.type === 'fence' || !known(item.type, item.variant)) return false;
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
@@ -83,9 +87,11 @@ function valid(town) {
     if (item.plot != null && !point(item.plot)) return false;
     const site = item.type === 'depot' && item.variant === buildJob;
     if (site && item.level != null && ![0, 1, 2, 3].includes(item.level)) return false;
+    if (item.type === 'alpine') return (item.variant === 3 || item.pair === undefined) && unique(item.id);
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
+  return plotsValid && !cableConflict(town);
 }
 
 function metadata({ id, name, updated, layout }) {

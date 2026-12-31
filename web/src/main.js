@@ -1,3 +1,4 @@
+import { addCable, cableBlocks, cableConflict, MIN_CABLE, MAX_CABLE } from './cable.js';
 import { isAnimal } from './wildlife.js';
 import { addFence, fenceBlocks, hitFence, roadsHitFences, snapFence } from './fences.js';
 import { toggleSignal, pruneSignals } from './signals.js';
@@ -185,7 +186,7 @@ function start() {
       }
       const next = structuredClone(town);
       if (!changeSection(next, next.edges[town.edges.indexOf(edge)], after)) continue;
-      if (roadsHitFences(next)) continue;
+      if (roadsHitFences(next) || cableConflict(next)) continue;
       edit(next);
       if (i > 1) notify('Zu wenig Platz für die breitere Straße. Nächste passende Einstellung aktiv.');
       return;
@@ -227,13 +228,16 @@ function start() {
     }
     handle(points.at(-1));
   }
+  let cableStart, cablePost, cableTip;
   let fenceStart, runwayStart, runwayTip, lightStart, post, sample, sampleTarget, trial, cityPreview;
-  function cancelGarland() {
+  function cancelPosts() {
     lightStart = null;
     if (post) post.visible = false;
+    cableStart = cableTip = null;
+    if (cablePost) cablePost.visible = false;
   }
   function cancel() {
-    cancelGarland();
+    cancelPosts();
     fenceStart = runwayStart = runwayTip = null;
     if (sample) {
       sample = null;
@@ -296,7 +300,7 @@ function start() {
     tone();
   }
   function undo() {
-    if (roadStart || drag || lightStart || runwayStart || fenceStart) {
+    if (roadStart || drag || lightStart || runwayStart || fenceStart || cableStart) {
       cancel();
       return;
     }
@@ -333,7 +337,7 @@ function start() {
   function choose(i) {
     if (!variants[tool]?.[i]) return;
     hideGhost();
-    cancelGarland();
+    cancelPosts();
     trace.clear();
     handle(null);
     fenceStart = runwayStart = runwayTip = null;
@@ -362,7 +366,8 @@ function start() {
     return { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 };
   }
   function allowed(obj) {
-    return !blocked(obj, town.items) && !streetOverlaps(town, obj) && !fenceBlocks(town, obj);
+    return !blocked(obj, town.items) && !streetOverlaps(town, obj) &&
+      !fenceBlocks(town, obj) && !cableBlocks(town, obj);
   }
   const cm = units => Math.round(units * metres(town) * 100) + ' cm';
   function runwayError(strip) {
@@ -410,6 +415,46 @@ function start() {
     edit(next, false);
     notify(strip.variant ? 'Landebahn für Jets und kleine Flugzeuge.' : 'Landebahn für kleine Flugzeuge.');
   }
+  const isCable = () => current()?.[0] === 'alpine' && current()[1] === 3;
+  function previewCable(a, b) {
+    // Trial placement shares the layout and only appends to a private item list.
+    const draft = { ...town, items: town.items.slice() };
+    const error = addCable(draft, a, b);
+    cableTip = cm(distance(a, b)) + ' · ' + (error || 'Seilbahn bauen');
+    preview([a, b], 0.08);
+    trace.children[0].position.y = 2.3;
+    if (!ghost) {
+      ghost = batch(makeModel('alpine', 3));
+      ghost.material = ghostPaint;
+      ghost.castShadow = false;
+      world.add(ghost);
+    }
+    ghost.position.set(b.x, 0, b.z);
+    ghost.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
+    ghostPaint.color.set(error ? 0xff4444 : 0xffffff);
+  }
+  function placeCable(a, b) {
+    hideGhost();
+    cableTip = null;
+    if (!cableStart && distance(a, b) < 0.36) {
+      if (town.items.length > 198) return notify('Eine Seilbahn braucht zwei freie Plätze.');
+      if (!allowed({ ...a, type: 'alpine', variant: 3 })) return notify('Suche einen freien Platz für den Mast.');
+      if (!cablePost) {
+        cablePost = batch(makeModel('alpine', 3));
+        world.add(cablePost);
+      }
+      cablePost.position.set(a.x, 0, a.z);
+      cablePost.visible = true;
+      cableStart = a;
+      tone(335);
+      return;
+    }
+    const next = structuredClone(town);
+    const error = addCable(next, cableStart ?? a, b);
+    if (error) return notify(error);
+    cancelPosts();
+    edit(next, false);
+  }
   function placeFence(a, b) {
     if (!fenceStart && distance(a, b) < 0.36) {
       fenceStart = snapFence(town, a);
@@ -442,9 +487,15 @@ function start() {
       return;
     }
     if (!p || !validPoint(p) || !current()) {
+      if (cableStart) {
+        trace.clear();
+        handle(null);
+        cableTip = null;
+      }
       hideGhost();
       return;
     }
+    if (isCable() && cableStart) return previewCable(cableStart, p);
     if (current()[0] === 'airfield') {
       if (runwayStart) return previewRunway(runwayStart, p);
       handle(p);
@@ -537,15 +588,21 @@ function start() {
           return notify('Wähle den zweiten Pfosten. Rot heißt, er passt hier nicht.');
         }
         if (!addGarland(next, lightStart, obj)) return notify('Ändere den Abstand, bis die rote Markierung verschwindet.');
-        cancelGarland();
+        if (cableConflict(next)) return notify('Die Lichterkette kreuzt eine Seilbahn.');
+        cancelPosts();
         return edit(next, false);
       }
       if (type === 'stop' || type === 'depot') {
         if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
       }
-      if (isAnimal(obj) || type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
+      if (isAnimal(obj) || type === 'alpine' || type === 'stop' || (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
       next.items.push(obj);
       edit(next, false);
+      if (type === 'alpine' && variant <= 1) {
+        if (town.items.some(o => o.type === 'alpine' && o.variant === 1 - variant))
+          notify('Die Bergrettung ist einsatzbereit.');
+        else notify(variant ? 'Baue einen Heliport für die Rettung.' : 'Setze einen Gipfel für den ersten Einsatz.');
+      }
     }
   }
 
@@ -559,6 +616,7 @@ function start() {
   }
   function move(p) {
     if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
+    if (drag && isCable()) return previewCable(cableStart ?? drag.start, p);
     if (drag && current()?.[0] === 'fence')
       return preview([fenceStart ?? snapFence(town, drag.start), snapFence(town, p)], 0.15);
     if (!drag || tool !== 'road' || roadMode === 'signal') return;
@@ -574,6 +632,7 @@ function start() {
     handle(null);
     if (current()?.[0] === 'airfield') return placeRunway(start, p);
     if (current()?.[0] === 'fence') return placeFence(start, p);
+    if (isCable()) return placeCable(start, p);
     if (tool !== 'road') return place(start);
     if (roadMode === 'signal') {
       const next = structuredClone(town);
@@ -607,6 +666,7 @@ function start() {
     if (next.edges.length > 500) return retry('500 Straßenabschnitte erreicht. Entferne zuerst eine Straße.');
     if (roadsHitFences(added, next.fences)) return retry('Ein Zaun steht im Weg.');
     const obstacle = next.items.find((o) => streetOverlaps(added, o));
+    if (cableConflict(next)) return retry('Halte die Seilbahn frei.');
     if (obstacle) return retry('Ein Spielzeug ist im Weg. Wähle eine andere Strecke.');
     roadStart = null;
     edit(next);
@@ -627,6 +687,7 @@ function start() {
     resize(step) {
       const next = resized(town, step, traffic.cars);
       if (next === town) return;
+      if (cableConflict(next)) return notify('Die Seilbahn braucht mehr Platz.');
       if (structureConflict(next)) return notify('Für die Rampen fehlt Platz.');
       if (roadsHitFences(next) || next.items.some(o => fenceBlocks(next, o)))
         return notify('Rund um den Zaun fehlt Platz.');
@@ -797,8 +858,10 @@ function start() {
       evening: !!(sample ?? town).evening,
       runwayTip: current()?.[0] === 'airfield' && (runwayTip ||
         ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
+      cableTip: isCable() && (cableTip || (cableStart ? 'Setze den zweiten Mast.' :
+        'Seilbahn ziehen · ' + cm(MIN_CABLE) + ' bis ' + cm(MAX_CABLE))),
       lightStarted: !!lightStart,
-      undo: !!(history.length || roadStart || lightStart || runwayStart || fenceStart),
+      undo: !!(history.length || roadStart || lightStart || runwayStart || fenceStart || cableStart),
       redo: !!future.length,
     }),
   };

@@ -41,7 +41,7 @@ export function hitFence(town, p) {
 
 function touches(item, a, b) {
   return item.type === 'airfield' ? runwayRoadOverlap(item, a, b, postRadius)
-    : gap(item, a, b) < radius(item.type) + postRadius;
+    : gap(item, a, b) < radius(item) + postRadius;
 }
 
 export function fenceBlocks(town, item) {

@@ -11,7 +11,7 @@ Jetzt sind alle eingebauten Inhalte ohne Anmeldung zugänglich. Die folgenden Be
 | Little Lanes Vollversion | ohne Gratisgrenze | ohne Gratisgrenze | ohne Gratisgrenze | 4,99 € |
 | Offener Test | wie Vollversion | wie Vollversion | wie Vollversion | kostenlos, alle Testpacks |
 
-Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Eine getrennte Probefahrt zeigt alle zwölf Packs auf einem Rundkurs mit zwölf Fahrzeugen und lässt den eigenen Stand unangetastet.
+Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Eine getrennte Probefahrt zeigt alle dreizehn Packs auf einem Rundkurs mit zwölf Fahrzeugen und lässt den eigenen Stand unangetastet.
 
 **Warum 4,99 €?** Ein einziges Mal bezahlen und die begonnene Stadt sofort weiterbauen ist leicht zu erklären. Die fünf Basisfahrzeuge, sieben Gebäude und fünf Bäume bleiben auch ohne Kauf komplett auswählbar. Speichern, Laden, Bearbeiten, Pausieren, Größenwahl und alle Eingabemethoden bleiben frei. Die Vollversion braucht für eine spielbare Stadt kein Zusatzpack. Kein Abo und keine Spielwährung.
 
@@ -29,7 +29,7 @@ Brücken, Tunnel und Ampeln gehören zum Grundspiel. Beim Straßennetz zählen B
 
 Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlänge, Objekte und Autos in **Meine Stadt** ablesen und den ersten gewünschten, rechnerisch gesperrten Bauzug notieren. Ohne Telemetrie. Ziel ist eine fahrende Stadt vor dem ersten Limit und ein Erweiterungswunsch in der ersten Sitzung. Kommt bei mehr als zwei von zehn Personen das erste Limit vor einer funktionierenden Runde, das betroffene Limit erhöhen. Wirkt die erste Runde unfertig, zuerst Bedienung und Beispielstadt verbessern. Zahlungsbereitschaft für 4,99 € getrennt erfragen. Eine echte Kaufquote lässt sich erst nach Einführung des Shops messen.
 
-## Erste zwölf Packs im offenen Test
+## Erste dreizehn Packs im offenen Test
 
 | Nr. | Pack | Inhalt und Spielwert | Preisidee |
 | --- | --- | --- | ---: |
@@ -45,6 +45,7 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 10 | Baustelle | Kipper, Betonmischer, Baggerlader, Ziegelpalette, Bauplatz, Drehkran und Bauwagen. Drei Lieferungen lassen ein Haus mit Erdgeschoss, Obergeschoss und Dach entstehen. | 1,99 € |
 | 11 | Nachtmarkt | Lampions, Laterne, Imbiss, Blumenmarkt, Leuchtreklame und eine Lichterkette zwischen zwei frei gesetzten Pfosten. Abendlicht schaltet beleuchtete Fenster und Lichtschein auf dem Boden ein. | 1,49 € |
 | 12 | Waldgeflüster | Fuchs, Reh und Igel streifen umher. Das Eichhörnchen hüpft. Eule und Specht bewegen sich am Stamm. Pilze und Baumstumpf ergänzen den Wald. | 0,99 € |
+| 13 | Bergrettung | Gipfel mit wartender Figur, Heliport mit Hubschrauber und Winde, Berghütte und Seilbahn. Der Hubschrauber rettet die Figur und bringt sie ins Tal. Zwischen zwei selbst gesetzten Masten pendelt eine Gondel. | 2,49 € |
 
 Die ersten drei Sets zusammen könnten als **Stadtstarter** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
 
@@ -63,11 +64,13 @@ Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zur�
 
 ## So lässt sich die erste Serie testen
 
-**Ohne Headset** zeigt „Probefahrt“ eine laufende 3D-Stadt. Zwölf Fahrzeuge teilen sich einen Rundkurs, acht davon haben Aufträge. In „Spielzeug ansehen“ lassen sich alle 105 Einträge der Spielzeugkiste drehen. Darin enthalten sind 17 Basisangebote und 88 aus den zwölf Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
+**Ohne Headset** zeigt „Probefahrt“ eine laufende 3D-Stadt. Zwölf Fahrzeuge teilen sich einen Rundkurs, acht davon haben Aufträge. In „Spielzeug ansehen“ lassen sich alle 109 Einträge der Spielzeugkiste drehen. Darin enthalten sind 17 Basisangebote und 92 aus den dreizehn Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
 
 **Im Headset** lässt sich die Vorführung unter „Meine Stadt“ frei platzieren. Die eigene Stadt bleibt erhalten. Für einen eigenen Test empfiehlt sich eine kleine Straße mit Wendepunkten. Unter „Autos“ liegen Straßenpflege, Eisrunde und Baustelle mit Fahrzeugen und Zubehör zusammen. Den Bauplatz und die Ziegelpalette an unterschiedliche Stellen neben der Straße setzen. Den Kipper auf die Straße stellen und warten, bis das Dach aufgesetzt wird. Einmal nach der ersten Lieferung schließen und wieder öffnen. Das Erdgeschoss sollte erhalten bleiben. Ein fertiges Haus braucht keine weitere Lieferung.
 
 **Stadtvarianten vergleichen.** Eine Stadt als „Markt am Tag“ sichern. Im Nachtmarkt zwei Pfosten auf gegenüberliegende Straßenseiten setzen. Jeder Pfosten zählt als ein Objekt. Die Lichterkette wird als Ganzes entfernt. Abendlicht einschalten und als „Markt am Abend“ speichern. Beide Städte sollten denselben Raumanker erkennen und sich auch in einem anderen Raum frei platzieren lassen.
+
+**Bergrettung ausprobieren.** Erst einen Gipfel aufstellen, dann einen Heliport hinzufügen. Die Winde soll die wartende Figur erreichen und anheben. Während des Rückflugs pausieren. Danach einen zweiten Gipfel bauen und die Zielwahl beobachten. Eine Seilbahn über eine ebene Straße ziehen. Autos und Gondel sollen sich unabhängig voneinander bewegen.
 
 **Offene Fragen.** Sind die Beschriftungen bei gedrehter Handfläche lesbar? Reicht das farbige Symbol für die Eissorte? Wird bei einem nicht erreichten Ziel deutlich, dass die Straße am Ziel vorbeiführen muss? Bleibt die Bildrate mit Flugzeugen, Riesenrad und mehreren Fahrzeugen stabil? Wie schnell stoßen Spieler in ihrem eigenen Aufbau an die vorgeschlagenen Gratisgrenzen?
 
@@ -77,7 +80,6 @@ Die zweite Serie bringt neue Verkehrssysteme und Aufgaben ins Spiel. Alle folgen
 
 | Nr. | Pack | Konkreter Inhalt und Spielidee | Preisidee |
 | --- | --- | --- | ---: |
-| 13 | Rettung am Berg | Bergstation, Fels, Schutzhütte, Seilbahn, Rettungshelikopter und Winde. Eine Figur am Seil aufnehmen und auf dem Landeplatz absetzen. | 2,49 € |
 | 14 | Kleine Eisenbahn | Lok, Personenwagen, Güterwagen, Bahnhof, Gleise, Weiche und Schranke. Schienen zeichnen und die Autos vor dem Zug anhalten lassen. | 2,99 € |
 | 15 | Hafen und Fähre | Wasserflächen, Kai, Kran, Frachter, Leuchtturm und Autofähre. Zwei getrennte Straßennetze mit einer schiffbaren Strecke verbinden. | 2,99 € |
 | 16 | Ballonpost | Ballonkorb, drei Hüllen, Windfähnchen und Landematte. Mit dem Brenner steigen, über die Stadt treiben und eine Sendung im Ziel abwerfen. | 1,99 € |

@@ -9,7 +9,9 @@ import { signalDisplay } from './signals.js';
 import { structureModel, structureGrade, RAMP_LENGTH } from './structures.js';
 import * as T from 'three';
 import { metres } from './scale.js';
-import { makeModel, makeGarland } from './models.js';
+import { makeModel, makeGarland, makeCable, parts } from './models.js';
+import { alpineLife } from './alpine.js';
+import { cablePairs } from './cable.js';
 import { garlands } from './garlands.js';
 import { LANE_WIDTH as lane, distance, profile, roadWidth } from './map.js';
 
@@ -529,6 +531,7 @@ export function landscape(world, sun) {
   const destinations = new T.Group(), stopModels = new Map();
   world.add(destinations);
   const flights = skyTraffic(world, batch);
+  const mountain = alpineLife(world, batch, parts);
   const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
@@ -677,6 +680,7 @@ export function landscape(world, sun) {
   function rebuild(town, seconds = 0) {
     setEvening(town.evening);
     flights.sync(town.items);
+    mountain.sync(town);
     weather.step();
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
@@ -780,6 +784,9 @@ export function landscape(world, sun) {
       }
       group.add(o);
     }
+    for (const [a, b] of cablePairs(town.items).values()) {
+      if (b) group.add(makeCable(a, b));
+    }
     for (const [a, b] of garlands(town.items).values()) {
       if (!b) continue;
       const length = distance(a, b);
@@ -816,6 +823,7 @@ export function landscape(world, sun) {
       obj.scale.setScalar(size);
     }
     flights.step(dt);
+    mountain.step(dt);
     weather.step(stops);
     signals.step(seconds ?? rideTime);
     wildlife.step(dt);

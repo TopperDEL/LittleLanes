@@ -99,6 +99,7 @@ export const packs = {
     pack('woodland', 'Waldgeflüster', 'woodland', [
       'Fuchs', 'Reh', 'Igel', 'Eichhörnchen', 'Eule', 'Specht', 'Pilze', 'Baumstumpf',
     ]),
+    pack('mountain-rescue', 'Bergrettung', 'alpine', ['Heliport', 'Gipfel', 'Berghütte', 'Seilbahn']),
   ],
 };
 

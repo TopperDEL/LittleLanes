@@ -1,3 +1,4 @@
+import { cableBlocks } from './cable.js';
 import * as T from 'three';
 import { distance, profile, project, radius, roadWidth } from './map.js';
 import { runwayGap } from './runway.js';
@@ -52,8 +53,9 @@ function placement(town, nodes, poles, node, edge, dx, dz, clearance) {
       if (town.edges.some(e => distance(p, project(p, nodes.get(e.a), nodes.get(e.b))) < roadWidth(e) / 2 + 0.17)) continue;
       fallback ??= p;
       if (town.items.some(item => item.type === 'airfield' ? runwayGap(item, p) < 0.27 :
-          distance(item, p) < radius(item.type) + 0.27)) continue;
+          distance(item, p) < radius(item) + 0.27)) continue;
       if (town.fences?.some(f => distance(p, project(p, f, f.end)) < 0.33)) continue;
+      if (cableBlocks(town, { ...p, type: 'lightPost' })) continue;
       return p;
     }
   }
