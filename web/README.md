@@ -69,9 +69,14 @@ Neue Städte starten mit 35 %. Gespeicherte Städte aus früheren Versionen öff
 
 Am besten zuerst den Maßstab wählen und dann die aufgedruckten Straßen nachzeichnen. Über **Straßenbelag** lässt sich der Asphalt ausblenden.
 
-## Hand, Fahrspuren und Richtung
+## Menüständer, Fahrspuren und Richtung
 
-Drehe die linke oder rechte Handfläche zu deinem Gesicht. Halte den Daumen nach oben und die Finger seitlich. Die Bauleiste schwebt über dem Daumen, etwas weiter von dir entfernt, und dreht sich mit deiner Hand. Mit der anderen Hand wählst du aus und baust auch nach dem Absenken weiter. Zum Wechseln zeigst du die andere Handfläche. Während eines Strichs bleibt die beginnende Hand zuständig. Bei Controllern bleibt die Leiste im Blickfeld.
+Der Menüständer steht beim Start etwas links vor dir auf dem Boden. Er dreht sein Schild zu dir, wenn du um ihn herumläufst. Die Position bleibt während der XR-Sitzung fest, auch wenn du eine andere Stadt lädst oder auf Tischhöhe baust. Beim nächsten Start erscheint er wieder in Reichweite.
+
+- Mit Handstrahl oder Controller auf eine Taste zeigen und mit Daumen und Zeigefinger oder dem Auslöser auswählen. Das geht auch aus der Entfernung. Beide Hände funktionieren. Während eines Strichs bleibt die beginnende Hand zuständig.
+- Den gelben Griff **Menü verschieben** direkt oder per Strahl greifen, gedrückt halten, zur Seite ziehen oder damit gehen und loslassen.
+- Für einen weiter entfernten Platz den Griff kurz antippen. Auf den Boden zielen und den gelben Ring mit einem zweiten Tippen bestätigen. Ein weiterer Tipp auf den Griff bricht ab. Die Stadt bleibt an ihrem Platz.
+
 
 - Die gelb markierte **Straße** erneut antippen, um die Optionen ein- oder auszublenden. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
 - Über der Spurentaste kannst du **Straße**, **Brücke**, **Tunnel** oder **Ampel** auswählen. Tippe erneut auf das gelbe Werkzeug, um zurückzuwechseln.
@@ -121,8 +126,8 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - In einem anderen Raum dieselbe Stadt neu platzieren. Einmal abbrechen, dann auf dem Boden oder in gespeicherter Höhe bestätigen. Nach Rückkehr die benannte Kopie am alten Anker und die Änderungen unter **Vor dem Laden** prüfen.
 - In **Meine Stadt** das Leeren abbrechen und neben das Menü tippen. Prüfen, dass sich die Stadt nicht verändert.
 - Eine Kurve zeichnen, einen Abzweig setzen und nur die Kurve bis zur Kreuzung auf Einbahn umstellen. Beide Pfeilrichtungen und die Spurenzahl mit tatsächlichem Verkehr vergleichen.
-- Die aktive Hand kurz aus dem Sichtfeld nehmen. Mit der anderen Hand darf keine Straße entstehen, bis die Hand bewusst gewechselt wird.
-- Bei 20 %, 35 % und 100 % dieselben Endpunkte und Kreuzungen am Boden vergleichen. Im flachen Blickwinkel den Kopf bewegen und Markierungen, Flimmern und Bildrate prüfen. Beide Handflächen ausprobieren und das Menü von der Seite betrachten.
+- Die aktive Hand kurz aus dem Sichtfeld nehmen. Der begonnene Strich muss abbrechen. Erst eine neue Geste der anderen Hand darf etwas platzieren.
+- Bei 20 %, 35 % und 100 % dieselben Endpunkte und Kreuzungen am Boden vergleichen. Im flachen Blickwinkel den Kopf bewegen und Markierungen, Flimmern und Bildrate prüfen. Den Menüständer mit beiden Händen versetzen, umrunden und aus mehreren Metern Entfernung bedienen.
 - Bei 35 % und 100 % einen Karton zwischen Brille und Stadt bewegen. Prüfen, ob beide Augen die passende Kante sehen und ob Autos, Straße, Schatten und Bäume dahinter verschwinden. Vor dem Karton müssen die Autos sichtbar bleiben. Auch mit verdeckter Stadt müssen Menü und Zielstrahl bedienbar sein.
 - Auf dem Boden und auf einer über **Höhe festlegen** gewählten Tischplatte alle vier Stufen direkt auswählen. **Aus** muss die vollständige Stadt zeigen. Ein Wechsel darf keine angefangene Straße löschen.
 - Unter **Verdeckung** die Diagnose öffnen und beide Zeilen prüfen. Auch bei **Ohne Tiefe** muss sie sich öffnen lassen. Nach **×** muss sich eine angefangene Straße weiterzeichnen lassen.
