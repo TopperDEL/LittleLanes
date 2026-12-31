@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
-import { applyScale, resized, scaleControls, DEFAULT_SIZE, metres } from '../src/scale.js';
+import { sampleOffset, applyScale, resized, scaleControls, DEFAULT_SIZE, metres } from '../src/scale.js';
 import { addPath, blank, point, demo } from '../src/map.js';
 
 test('legacy saves retain the original scale, new cities start at carpet scale', () => {
@@ -60,4 +60,21 @@ test('resizing uses the moving vehicle position without mutating its saved spawn
   assert.ok(Math.abs(next.cars[0].x * metres(next) - 9 * metres(town)) < 1e-10);
   assert.equal(next.cars[0].variant, 1);
   assert.equal(town.cars[0].x, 1);
+});
+
+test('sample bounds stay centred on the hand target while sizing and after reload', () => {
+  const town = demo();
+  const target = { x: -1.7, z: 2.4 };
+  for (const size of [20, 35, 100]) {
+    town.size = size;
+    town.offset = sampleOffset(town, target);
+    const group = new Group();
+    applyScale(group, JSON.parse(JSON.stringify(town)));
+    for (const axis of ['x', 'z']) {
+      const values = [...town.nodes, ...town.items].map(
+        (p) => group.position[axis] + p[axis] * group.scale[axis],
+      );
+      assert.ok(Math.abs((Math.min(...values) + Math.max(...values)) / 2 - target[axis]) < 1e-8);
+    }
+  }
 });

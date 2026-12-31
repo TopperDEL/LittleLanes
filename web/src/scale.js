@@ -62,3 +62,15 @@ export function resized(town, step, liveCars = []) {
   const cars = town.cars.map((car) => convert({ ...car, ...live.get(car.id) }));
   return { ...town, size, nodes, items, cars };
 }
+
+// Anchor-local metres. Centre the whole asymmetric layout on the pointer,
+// including the outlying plots and the road leading out of town.
+export function sampleOffset(layout, target) {
+  const points = [...layout.nodes, ...layout.items];
+  const offset = {};
+  for (const axis of ['x', 'z']) {
+    const values = points.map((p) => p[axis]);
+    offset[axis] = target[axis] - (metres(layout) * (Math.max(...values) + Math.min(...values))) / 2;
+  }
+  return offset;
+}

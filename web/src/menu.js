@@ -1,7 +1,7 @@
 import { variants } from './ui.js';
 
 export const confirmations = {
-  sample: ['Deine Stadt durch die Beispielstadt ersetzen?', 'Ersetzen'],
+  sample: ['Deine Stadt durch die Beispielstadt ersetzen?', 'Platz wählen'],
   restore: ['Den Stand vom Spielstart laden?', 'Laden'],
   empty: ['Alle Straßen und Spielzeuge entfernen?', 'Stadt leeren'],
   relocate: ['Die Stadt hier neu platzieren?', 'Hierher'],
@@ -16,9 +16,10 @@ export class BuildMenu {
   }
 
   close() {
+    if (this.page === 'place') this.api.cancel();
     this.page = 'build';
     this.pending = null;
-    this.diagnostics = false;
+    this.diagnostics = this.range = false;
   }
 
   get modal() {
@@ -37,6 +38,10 @@ export class BuildMenu {
   choose(action) {
     const { api, room, depth } = this;
     if (action === 'close') return this.close();
+    if (this.page === 'place') {
+      if (action === 'smaller' || action === 'bigger') api.scaleSample(action === 'smaller' ? -1 : 1);
+      return;
+    }
     if (action === 'back') {
       this.page = this.pending ? this.previous : 'settings';
       this.pending = null;
@@ -49,7 +54,12 @@ export class BuildMenu {
       this.page = action;
       return;
     }
+    if (action === 'range' && this.diagnostics) {
+      this.range = !this.range;
+      return;
+    }
     if (action === 'info') {
+      this.range = false;
       this.diagnostics = !this.diagnostics;
       return;
     }
@@ -65,7 +75,10 @@ export class BuildMenu {
       } else if (confirmed === 'restore' && api.state().hasSave) {
         api.cancel();
         room.restore();
-      } else if (!room.locked && (confirmed === 'sample' || confirmed === 'empty')) {
+      } else if (!room.locked && confirmed === 'sample') {
+        api.previewSample();
+        this.page = 'place';
+      } else if (!room.locked && confirmed === 'empty') {
         api.reset(confirmed);
       }
       return;

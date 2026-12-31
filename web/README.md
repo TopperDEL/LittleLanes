@@ -25,7 +25,7 @@ Tippe auf das Zahnrad über der Bauleiste. Der Pfeil führt eine Seite zurück, 
 
 - **Spielfläche → Höhe festlegen** bringt die Stadt etwa auf den Tisch. Halte die Hand oder den Controller auf die gewünschte Höhe, ziele neben das Menü und löse erneut aus. **Boden** setzt die Ebene zurück. Hier kannst du auch die Größe ändern und den **Straßenbelag** ausblenden.
 - **Verdeckung** bestimmt, wie echte Gegenstände die Stadt verdecken. **Diagnose öffnen** zeigt die Tiefenmessung an.
-- **Meine Stadt** bietet den Stand vom Spielstart, eine Beispielstadt und **Stadt leeren** an. Bestätige das Ersetzen oder wähle **Abbrechen**. Du kannst das Öffnen der Beispielstadt und das Leeren mit **Zurück** rückgängig machen.
+- **Meine Stadt** bietet den Stand vom Spielstart, eine Beispielstadt und **Stadt leeren** an. Über **Platz wählen** folgt die Vorschau dem Zielstrahl auf Boden oder Tisch. Mit **−** und **+** passt du die ganze Vorschau an. Erst ein Pinch oder der Auslöser am Ziel setzt sie ab. Alternativ wähle **Abbrechen**. Du kannst das Öffnen der Beispielstadt und das Leeren mit **Zurück** rückgängig machen.
 - **Beenden** führt nach Bestätigung zurück zur Startseite.
 
 Halte deine Laufwege frei. Das Spiel warnt dich nicht vor Möbeln, Wänden oder Stufen.
@@ -45,7 +45,7 @@ Wähle unter **Zahnrad → Verdeckung** eine der vier Einstellungen. Sie gilt f�
 
 Die Werte sind Toleranzen für die Darstellung. Sehr dünne, glänzende oder durchsichtige Dinge und schnelle Bewegungen können Lücken an den Kanten hinterlassen. Stelle unter **Spielfläche → Höhe festlegen** zuerst die richtige Höhe ein. Eine falsche Höhe kann die Straße im Untergrund verschwinden lassen.
 
-Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Tiefenbildern. Mit **×** gelangst du zurück zur Bauleiste. Die Einstellung und eine angefangene Straße bleiben erhalten. Bei geöffneter Diagnose zeigt Rot die verdeckten Teile der Stadt, Grün die sichtbaren und Pink Stellen ohne gültigen Messwert. Schließe die Diagnose für die normale Verdeckung.
+Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Tiefenbildern. Mit **×** gelangst du zurück zur Bauleiste. Die Einstellung und eine angefangene Straße bleiben erhalten. Bei geöffneter Diagnose zeigt Rot die verdeckten Teile der Stadt, Grün die sichtbaren und Pink Stellen ohne gültigen Messwert. **Entfernung** zeigt die gemessene Tiefe auf der Stadt unabhängig von der Verdeckung. Gelb bedeutet unter einem Meter, Blau ein bis zwei Meter, Violett mehr als zwei Meter. Schließe die Diagnose für die normale Verdeckung.
 
 - **Tiefenbilder aktiv** zeigt die Art der Messwerte (linear oder projiziert), das vom Browser gewählte GPU-Format (`unsigned-short` oder `float32`) und die Auflösung, sofern verfügbar.
 - **Ohne Tiefe** bedeutet, dass die Sitzung keinen nutzbaren Tiefenzugriff hat. **WebXR ohne depth-sensing** heißt, dass WebXR die Funktion für diese Sitzung nicht meldet. Der genaue Grund ist dann unbekannt. Hat der Browser die Tiefenanfrage mit einem Fehler abgelehnt oder ein unbekanntes Format geliefert, zeigt die Diagnose das an.

@@ -307,6 +307,15 @@ export function makeToolbar() {
   }
   function dialog(state, menu, hint) {
     const { locked, height, size, smaller, bigger, widthCm, depth, roadsVisible, hasSave } = state;
+    if (menu.page === 'place') {
+      panel(289, 164, 1222, 340);
+      text('Auf Boden oder Tisch zielen, dann pinchen.', 900, 238, 1120, 42);
+      label('smaller', '−', 320, 313, 184, gold, smaller);
+      text(size + ' %', 658, 366, 260, 46);
+      label('bigger', '+', 810, 313, 184, gold, bigger);
+      label('close', 'Abbrechen', 1010, 313, 468, blue);
+      return;
+    }
     const titles = {
       settings: 'Einstellungen',
       surface: 'Spielfläche',
@@ -365,14 +374,30 @@ export function makeToolbar() {
           label('depth:' + i, mode, x, y, 564, active ? gold : grey, depth.available);
           if (active) check(x + 508, y + 53);
         });
-        label('info', menu.diagnostics ? 'Diagnose schließen' : 'Diagnose öffnen', 323, 394, 1154, blue);
+        label(
+          'info',
+          menu.diagnostics ? 'Schließen' : 'Diagnose öffnen',
+          323,
+          394,
+          menu.diagnostics ? 564 : 1154,
+          blue,
+        );
+        if (menu.diagnostics) label('range', menu.range ? 'Verdeckung' : 'Entfernung', 913, 394, 564, blue);
         if (menu.diagnostics) {
           const [status, details] = depth.diagnostics;
           text(status, 900, 523, 1100, 37);
           text(details, 900, 567, 1100, 35);
           if (depth.debugInfo) {
             text(depth.debugInfo, 900, 611, 1100, 33);
-            text('Rot verdeckt · Grün sichtbar · Pink ohne Messwert', 900, 658, 1100, 33);
+            text(
+              menu.range
+                ? 'Gelb unter 1 m · Blau 1–2 m · Violett über 2 m'
+                : 'Rot verdeckt · Grün sichtbar · Pink ohne Messwert',
+              900,
+              658,
+              1100,
+              33,
+            );
           }
         } else text(hint || depth.label, 900, 579, 1100);
         break;
@@ -399,6 +424,7 @@ export function makeToolbar() {
       menu.page,
       menu.pending,
       menu.diagnostics,
+      menu.range,
       state.locked,
       state.canMove,
       state.occupied,

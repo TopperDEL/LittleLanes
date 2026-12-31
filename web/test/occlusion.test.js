@@ -80,10 +80,10 @@ function fixture(format = 'float32') {
   const counts = { reads: 0, clears: 0, rebinds: 0 };
   let frame, info, alpha;
   const mesh = { visible: true, geometry: { dispose() {} }, material: { dispose() {} } };
-  function original() {
+  function original(view) {
     counts.reads++;
     if (info instanceof Error) throw info;
-    return info;
+    return typeof info === 'function' ? info(view) : info;
   }
   const binding = { getDepthInformation: original };
   const renderer = {
@@ -223,7 +223,7 @@ test('live stereo data uses each eye viewport, physical table height and refresh
   assert.deepEqual(u.depthParams.value.toArray(), [0.1, 1, 1]);
   assert.equal(u.roomDepth.value.sourceTexture, texture);
   assert.equal(u.surfaceHeight.value, 0);
-  assert.deepEqual(counts, { reads: 2, clears: 2, rebinds: 4 });
+  assert.deepEqual(counts, { reads: 4, clears: 2, rebinds: 4 });
   assert.equal(depth.label, 'Normal');
   assert.equal(paint.version, 1);
 });
@@ -284,7 +284,7 @@ test('switching modes changes floor tolerance and skips sensor reads when off', 
     assert.equal(u.floorTolerance.value, metres);
     if (!metres) assert.equal(u.roomDepth.value, null);
   }
-  assert.equal(counts.reads, 4);
+  assert.equal(counts.reads, 8);
   assert.equal(counts.clears, 5);
 });
 
@@ -298,7 +298,7 @@ test('the settings menu can select any depth mode directly even while waiting fo
   assert.equal(depth.label, 'Fein');
   depth.select(2);
   step(sample);
-  assert.equal(counts.reads, 2);
+  assert.equal(counts.reads, 3);
   assert.equal(depth.label, 'Aus');
   depth.select(0);
   step(sample);
@@ -312,4 +312,25 @@ test('projected depth uses metric clipping planes independently of linear scale'
   assert.match(shader.fragmentShader, /return depthParams.x \/ \(1.0 - raw \* depthParams.y\)/);
   assert.match(depth.debugInfo, /65535/);
   assert.equal(shader.uniforms.depthDebug.value, false);
+});
+
+test('both eyes use their own sensor transforms, texture layers and UV mapping', () => {
+  const { step, paint, cameras } = fixture();
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const shifted = [...identity];
+  shifted[12] = 0.25;
+  step((view) =>
+    view.eye === 'left'
+      ? { ...sample, imageIndex: 1, projectionMatrix: identity, transform: { inverse: { matrix: shifted } } }
+      : { ...sample, imageIndex: 0, normDepthBufferFromNormView: { matrix: shifted } },
+  );
+  const { uniforms: u } = compile(paint);
+  paint.onBeforeRender(null, null, cameras[0]);
+  assert.equal(u.reproject.value, true);
+  assert.equal(u.eyeLayer.value, 1);
+  assert.equal(u.depthFromWorld.value.elements[12], 0.25);
+  paint.onBeforeRender(null, null, cameras[1]);
+  assert.equal(u.reproject.value, false);
+  assert.equal(u.eyeLayer.value, 0);
+  assert.equal(u.depthUV.value.elements[12], 0.25);
 });

@@ -1,4 +1,5 @@
 import {
+  Matrix4,
   DataArrayTexture,
   ExternalTexture,
   RedIntegerFormat,
@@ -49,6 +50,11 @@ uniform vec3 depthParams;
 uniform float surfaceHeight;
 uniform float floorTolerance;
 uniform bool depthDebug;
+uniform bool showRange;
+uniform bool reproject;
+uniform mat4 depthUV;
+uniform float sensorHeight;
+varying vec4 sensorClip;
 varying float fragmentHeight;
 
 float metresAt(ivec2 pixel) {
@@ -70,8 +76,9 @@ float coverAt(ivec2 pixel, float virtualZ) {
   float cover = smoothstep(0.002, 0.01, virtualZ - realZ);
   // Project the measured point back onto this eye ray in room coordinates.
   // Ignore noise close to the carpet or the chosen tabletop, even at a slant.
-  if (cameraPosition.y > surfaceHeight) {
-    float realY = mix(cameraPosition.y, fragmentHeight, realZ / virtualZ);
+  float originY = reproject ? sensorHeight : cameraPosition.y;
+  if (originY > surfaceHeight) {
+    float realY = mix(originY, fragmentHeight, realZ / virtualZ);
     cover *= smoothstep(0.7 * floorTolerance, 1.3 * floorTolerance, realY - surfaceHeight);
   }
   return cover;
@@ -79,19 +86,28 @@ float coverAt(ivec2 pixel, float virtualZ) {
 
 float roomVisibility(out float measured) {
   vec2 uv = (gl_FragCoord.xy - eyeViewport.xy) / eyeViewport.zw;
+  measured = 0.0;
+  if (reproject) {
+    if (sensorClip.w <= 0.0) return 1.0;
+    uv = sensorClip.xy / sensorClip.w * 0.5 + 0.5;
+  } else {
+    vec4 mapped = depthUV * vec4(uv, 0.0, 1.0);
+    uv = mapped.xy / mapped.w;
+  }
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
   ivec2 size = textureSize(roomDepth, 0).xy;
   vec2 p = clamp(uv * vec2(size) - 0.5, vec2(0.0), vec2(size - 1));
   ivec2 a = ivec2(p), b = min(a + 1, size - 1);
   vec2 w = fract(p);
   measured = depthDebug ? metresAt(ivec2(p + 0.5)) : 0.0;
-  float z = 1.0 / gl_FragCoord.w;
+  float z = reproject ? sensorClip.w : 1.0 / gl_FragCoord.w;
   float bottom = mix(coverAt(a, z), coverAt(ivec2(b.x, a.y), z), w.x);
   float top = mix(coverAt(ivec2(a.x, b.y), z), coverAt(b, z), w.x);
   return 1.0 - mix(bottom, top, w.y);
 }
 `;
 
-function applyDepth(material, uniforms, xr, integer) {
+function applyDepth(material, uniforms, xr, integer, eyes) {
   const sampler = integer ? 'usampler2DArray' : 'sampler2DArray';
   const filter = (material.userData.beforeDepth ??= material.onBeforeCompile);
   material.customProgramCacheKey = () => 'room-depth-' + sampler + filter.name;
@@ -100,16 +116,23 @@ function applyDepth(material, uniforms, xr, integer) {
   material.onBeforeRender = (_, scene, camera) => {
     if (!uniforms.floorTolerance.value) return;
     uniforms.eyeViewport.value.copy(camera.viewport);
-    uniforms.eyeLayer.value = camera === xr.getCamera().cameras[1] ? 1 : 0;
+    const eye = eyes[camera === xr.getCamera().cameras[1] ? 1 : 0];
+    uniforms.eyeLayer.value = eye.layer;
+    uniforms.reproject.value = eye.project;
+    uniforms.sensorHeight.value = eye.y;
+    uniforms.depthUV.value.copy(eye.uv);
+    uniforms.depthFromWorld.value.copy(eye.clip);
+    uniforms.depthParams.value.copy(eye.params);
+    uniforms.roomDepth.value = eye.texture;
   };
   material.onBeforeCompile = (shader) => {
     filter.call(material, shader);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader =
-      'varying float fragmentHeight;\n' +
+      'uniform mat4 depthFromWorld; varying vec4 sensorClip; varying float fragmentHeight;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nfragmentHeight = (modelMatrix * vec4(transformed, 1.0)).y;',
+        '#include <project_vertex>\nfragmentHeight = (modelMatrix * vec4(transformed, 1.0)).y; sensorClip = depthFromWorld * modelMatrix * vec4(transformed, 1.0);',
       );
     // Opaque toys write premultiplied RGBA directly to the transparent XR
     // target. Roads, shadows and previews already use normal alpha blending.
@@ -126,6 +149,10 @@ function applyDepth(material, uniforms, xr, integer) {
           // Keep the town visible during diagnosis. Never retain camera data.
           vec3 tint = measured <= 0.0 ? vec3(1., 0., 1.) :
             mix(vec3(1., 0.1, 0.), vec3(0., 0.8, 0.45), visibility);
+          if (showRange && measured > 0.0) {
+            tint = measured < 1.0 ? vec3(1., .85, 0.) :
+              (measured < 2.0 ? vec3(0., .55, 1.) : vec3(.45, .15, .8));
+          }
           gl_FragColor.rgb = mix(gl_FragColor.rgb, tint, 0.75);
           return;
         }
@@ -183,7 +210,15 @@ function depthReader(xr, session, enabled) {
 
 export function createOcclusion(renderer, materials) {
   const xr = renderer.xr;
-  const texture = new ExternalTexture();
+  const eyes = [0, 1].map((layer) => ({
+    layer,
+    texture: new ExternalTexture(),
+    uv: new Matrix4(),
+    clip: new Matrix4(),
+    params: new Vector3(),
+    project: false,
+    y: 0,
+  }));
   const uniforms = {
     roomDepth: { value: null },
     eyeViewport: { value: new Vector4() },
@@ -191,6 +226,11 @@ export function createOcclusion(renderer, materials) {
     depthParams: { value: new Vector3() },
     floorTolerance: { value: 0 },
     depthDebug: { value: false },
+    showRange: { value: false },
+    reproject: { value: false },
+    sensorHeight: { value: 0 },
+    depthUV: { value: new Matrix4() },
+    depthFromWorld: { value: new Matrix4() },
     surfaceHeight: { value: 0 },
   };
   let mode = 0,
@@ -199,7 +239,7 @@ export function createOcclusion(renderer, materials) {
 
   function resetFrame() {
     uniforms.floorTolerance.value = 0;
-    texture.sourceTexture = null;
+    for (const eye of eyes) eye.texture.sourceTexture = null;
     // WebGL validates sampler types even if the shader skips the depth test.
     // Three's default empty texture is incompatible with a usampler2DArray.
     uniforms.roomDepth.value = integerShader ? emptyInteger : null;
@@ -242,7 +282,8 @@ export function createOcclusion(renderer, materials) {
       { once: true },
     );
 
-    function update(viewer, height, debug = false) {
+    function update(viewer, height, debug = false, range = false) {
+      uniforms.showRange.value = range;
       uniforms.depthDebug.value = debug;
       resetFrame();
       // Three r181 inserts a hard, full-screen depth pass and skips its usual
@@ -281,7 +322,28 @@ export function createOcclusion(renderer, materials) {
       projection = projected ? 'projiziert' : 'linear';
       parameters = projected ? 'Nah ' + near.toPrecision(3) + ' · Fern ' + (far ?? '∞') : '';
       parameters += ' · Faktor ' + (scale ?? 1);
-      texture.sourceTexture = info.texture;
+      // Some runtimes share an array but expose distinct transforms and
+      // image indices for the two views. Read both on the same XR frame.
+      const other = read(viewer.views[1]);
+      for (const [i, eye] of eyes.entries()) {
+        const data = i === 0 ? info : (other ?? info);
+        eye.texture.sourceTexture = data.texture;
+        eye.layer = i === 1 && !other ? 1 : (data.imageIndex ?? i);
+        const n = data.depthNear,
+          f = data.depthFar;
+        eye.params.set(n > 0 ? n : 0, f > n ? 1 - n / f : 1, data.rawValueToMeters || 1);
+        const view = data.transform?.inverse?.matrix;
+        eye.project = !!(data.projectionMatrix && view && (i === 0 || other));
+        if (eye.project) {
+          eye.uv.fromArray(view);
+          eye.y = eye.clip.copy(eye.uv).invert().elements[13];
+          eye.clip.fromArray(data.projectionMatrix).multiply(eye.uv);
+        }
+        const uv = data.normDepthBufferFromNormView?.matrix;
+        if (uv) eye.uv.fromArray(uv);
+        else eye.uv.identity();
+      }
+      parameters += eyes[0].project ? ' · 3D' : info.normDepthBufferFromNormView ? ' · UV' : ' · direkt';
       if (integerShader !== integer) {
         if (integer && !emptyInteger) {
           emptyInteger = new DataArrayTexture(new Uint16Array(2), 1, 1, 2);
@@ -289,15 +351,15 @@ export function createOcclusion(renderer, materials) {
           emptyInteger.type = UnsignedShortType;
           emptyInteger.needsUpdate = true;
         }
-        for (const material of materials) applyDepth(material, uniforms, xr, integer);
+        for (const material of materials) applyDepth(material, uniforms, xr, integer, eyes);
         integerShader = integer;
       }
       // Quest may use an infinite far plane. Without projection metadata,
       // aligned depth values are already linear in raw sensor units.
-      uniforms.depthParams.value.set(projected ? near : 0, far > near ? 1 - near / far : 1, scale || 1);
+      uniforms.depthParams.value.copy(eyes[0].params);
       uniforms.surfaceHeight.value = height;
       uniforms.floorTolerance.value = tolerance;
-      uniforms.roomDepth.value = texture;
+      uniforms.roomDepth.value = eyes[0].texture;
       // The Quest swapchain can reuse a WebGLTexture with a different image.
       // Invalidate the cached bindings before drawing. Town shaders use at
       // most two samplers (depth plus a road map or a shadow map).

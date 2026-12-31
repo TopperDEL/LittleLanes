@@ -35,6 +35,12 @@ function setup() {
     choose(i) {
       state.choices[state.tool] = i;
     },
+    previewSample() {
+      calls.push('preview');
+    },
+    scaleSample(step) {
+      calls.push(step);
+    },
     reset(id) {
       calls.push(id);
     },
@@ -264,4 +270,21 @@ test('a repeated pinch at the same position cannot confirm a reset or relocation
   tap(1100, 472);
   assert.notEqual(hit(1100, 472), 'confirm');
   assert.equal(hit(1100, 600), 'confirm');
+});
+
+test('sample preview allows resizing and cancellation without replacing the saved town', () => {
+  const { menu, calls, state } = setup();
+  menu.choose('sample');
+  menu.choose('confirm');
+  assert.equal(menu.page, 'place');
+  menu.choose('smaller');
+  menu.choose('bigger');
+  menu.choose('close');
+  assert.deepEqual(calls, ['preview', -1, 1, 'cancel']);
+  menu.choose('sample');
+  menu.choose('confirm');
+  state.locked = true;
+  menu.sync();
+  assert.equal(menu.page, 'build');
+  assert.deepEqual(calls.slice(-2), ['preview', 'cancel']);
 });
