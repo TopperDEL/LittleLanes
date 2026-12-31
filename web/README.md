@@ -145,3 +145,12 @@ Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadt
 | Linienbus | Haltestelle | Busbahnhof |
 
 Über **Spielzeug ansehen** auf der Startseite kannst du die Modelle am Rechner oder Handy drehen. Die Vorschau verändert die Stadt nicht.
+
+## Stadtpark, Straßenpflege und Eisrunde
+
+**Natur → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
+
+Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge, drei Ziele und eine gemeinsame Station. Die ersten drei Plätze sind für die Straße, alle weiteren für den Straßenrand.
+
+- **Straßenpflege** verbindet Kehrmaschine und Laub, Räumwagen und Schnee sowie Abschlepper und Pannenauto mit dem Betriebshof.
+- **Eisrunde** hat einen Wagen pro Sorte. Die Kugel über den Wartenden gibt den Wunsch an. Der gelbe Wagen bedient Vanille, der rosa Wagen Erdbeere und der grüne Wagen Minze. Alle fahren zur Eistheke zurück.

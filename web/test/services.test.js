@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, point, addPath } from '../src/map.js';
-import { firstServiceCar, services, Services } from '../src/services.js';
+import { stationFor, firstServiceCar, services, Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 import { batch } from '../src/land.js';
 import { makeModel } from '../src/models.js';
@@ -10,7 +10,7 @@ function setup(variant, car = variant) {
   const town = blank(), messages = [];
   addPath(town, [point(0, 0), point(18, 0)]);
   const target = { type: 'stop', variant, id: town.serial++, x: 5, z: 2 };
-  const base = { type: 'depot', variant, x: 11, z: 2.6 };
+  const base = { type: 'depot', variant: stationFor(variant), x: 11, z: 2.6 };
   town.items.push(target, base);
   town.cars.push({ id: town.serial++, variant: firstServiceCar + car, x: 1, z: 0.42 });
   const traffic = new Traffic(town, town.cars);
@@ -89,4 +89,13 @@ test('one truck can pick up two bags and finish one round at the depot', () => {
   run(10);
   assert.equal(routes.completed, 1);
   for (const job of routes.stops.values()) assert.equal(job.car, null);
+});
+
+test('a different ice cream flavour cannot serve the waiting customers', () => {
+  const wrong = setup(9, 10);
+  wrong.run(12);
+  assert.deepEqual(wrong.messages, []);
+  assert.equal(stationFor(10), 9);
+  assert.equal(stationFor(11), 9);
+  assert.equal(stationFor(8), 6);
 });

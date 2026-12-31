@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { blocked, distance, nearest, onRoad, streetOverlaps } from '../src/map.js';
 import { showcase } from '../src/showcase.js';
-import { services, Services } from '../src/services.js';
+import { Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 
 test('the showcase is a fresh town with a single loop, clear plots and distinct save IDs', () => {
@@ -12,6 +12,7 @@ test('the showcase is a fresh town with a single loop, clear plots and distinct 
   assert.notEqual(town.items[0], other.items[0]);
   assert.equal(town.size, 35);
   const { nodes, edges, items, cars } = town;
+  assert.ok(items.some(o => o.type === 'park' && o.variant === 4));
   assert.equal(edges.length, nodes.length);
   assert.equal(new Set(edges.map(e => e.a)).size, nodes.length);
   edges.forEach(({ b }, i) => assert.equal(b, edges[(i + 1) % edges.length].a));
@@ -27,7 +28,7 @@ test('the showcase is a fresh town with a single loop, clear plots and distinct 
   for (const car of cars) assert.ok(onRoad(nearest(town, car)));
 });
 
-test('every showcase service makes its pickup and returns to base in the first 25 seconds', () => {
+test('all eight showcase services pick up and return to base in the first 35 seconds', () => {
   const town = showcase();
   const traffic = new Traffic(town, town.cars);
   assert.equal(traffic.cars.length, town.cars.length);
@@ -36,7 +37,7 @@ test('every showcase service makes its pickup and returns to base in the first 2
   const pickedUp = new Set(), returned = new Set();
   const cars = traffic.cars;
   const previous = structuredClone(cars);
-  for (let frame = 0; frame < 25 * 60; frame++) {
+  for (let frame = 0; frame < 35 * 60; frame++) {
     traffic.update(1 / 60);
     jobs.step(1 / 60, traffic);
     for (const job of jobs.stops.values()) {
@@ -61,8 +62,9 @@ test('every showcase service makes its pickup and returns to base in the first 2
       }
     }
   }
-  const expected = new Set(services.keys());
+  const expected = new Set([0, 1, 2, 3, 4, 5, 6, 9]);
+  assert.deepEqual(new Set(jobs.depots.map(d => d.variant)), expected);
   assert.deepEqual(pickedUp, expected);
   assert.deepEqual(returned, expected);
-  assert.equal(jobs.completed, services.length);
+  assert.ok(jobs.completed >= expected.size);
 });

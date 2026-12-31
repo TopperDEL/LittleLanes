@@ -307,7 +307,8 @@ export function makeToolbar() {
       if (selected) {
         const [type, variant] = selected;
         if (type === 'airfield') tip = 'Setze die Startbahn auf eine große freie Fläche.';
-        if (type === 'stop' || type === 'depot') tip = 'Platziere mich am Straßenrand für ' + services[variant][0] + '.';
+        if (type === 'stop') tip = 'Am Straßenrand platzieren für ' + services[variant][0] + '.';
+        if (type === 'depot') tip = 'Setze die Station an den Straßenrand.';
         if (type === 'car' && variant >= firstServiceCar) {
           const [, station, target] = services[variant - firstServiceCar];
           tip = 'Meine Tour: ' + target + ' → ' + station;

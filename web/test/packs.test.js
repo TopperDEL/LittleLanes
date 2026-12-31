@@ -36,7 +36,8 @@ test('pack cars survive save, traffic, and a change of scale', () => {
   const town = blank();
   town.size = DEFAULT_SIZE;
   addPath(town, [point(0, 0), point(100, 0)]);
-  for (const [, variant] of variants.car) {
+  for (const [type, variant] of variants.car) {
+    if (type !== 'car') continue;
     town.cars.push({ id: town.serial++, variant, x: 2 + variant * 4, z: 0 });
   }
   const saved = JSON.parse(JSON.stringify(town));

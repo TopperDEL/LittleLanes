@@ -1,6 +1,6 @@
 import { nearest, radius, roadWidth } from './map.js';
 
-// Order is part of the save format: depot/stop variant i uses vehicle 11+i.
+// Save format: stop i uses vehicle 11+i. Some vehicles share a depot.
 export const services = [
   ['Feuerwehr', 'Feuerwache', 'Lagerfeuer', 'Feuer gelöscht!'],
   ['Polizeibus', 'Polizeiwache', 'Absperrung', 'Straße gesichert!'],
@@ -8,7 +8,14 @@ export const services = [
   ['Müllauto', 'Recyclinghof', 'Tonnen', 'Tonnen geleert!'],
   ['Postauto', 'Postamt', 'Briefkasten', 'Post abgeholt!'],
   ['Linienbus', 'Busbahnhof', 'Haltestelle', 'Fahrgäste eingestiegen!'],
+  ['Kehrmaschine', 'Betriebshof', 'Herbstlaub', 'Laub aufgekehrt!', 6],
+  ['Räumwagen', 'Betriebshof', 'Schnee', 'Schnee geräumt!', 6],
+  ['Abschlepper', 'Betriebshof', 'Pannenauto', 'Pannenauto abgeholt!', 6],
+  ['Vanille', 'Eistheke', 'Vanillefans', 'Vanilleeis verteilt!', 9],
+  ['Erdbeere', 'Eistheke', 'Erdbeerfans', 'Erdbeereis verteilt!', 9],
+  ['Minze', 'Eistheke', 'Minzfans', 'Minzeis verteilt!', 9],
 ];
+export const stationFor = i => services[i][4] ?? i;
 export const firstServiceCar = 11;
 
 // A stop works in either direction. On a multi-lane road watch a narrow
@@ -66,9 +73,10 @@ export class Services {
         continue;
       }
       const [, station, , response] = services[job.variant];
+      const depot = stationFor(job.variant);
       if (job.car != null) {
         const car = traffic.cars.find(c => c.id === job.car);
-        if (!car || !this.depots.some(d => d.variant === job.variant)) {
+        if (!car || !this.depots.some(d => d.variant === depot)) {
           // A removed depot must not strand the load indefinitely.
           job.car = null;
           job.cooldown = 5;
@@ -77,7 +85,7 @@ export class Services {
         // Opposite sides of one road can share the same access point.
         if (!job.departed && job.near?.(car)) continue;
         job.departed = true;
-        if (!this.depots.some(d => d.variant === job.variant && d.near(car))) continue;
+        if (!this.depots.some(d => d.variant === depot && d.near(car))) continue;
         this.completed++;
         traffic.hold(job.car, 0.7);
         // Several stops on one trip count as one return to the depot.
@@ -94,7 +102,7 @@ export class Services {
         job.car = car.id;
         job.departed = false;
         traffic.hold(car.id, 1.25);
-        const destination = this.depots.some(d => d.variant === job.variant)
+        const destination = this.depots.some(d => d.variant === depot)
           ? ' Nächstes Ziel: ' + station + '.'
           : ' Baue noch die Station „' + station + '“ am Straßenrand.';
         this.announce(response + destination);

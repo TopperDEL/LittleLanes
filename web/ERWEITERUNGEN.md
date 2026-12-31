@@ -11,7 +11,7 @@ Jetzt sind alle eingebauten Inhalte ohne Anmeldung zugänglich. Die folgenden Be
 | Little Lanes Vollversion | ohne Gratisgrenze | ohne Gratisgrenze | ohne Gratisgrenze | 4,99 € |
 | Offener Test | wie Vollversion | wie Vollversion | wie Vollversion | kostenlos, alle Testpacks |
 
-Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Eine getrennte Probefahrt zeigt alle sechs Packs auf einem Rundkurs mit zehn Fahrzeugen und lässt den eigenen Stand unangetastet.
+Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Eine getrennte Probefahrt zeigt alle neun Packs auf einem Rundkurs mit zwölf Fahrzeugen und lässt den eigenen Stand unangetastet.
 
 **Warum 4,99 €?** Ein einziges Mal bezahlen und die begonnene Stadt sofort weiterbauen ist leicht zu erklären. Die fünf Basisfahrzeuge, sieben Gebäude und fünf Bäume bleiben auch ohne Kauf komplett auswählbar. Speichern, Laden, Bearbeiten, Pausieren, Größenwahl und alle Eingabemethoden bleiben frei. Die Vollversion braucht für eine spielbare Stadt kein Zusatzpack. Kein Abo und keine Spielwährung.
 
@@ -37,8 +37,11 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 4 | Fliegerei | Doppeldecker und Jet mit eigener Startbahn, Tower, Hangar, Terminal und Windsack. Die Flugzeuge beschleunigen, starten, fliegen Kurven und landen wieder. | 1,99 € |
 | 5 | Stadtdienst | Sechs Fahrzeuge, sechs Stationen und sechs Einsatzziele. Wer eine geschickte Strecke baut, erledigt mit mehreren Diensten gleichzeitig Touren. | 2,49 € |
 | 6 | Jahrmarkt | Riesenrad mit frei hängenden Gondeln, Karussell, Tassenfahrt, Popcornwagen, Luftballons, Zuckerwatte und Ringwerfen. Die drei Fahrgeschäfte laufen, die Stände dienen als Kulisse. | 1,49 € |
+| 7 | Stadtpark | Ententeich, Brunnen, Bank mit Blumenbeet, Picknickdecke, bewegliche Schaukel, Rutsche und Kletterburg. | 0,99 € |
+| 8 | Straßenpflege | Kehrmaschine für Laub, Räumwagen für Schnee und Abschlepper für Pannenautos. Alle drei kehren zum Betriebshof mit Waschhalle zurück. | 1,49 € |
+| 9 | Eisrunde | Drei farblich passende Eiswagen und Kundengruppen für Vanille, Erdbeere und Minze. Spieler setzen ihre Haltepunkte. Die Wagen bedienen die passenden Wünsche und kehren zur Eistheke zurück. | 1,49 € |
 
-Die drei kleinen Sets zusammen könnten als **Spielzeugkiste** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
+Die ersten drei Sets zusammen könnten als **Stadtstarter** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
 
 ### Sechs Touren im Stadtdienst
 
@@ -59,9 +62,6 @@ Zuerst kurze Erweiterungen, die ohne andere Kaufpacks funktionieren. Anschließe
 
 | Nr. | Pack | Konkreter Inhalt und Spielidee | Preisidee |
 | --- | --- | --- | ---: |
-| 7 | Stadtpark | Teich, Brunnen, Bank, Picknickdecke, Schaukel, Rutsche, Kletterburg und Blumenbeet. Aus einer freien Ecke wird ein Spielplatz. | 0,99 € |
-| 8 | Straßenmeisterei | Kehrmaschine, Streuwagen, Abschlepper, Waschhalle und Betriebshof. Laubspuren verschwinden hinter den Bürsten, liegen gebliebene Autos kommen zur Werkstatt. | 1,49 € |
-| 9 | Eisrunde | Eiswagen, Musikknopf, Eistheke, drei Sorten und wartende Figuren. Der Spieler setzt Haltepunkte, verteilt Kugeln per Hand und sieht die Schlange schrumpfen. | 1,49 € |
 | 10 | Große Baustelle | Bagger, Kipper, Kran, Betonmischer, Absperrung und Rohbau. Mit dem Greifer Steine aufladen. Nach drei Lieferungen wächst ein Haus Stockwerk für Stockwerk. | 2,49 € |
 | 11 | Nachtmarkt | Lampions, Lichterketten, Laternen, Imbiss, Blumenmarkt und Leuchtreklame. Per Schalter die Spielzeugstadt in Abendlicht tauchen und Lichterketten zwischen zwei Punkten spannen. | 1,49 € |
 | 12 | Waldgeflüster | Fuchs, Reh, Igel, Eichhörnchen, Eule, Specht, Pilzgruppe und Baumstumpf als statische Dioramafiguren. | 0,99 € |

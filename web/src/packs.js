@@ -32,11 +32,25 @@ function pack(id, title, type, names, first = 0) {
   return { id, title, toys: names.map((name, i) => [type, first + i, name]) };
 }
 
+function fleet(id, title, first) {
+  const group = services.slice(first, first + 3);
+  return {
+    id, title,
+    toys: [
+      ...group.map(([name], i) => ['car', firstServiceCar + first + i, name]),
+      ...group.map(([, , target], i) => ['stop', first + i, target]),
+      ['depot', first, group[0][1]],
+    ],
+  };
+}
+
 export const packs = {
   car: [
     { id: 'base', title: 'Garage', toys: base.car },
     pack('city-cars', 'Stadtflitzer', 'car', ['Retro', 'Cabrio', 'Kombi', 'Taxi', 'Lieferwagen', 'Pick-up'], 5),
-    pack('city-services', 'Stadtdienst', 'car', services.map(s => s[0]), firstServiceCar),
+    pack('city-services', 'Stadtdienst', 'car', services.slice(0, 6).map(s => s[0]), firstServiceCar),
+    fleet('road-crew', 'Straßenpflege', 6),
+    fleet('ice-cream', 'Eisrunde', 9),
   ],
   house: [
     { id: 'base', title: 'Dorf', toys: base.house },
@@ -49,7 +63,7 @@ export const packs = {
         ['airport', 2, 'Terminal'], ['airport', 3, 'Windsack'],
       ],
     },
-    pack('city-services', 'Stationen', 'depot', services.map(s => s[1])),
+    pack('city-services', 'Stationen', 'depot', services.slice(0, 6).map(s => s[1])),
     {
       id: 'fairground', title: 'Jahrmarkt',
       toys: [
@@ -61,7 +75,8 @@ export const packs = {
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },
     pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']),
-    pack('city-services', 'Einsatzziele', 'stop', services.map(s => s[2])),
+    pack('city-services', 'Einsatzziele', 'stop', services.slice(0, 6).map(s => s[2])),
+    pack('park', 'Stadtpark', 'park', ['Ententeich', 'Brunnen', 'Parkbank', 'Picknick', 'Schaukel', 'Rutsche', 'Kletterburg']),
   ],
 };
 

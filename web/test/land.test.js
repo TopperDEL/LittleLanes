@@ -68,3 +68,22 @@ test('all fairground rides turn, and cabins stay level on a rotated wheel', (t) 
   land.rebuild(blank());
   assert.equal(world.getObjectByName('motor'), undefined);
 });
+
+test('the playground swings around the overhead pivot and stops on pause', (t) => {
+  globalThis.document = { createElement: () => ({}) };
+  t.after(() => delete globalThis.document);
+  const world = new Group();
+  const land = landscape(world, new DirectionalLight());
+  const town = blank();
+  town.items.push({ type: 'park', variant: 4, x: 0, z: 0, yaw: 0.7 });
+  land.rebuild(town);
+  const seats = world.getObjectByName('seats');
+  assert.ok(seats.position.y > 2);
+  land.step(0.5);
+  const angle = seats.rotation.x;
+  assert.ok(angle > 0.3);
+  land.step(0);
+  assert.equal(seats.rotation.x, angle);
+  land.step(1.5);
+  assert.ok(seats.rotation.x < 0);
+});

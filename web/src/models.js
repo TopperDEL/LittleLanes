@@ -1,3 +1,6 @@
+import { specialCar } from './road-crew.js';
+import { specialStop, specialDepot } from './road-stops.js';
+import { park } from './park.js';
 import { ride } from './fairground.js';
 import { stall } from './stalls.js';
 import { serviceCar } from './service-cars.js';
@@ -239,7 +242,10 @@ function windmill(g) {
 }
 
 function car(g, variant) {
-  if (services[variant - firstServiceCar]) return serviceCar(g, variant, parts);
+  if (services[variant - firstServiceCar]) {
+    const build = variant >= 17 ? specialCar : serviceCar;
+    return build(g, variant, parts);
+  }
   if (variant >= 5 && variant <= 10) return cityCar(g, variant, parts);
   const v = variant % 5,
     van = v === 2,
@@ -283,7 +289,12 @@ function car(g, variant) {
 }
 
 const parts = { box, round, group, leaves };
-const makers = { house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal, aircraft, airport, airfield, depot, stop, ride, stall };
+const makers = {
+  house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
+  aircraft, airport, airfield, ride, stall, park,
+  depot: (g, i) => (i < 6 ? depot : specialDepot)(g, i, parts),
+  stop: (g, i) => (i < 6 ? stop : specialStop)(g, i, parts),
+};
 
 export function makeModel(type, variant = 0) {
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
