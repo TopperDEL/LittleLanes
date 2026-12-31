@@ -1,3 +1,4 @@
+import { roomLight } from './light.js';
 import { Room } from './room.js';
 import { HandInput, PalmMenuTracker } from './input.js';
 import { createOcclusion, requestAR } from './occlusion.js';
@@ -41,9 +42,10 @@ function makePointer() {
 
 // Read targetRaySpace for both Touch controllers and hand pinches. Using the
 // event frame gives the pose at select time, even between animation frames.
-function playSession({ renderer, scene, world, content, camera, api }, session, depth) {
+function playSession({ renderer, scene, world, content, camera, api, setDirection }, session, depth) {
   const xr = renderer.xr;
   const space = xr.getReferenceSpace();
+  const updateLight = roomLight(session, space, content, setDirection);
   const desktop = camera.clone(false);
   const oldColor = renderer.getClearColor(new THREE.Color());
   const oldAlpha = renderer.getClearAlpha();
@@ -345,6 +347,7 @@ function playSession({ renderer, scene, world, content, camera, api }, session, 
     state.locked = room.locked;
     state.canMove = room.canMove;
 
+    state.light = viewer ? updateLight(frame, now) : 'Standard';
     state.depth = depth;
     state.height = room.height;
     const missing = holder && !active ? 'Zeige mit der anderen Hand auf das Menü.' : '';

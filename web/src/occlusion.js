@@ -11,7 +11,10 @@ import {
 const formats = ['unsigned-short', 'float32'];
 
 export async function requestAR(xr) {
-  const options = { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'anchors'] };
+  const options = {
+    requiredFeatures: ['local-floor'],
+    optionalFeatures: ['hand-tracking', 'anchors', 'light-estimation'],
+  };
   let depthError;
   for (const dataFormatPreference of [formats, ['float32']]) {
     try {

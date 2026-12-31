@@ -572,6 +572,7 @@ function start() {
     scene,
     world: root,
     content: world,
+    setDirection: land.setDirection,
     camera,
     button: $('xr'),
     api,

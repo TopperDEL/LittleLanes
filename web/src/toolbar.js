@@ -348,6 +348,7 @@ export function makeToolbar() {
         row('depth', 'Verdeckung', depth.label + '   ›', 248);
         row('town', 'Meine Stadt', '›', 355, !locked || hasSave);
         row('exit', 'Beenden', '›', 491);
+        text('Schattenrichtung · ' + (state.light ?? 'Standard'), 900, 643, 1110, 36);
         break;
       case 'surface': {
         label('floor', 'Boden', 323, 155, 564, height ? grey : gold);
@@ -447,6 +448,7 @@ export function makeToolbar() {
       hint,
       ...hovered,
       menu.modal && depth.label,
+      menu.page === 'settings' && state.light,
       menu.modal && depth.mode,
       menu.diagnostics && depth.diagnostics,
       menu.diagnostics && depth.debugInfo,

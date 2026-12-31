@@ -377,7 +377,17 @@ export function landscape(world, sun) {
   );
   shadows.receiveShadow = true;
   const sunlight = sun.position.clone().sub(sun.target.position).normalize();
+  const defaultDirection = sunlight.clone();
   const normalBias = sun.shadow.normalBias;
+
+  function setDirection(direction, weight) {
+    const target = direction ?? defaultDirection;
+    if (weight < 1 && sunlight.distanceToSquared(target) < 0.000025) return;
+    sunlight.lerp(target, weight).normalize();
+    const distance = sun.position.distanceTo(sun.target.position);
+    sun.position.copy(sun.target.position).addScaledVector(sunlight, distance);
+    sun.shadow.needsUpdate = true;
+  }
 
   function resizeShadows() {
     // The light and target inherit the room transform, but Three's shadow
@@ -530,5 +540,5 @@ export function landscape(world, sun) {
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
   const materials = [paint, roads.material, selection.material, shadows.material];
-  return { rebuild, step, setRoadsVisible, highlight, resizeShadows, materials };
+  return { rebuild, step, setDirection, setRoadsVisible, highlight, resizeShadows, materials };
 }

@@ -53,6 +53,10 @@ Unter **Verdeckung** lässt sich die **Diagnose öffnen**, auch bei fehlenden Ti
 
 Du kannst auch ohne Tiefenbilder weiterspielen. Die App verarbeitet sie nur für die aktuelle Darstellung und speichert oder überträgt sie nicht.
 
+## Licht und Schatten
+
+Im Zahnrad zeigt **Schattenrichtung · Raumlicht** an, dass WebXR eine nutzbare Hauptlichtquelle meldet. Die Schatten von Gebäuden, Bäumen und Fahrzeugen folgen ihrer Richtung mit kurzer Glättung. Bei **Standard** gilt die eingebaute Beleuchtung. Helligkeit und Farben der Spielzeuge bleiben gleich. Zum Test eine Lampe seitlich umstellen und die Richtung der Schatten vergleichen.
+
 ## Maßstab auf dem Spielteppich
 
 Unter **Zahnrad → Spielfläche** verändern **−** und **+** die Straßenbreite und die Größe der Spielzeuge in Schritten von fünf Prozentpunkten. Alle Straßenachsen und Kreuzungen bleiben im Raum fest. Häuser und Bäume am Rand weichen nur so weit aus, wie die Straße Platz braucht. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.

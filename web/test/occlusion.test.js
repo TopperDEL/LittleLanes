@@ -17,10 +17,11 @@ test('depth is optional and a legacy session keeps hands, room anchors and floor
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0].requiredFeatures, ['local-floor']);
   assert.ok(calls[0].optionalFeatures.includes('depth-sensing'));
+  assert.ok(calls[0].optionalFeatures.includes('light-estimation'));
   assert.deepEqual(calls[0].depthSensing.usagePreference, ['gpu-optimized']);
   assert.deepEqual(calls[0].depthSensing.dataFormatPreference, ['unsigned-short', 'float32']);
   assert.equal(calls[0].depthSensing.matchDepthView, true);
-  assert.deepEqual(calls[1].optionalFeatures, ['hand-tracking', 'anchors']);
+  assert.deepEqual(calls[1].optionalFeatures, ['hand-tracking', 'anchors', 'light-estimation']);
   assert.equal(calls[1].depthSensing, undefined);
   const session = Object.assign(new EventTarget(), { enabledFeatures: ['anchors'] });
   const depth = createOcclusion({ xr: {} }, [])(session, result.depthError);
