@@ -1,3 +1,4 @@
+import { flightPose } from './flight.js';
 import * as T from 'three';
 import { metres } from './scale.js';
 import { makeModel } from './models.js';
@@ -410,6 +411,16 @@ export function landscape(world, sun) {
     const points = [...town.nodes, ...town.items];
     shadows.visible = points.length > 0;
     if (!points.length) points.push({ x: 0, z: 0 });
+    // Cover the airborne part of both mirrored turns as well as the strip.
+    for (const { type, x, z, yaw = 0 } of town.items) {
+      if (type !== 'airfield') continue;
+      for (const u of [0, 6.4]) {
+        for (const v of [-13, 13]) {
+          points.push({ x: x + u * Math.cos(yaw) + v * Math.sin(yaw),
+            z: z - u * Math.sin(yaw) + v * Math.cos(yaw) });
+        }
+      }
+    }
     const xs = points.map((p) => p.x),
       zs = points.map((p) => p.z);
     const x0 = Math.min(...xs),
@@ -441,6 +452,15 @@ export function landscape(world, sun) {
 
   const animated = new T.Group();
   world.add(animated);
+  const aircraft = new Map(), flights = new Map();
+  const sky = new T.Group();
+  world.add(sky);
+  function positionPlane(flight) {
+    const { x, y, z, yaw, pitch, roll } = flightPose(flight.time, flight.variant);
+    flight.mesh.position.set(x, y, z);
+    flight.mesh.rotation.set(pitch, yaw, roll, 'YXZ');
+  }
+
   const mill = makeModel('windmill');
   const blades = mill.getObjectByName('sails');
   const pivot = blades.position.clone();
@@ -516,6 +536,13 @@ export function landscape(world, sun) {
       staticMesh = null;
     }
     animated.clear();
+    // Keep an ongoing flight when another toy is placed or removed.
+    const active = new Set(town.items.filter(o => o.type === 'airfield').map(o => o.id));
+    for (const [id, flight] of flights) {
+      if (active.has(id)) continue;
+      sky.remove(flight.origin);
+      flights.delete(id);
+    }
     if (!town.items.length) return;
     const group = new T.Group();
     for (const item of town.items) {
@@ -523,6 +550,24 @@ export function landscape(world, sun) {
       const o = isMill ? mill.clone() : makeModel(item.type, item.variant);
       o.position.set(item.x, 0, item.z);
       o.rotation.y = item.yaw ?? 0;
+      if (item.type === 'airfield') {
+        o.remove(o.getObjectByName('plane'));
+        let flight = flights.get(item.id);
+        if (!flight || flight.variant !== item.variant) {
+          if (flight) sky.remove(flight.origin);
+          if (!aircraft.has(item.variant)) aircraft.set(item.variant, batch(makeModel('aircraft', item.variant)));
+          const mesh = aircraft.get(item.variant).clone();
+          mesh.name = 'aircraft';
+          const origin = new T.Group();
+          origin.add(mesh);
+          sky.add(origin);
+          flight = { mesh, origin, time: 0, variant: item.variant };
+          flights.set(item.id, flight);
+        }
+        flight.origin.position.copy(o.position);
+        flight.origin.rotation.copy(o.rotation);
+        positionPlane(flight);
+      }
       if (isMill) {
         const sails = rotor.clone();
         sails.position.copy(pivot).applyQuaternion(o.quaternion).add(o.position);
@@ -537,6 +582,10 @@ export function landscape(world, sun) {
   }
 
   function step(dt) {
+    for (const flight of flights.values()) {
+      flight.time += dt;
+      positionPlane(flight);
+    }
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
   const materials = [paint, roads.material, selection.material, shadows.material];

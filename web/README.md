@@ -118,3 +118,5 @@ Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am 
 Die Register über den 3D-Modellen wechseln zwischen den Sets. **Autos → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Häuser → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Figuren. Die Tiere sind frei platzierbare Spielzeuge. Das zuletzt gewählte Modell jeder Gruppe bleibt während der Sitzung ausgewählt.
 
 **Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es weder Kaufgrenzen noch eine Anmeldung.
+
+**Häuser → Fliegerei** setzt mit dem Doppeldecker oder Jet eine eigene Startbahn. Bei 35 % ist sie 35 cm lang und braucht rund 37 cm freien Durchmesser. Die Flugzeuge fliegen automatisch Platzrunden. Plane den Anflug frei von Gebäuden. Die Flugbahn berücksichtigt keine Hindernisse. Tower, Terminal, Hangar und Windsack lassen sich einzeln platzieren. Die Pause gilt auch für Flüge. Der Radierer entfernt eine Bahn samt Flugzeug. Gespeichert wird der Flugplatz, die Runde beginnt nach dem Laden von vorn.

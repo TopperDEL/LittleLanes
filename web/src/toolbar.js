@@ -302,7 +302,9 @@ export function makeToolbar() {
       );
     } else {
       const selected = variants[tool]?.[state.choices[tool]];
-      const tip = selected?.[0] === 'animal' ? 'Setze dein Tier auf eine freie Fläche.' : hints[tool];
+      const tip = selected?.[0] === 'airfield'
+        ? 'Setze die Startbahn auf eine große freie Fläche.'
+        : hints[tool];
       message(hint || tip, 205, 1100);
     }
     if (redo) {

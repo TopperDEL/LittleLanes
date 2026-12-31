@@ -38,6 +38,14 @@ export const packs = {
   house: [
     { id: 'base', title: 'Dorf', toys: base.house },
     pack('neighbourhood', 'Lieblingshäuser', 'neighbourhood', ['Bäckerei', 'Kino', 'Buchladen', 'Stadthaus', 'Villa']),
+    {
+      id: 'aviation', title: 'Fliegerei',
+      toys: [
+        ['airfield', 0, 'Doppeldecker'], ['airfield', 1, 'Jet'],
+        ['airport', 0, 'Tower'], ['airport', 1, 'Hangar'],
+        ['airport', 2, 'Terminal'], ['airport', 3, 'Windsack'],
+      ],
+    },
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },

@@ -395,6 +395,7 @@ function start() {
       const obj = plot(p, hit);
       if (next.items.length >= 200) return notify('Die Stadt ist voll.');
       if (!allowed(obj)) return notify('Wähle einen freien Platz.');
+      if (type === 'airfield') obj.id = next.serial++;
       next.items.push(obj);
       edit(next, false);
     }
