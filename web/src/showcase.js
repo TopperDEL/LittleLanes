@@ -1,3 +1,4 @@
+import { addFreighter } from './freight.js';
 import { addRail } from './rail.js';
 import { addWater } from './water.js';
 import { addCable } from './cable.js';
@@ -85,7 +86,8 @@ export function showcase() {
   put('nightMarket', 2, 13.31, 11.71, -0.26);
   put('nightMarket', 3, 15.94, 10.22, -0.98);
   put('nightMarket', 1, 15.97, 7.23, left);
-  put('nightMarket', 4, 12.44, -10.73, -0.52);
+  put('nightMarket', 4, 7.47, 12.46, -2.52);
+  put('harbor', 2, 12.65, -10.62, 1.88);
 
   // A small farm south of the airport.
   put('barn', 0, -11.67, 6.39, 0.5);
@@ -128,5 +130,6 @@ export function showcase() {
   ]);
   addWater(town, 'lake', [point(15.88, -1.3), point(17.04, -1.3)]);
   addRail(town, 0, [point(-16.42, -8.05), point(-16.42, 7.22)]);
+  addFreighter(town, point(15.52, -11.54), point(15.97, -1.62));
   return town;
 }

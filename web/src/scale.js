@@ -66,7 +66,8 @@ export function resized(town, step, liveCars = []) {
   const live = new Map(liveCars.map((car) => [car.id, car]));
   const cars = town.cars.map(car => {
     const pose = live.get(car.id);
-    if (!pose) return convert(car);
+    // A car on a crossing retains its last land-based spawn.
+    if (!pose || pose.ferry != null) return convert(car);
     const current = convert({ ...car, ...pose });
     if (car.deck) current.deck = pose.height > 0 ? 'bridge' : pose.height < 0 ? 'tunnel' : 'ground';
     return current;
@@ -76,7 +77,9 @@ export function resized(town, step, liveCars = []) {
   if (town.rails) next.rails = town.rails.map(rail => ({
     ...rail, points: rail.points.map(convert), ...(rail.branch && { branch: rail.branch.map(convert) }),
   }));
-  if (town.water) next.water = town.water.map(shape => ({ ...shape, points: shape.points.map(convert) }));
+  for (const key of ['water', 'ferries', 'freighters']) {
+    if (town[key]) next[key] = town[key].map(shape => ({ ...shape, points: shape.points.map(convert) }));
+  }
   return next;
 }
 

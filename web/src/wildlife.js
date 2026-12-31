@@ -1,3 +1,4 @@
+import { ferryRoutes } from './ferry.js';
 import { railSegments, RAIL_WIDTH } from './rail.js';
 import { clamp, distance, point, project, radius, roadWidth } from './map.js';
 import { postRadius, segmentGap } from './fences.js';
@@ -36,6 +37,10 @@ function barriers(town) {
   }));
   for (const f of town.fences ?? []) limits.push({ a: f, b: f.end, clearance: body + postRadius });
   for (const { a, b } of railSegments(town)) limits.push({ a, b, clearance: body + RAIL_WIDTH / 2 });
+  for (const { from, to, points } of ferryRoutes(town)) {
+    limits.push({ a: from, b: points[0], clearance: body + 0.6 },
+      { a: to, b: points.at(-1), clearance: body + 0.6 });
+  }
   return limits;
 }
 

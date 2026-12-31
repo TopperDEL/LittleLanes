@@ -91,6 +91,7 @@ export const packs = {
         ['nightMarket', 4, 'Leuchtreklame'], ['lightPost', 0, 'Lichterkette'],
       ],
     },
+    pack('harbor', 'Hafen', 'harbor', ['Autofähre', 'Frachter', 'Hafenkran', 'Leuchtturm']),
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },

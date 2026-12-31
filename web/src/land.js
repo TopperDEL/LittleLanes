@@ -1,3 +1,5 @@
+import { harborView } from './harbor-view.js';
+import { fleet } from './freight.js';
 import { railView } from './rail-view.js';
 import { waterView } from './water-view.js';
 import { eveningLight } from './evening.js';
@@ -537,6 +539,8 @@ export function landscape(world, sun) {
   const flights = skyTraffic(world, batch);
   const mountain = alpineLife(world, batch, parts);
   const water = waterView(world, batch, parts);
+  const harbor = harborView(world, batch, parts);
+  let ships = () => [];
   const railway = railView(world, batch, parts);
   const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
@@ -689,6 +693,8 @@ export function landscape(world, sun) {
     mountain.sync(town);
     water.sync(town);
     railway.sync(town);
+    ships = fleet(town);
+    harbor.sync(town);
     weather.step();
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
@@ -721,7 +727,7 @@ export function landscape(world, sun) {
     const group = new T.Group();
     for (const fence of town.fences ?? []) group.add(fenceModel(fence));
     for (const item of town.items) {
-      if (isAnimal(item)) continue;
+      if (isAnimal(item) || (item.type === 'harbor' && item.variant === 2)) continue;
       if (item.type === 'depot' && item.variant === buildJob) {
         const { plot, levels } = siteParts();
         const base = plot.clone();
@@ -839,8 +845,12 @@ export function landscape(world, sun) {
     showAnimals();
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
+  function showTraffic(traffic) {
+    railway.step(traffic.rail);
+    harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
+  }
   const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
-    ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials];
+    ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
-    animals: wildlife.poses, showTrains: railway.step };
+    animals: wildlife.poses, showTraffic };
 }

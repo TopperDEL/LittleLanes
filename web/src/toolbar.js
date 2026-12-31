@@ -323,6 +323,12 @@ export function makeToolbar() {
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
+        if (type === 'harbor') tip = [
+          state.lineStarted ? 'Wähle die zweite Straße am Wasser.' : 'Verbinde zwei Straßenenden am Wasser.',
+          state.lineStarted ? 'Wähle das Ziel im selben Gewässer.' : 'Tippe zwei Stellen im Fluss oder See an.',
+          'Setze den Kran ans Ufer am Ende einer Frachtroute.',
+          'Setze den Leuchtturm am Ufer auf.',
+        ][variant];
         if (type === 'rail') tip = variant === 2 ? 'Setze den Bahnhof dicht neben das Gleis.' :
           state.railTip || 'Ziehe ein Gleis oder tippe zwei Punkte an.';
         if (type === 'water') tip = variant

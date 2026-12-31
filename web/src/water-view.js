@@ -1,3 +1,4 @@
+import { ferryRoutes } from './ferry.js';
 import * as T from 'three';
 import { distance, point, project, radius, roadWidth } from './map.js';
 import { RIVER_WIDTH, WATER_BANK, waterGap } from './water.js';
@@ -147,6 +148,9 @@ function roomFor(route, p, r) {
 function decorate(town, routes, parts) {
   const root = new T.Group(), placed = [];
   const nodes = new Map((town.nodes ?? []).map(n => [n.id, n]));
+  // Leave the ramps and sailing lanes clear of shoreline decorations.
+  const shipping = (town.freighters ?? []).map(r => r.points);
+  for (const { from, to, points } of ferryRoutes(town)) shipping.push([from, ...points, to]);
   const details = [reeds, stones, lilies, stones, reeds, lilies];
   for (const route of routes) {
     const count = Math.min(20, Math.max(1, Math.round(route.length / (route.lake ? 2.44 : 1.94))));
@@ -165,6 +169,8 @@ function decorate(town, routes, parts) {
       const detail = details[i % details.length];
       const p = detail === lilies ? at(edge - 0.51) : shore;
       if (detail === lilies && !roomFor(route, p, 0.38)) continue;
+      if (shipping.some(points => points.some((b, j) =>
+        j && distance(p, project(p, points[j - 1], b)) < 1.01))) continue;
       if (placed.some(q => distance(p, q) < 0.87)) continue;
       if (town.items?.some(o => distance(p, o) < radius(o.type) + 0.33)) continue;
       if (town.fences?.some(f => distance(p, project(p, f, f.end)) < 0.43)) continue;
@@ -243,7 +249,7 @@ export function waterView(world, batch, parts) {
 
   function sync(town) {
     const water = town.water ?? [];
-    const next = water.length ? JSON.stringify([water, town.nodes, town.edges, town.items, town.fences]) : '';
+    const next = water.length ? JSON.stringify([water, town.nodes, town.edges, town.items, town.fences, town.ferries, town.freighters]) : '';
     if (next === key) return;
     key = next;
     for (const mesh of root.children) {

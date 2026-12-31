@@ -1,3 +1,5 @@
+import { addFerry, ferryBlocks, ferryConflict, hitFerry, pierAt, planFerry } from './ferry.js';
+import { addFreighter, cargoPath, hitFreighter, validFreight, waterside } from './freight.js';
 import {
   addRail, hitRail, railBlocks, railConflict, railSegments, removeRail, validRails,
   MIN_BRANCH, MIN_RAIL, RAIL_WIDTH,
@@ -18,6 +20,7 @@ import { usageLabel } from './usage.js';
 import * as T from 'three';
 import {
   profile,
+  point,
   project,
   roadWidth,
   streetOverlaps,
@@ -219,8 +222,9 @@ function start() {
   const surface = waterGuide(world);
   const waterKind = () => current()?.[0] === 'water' ? (current()[1] ? 'lake' : 'river') : null;
   const trackTool = () => current()?.[0] === 'rail' && current()[1] !== 2;
-  const lineTool = () => trackTool() || waterKind();
-  let lineStart;
+  const shipTool = () => current()?.[0] === 'harbor' && current()[1] < 2;
+  const lineTool = () => trackTool() || shipTool() || waterKind();
+  let lineStart, ferryGuide;
   function handle(p) {
     ring.visible = !!p;
     if (p) ring.position.set(p.x, 0.056, p.z);
@@ -250,6 +254,7 @@ function start() {
   }
   function cancel() {
     cancelPosts();
+    ferryGuide = null;
     surface.hide();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     if (sample) {
@@ -305,6 +310,9 @@ function start() {
     }
   }
   function edit(next, resetCars = true, terrain = true) {
+    // Topology edits must never strand a shuttle or erase the water below a vessel.
+    if (terrain && (ferryConflict(next) || !validFreight(next)))
+      return notify('Halte den Schiffsweg und beide Anleger frei. Entferne bei Bedarf zuerst das Schiff.');
     history.push(town);
     if (history.length > 60) history.shift();
     future.length = 0;
@@ -387,11 +395,13 @@ function start() {
   function plot(p, hit) {
     const [type, variant] = current();
     if (type === 'rail') hit = trackside(p);
+    if (type === 'harbor') hit = waterside(town, p);
     return { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 };
   }
   function allowed(obj) {
     return !blocked(obj, town.items) && !streetOverlaps(town, obj) &&
-      !fenceBlocks(town, obj) && !cableBlocks(town, obj) && !waterBlocks(town, obj) && !railBlocks(town, obj);
+      !fenceBlocks(town, obj) && !cableBlocks(town, obj) && !waterBlocks(town, obj) &&
+      !railBlocks(town, obj) && !ferryBlocks(town, obj);
   }
   const cm = units => Math.round(units * metres(town) * 100) + ' cm';
   function runwayError(strip) {
@@ -487,6 +497,20 @@ function start() {
     edit(next, false);
   }
   function showLine(points, p) {
+    if (shipTool()) {
+      if (!current()[1]) {
+        const a = pierAt(town, points[0]), b = pierAt(town, p);
+        if (!a || !b || a === b) return preview([a ?? points[0], b ?? p], 0.54);
+        // Only re-plan when the cursor switches to a different road end.
+        if (ferryGuide?.town !== town || ferryGuide.a !== a || ferryGuide.b !== b) {
+          const route = planFerry(town, a, b);
+          ferryGuide = { town, a, b, path: typeof route === 'string' ? null : [a, ...route.points, b] };
+        }
+        return preview(ferryGuide.path ?? [a, b], 0.54);
+      }
+      const path = cargoPath(town, points[0], p);
+      return preview(path || [points[0], p], 0.54);
+    }
     if (trackTool()) return preview([...points, p], RAIL_WIDTH);
     surface.show(waterKind(), waterStroke(waterKind(), [...points, p]));
     handle(p);
@@ -495,6 +519,14 @@ function start() {
     surface.hide();
     const kind = waterKind();
     if (!lineStart && points.length === 1 && distance(start, p) < 0.36) {
+      if (shipTool()) {
+        if (!town.water?.length) return notify('Zeichne zuerst einen Fluss oder See.');
+        if (current()[1] === 0) {
+          const dock = pierAt(town, start);
+          if (!dock) return notify('Beginne am Ende einer Straße mit Verkehr in beide Richtungen.');
+          start = point(dock.x, dock.z);
+        } else if (hitWater(town, start) < 0) return notify('Beginne im Fluss oder See.');
+      }
       lineStart = start;
       handle(lineStart);
       tone(335);
@@ -502,8 +534,10 @@ function start() {
     }
     const path = [...points, p];
     const next = structuredClone(town);
-    const error = kind ? addWater(next, kind, waterStroke(kind, path)) :
-      addRail(next, current()[1], path);
+    let error;
+    if (shipTool()) error = current()[1] === 0 ? addFerry(next, points[0], p) : addFreighter(next, points[0], p);
+    else if (kind) error = addWater(next, kind, waterStroke(kind, path));
+    else error = addRail(next, current()[1], path);
     if (error) {
       handle(lineStart);
       return notify(error);
@@ -513,7 +547,13 @@ function start() {
       return notify('Gleise brauchen festen Boden.');
     }
     lineStart = null;
-    edit(next, !kind);
+    edit(next, trackTool() || (shipTool() && current()[1] === 0));
+    if (shipTool() && current()[1] === 1 && town === next) {
+      const route = town.freighters.at(-1).points;
+      if (!town.items.some(o => o.type === 'harbor' && o.variant === 2 &&
+          Math.min(distance(o, route[0]), distance(o, route.at(-1))) <= 4.5))
+        notify('Setze einen Hafenkran ans Ende der Route, damit der Frachter Ladung bekommt.');
+    }
   }
   function placeFence(a, b) {
     if (!fenceStart && distance(a, b) < 0.36) {
@@ -608,6 +648,16 @@ function start() {
         next.cars = next.cars.filter((c) => c.id !== car.id);
         return edit(next, false, false);
       }
+      const ferry = hitFerry(next, p);
+      if (ferry >= 0) {
+        next.ferries.splice(ferry, 1);
+        return edit(next);
+      }
+      const ship = hitFreighter(next, p);
+      if (ship >= 0) {
+        next.freighters.splice(ship, 1);
+        return edit(next, false);
+      }
       const fence = hitFence(next, p);
       if (fence >= 0) {
         next.fences.splice(fence, 1);
@@ -697,7 +747,7 @@ function start() {
   function move(p) {
     if (drag && lineTool()) {
       const { points } = drag;
-      if (!lineStart && distance(points.at(-1), p) > 0.25 && points.length < 170) points.push(p);
+      if (!lineStart && !shipTool() && distance(points.at(-1), p) > 0.25 && points.length < 170) points.push(p);
       return showLine(points, p);
     }
     if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
@@ -987,7 +1037,7 @@ function start() {
       currentRoutes.step(dt, traffic);
       land.step(dt, currentRoutes.stops, currentRoutes.sites, traffic.time);
     }
-    land.showTrains(traffic.rail);
+    land.showTraffic(traffic);
     for (const car of traffic.cars) {
       const obj = vehicles.get(car.id);
       obj.visible = !car.hidden;

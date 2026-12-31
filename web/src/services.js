@@ -33,7 +33,7 @@ export function access(town, item) {
   const length = Math.hypot(b.x - a.x, b.z - a.z);
   const x = (b.x - a.x) / length, z = (b.z - a.z) / length;
   return (car) => {
-    if (Math.abs(car.height ?? 0) > 0.15) return false;
+    if (car.ferry != null || Math.abs(car.height ?? 0) > 0.15) return false;
     const dx = car.x - at.x, dz = car.z - at.z;
     return Math.abs(dx * x + dz * z) < 0.85 && Math.abs(dx * z - dz * x) <= half;
   };
@@ -116,7 +116,7 @@ export class Services {
           continue;
         }
         // Opposite sides of one road can share the same access point.
-        if (!job.departed && job.near?.(car)) continue;
+        if (car.ferry != null || (!job.departed && job.near?.(car))) continue;
         job.departed = true;
         const arrival = this.depots.find(d => available(d) && d.near(car));
         if (!arrival) continue;
@@ -137,7 +137,7 @@ export class Services {
         } else this.announce(station + ' erreicht! Touren: ' + this.completed);
       } else if (job.near) {
         if (depot === buildJob && !this.depots.some(available)) continue;
-        const car = traffic.cars.find(c => serves(c.variant, job.variant) && job.near(c));
+        const car = traffic.cars.find(c => c.ferry == null && serves(c.variant, job.variant) && job.near(c));
         if (!car) continue;
         const cleaning = job.amount != null && job.variant !== 8;
         const alreadyLoaded = cleaning && this.streetEvents.some(other => other.car === car.id);
