@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { blocked, distance, nearest, onRoad, streetOverlaps } from '../src/map.js';
+import { blocked, distance, nearest, onRoad, radius, streetOverlaps } from '../src/map.js';
 import { showcase } from '../src/showcase.js';
 import { Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
@@ -27,6 +27,27 @@ test('the showcase is a fresh town with a single loop, clear plots and distinct 
     assert.ok(!streetOverlaps(town, item), name);
   }
   for (const car of cars) assert.ok(onRoad(nearest(town, car)));
+});
+
+test('the market and woodland displays fit on the board, with one string of lights over the road', () => {
+  const town = showcase();
+  const display = type => town.items.filter(o => o.type === type);
+  const variants = type => display(type).map(o => o.variant).sort();
+  assert.deepEqual(variants('nightMarket'), [0, 1, 2, 3, 4]);
+  assert.deepEqual(variants('woodland'), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(variants('lightPost'), [0, 0]);
+  const posts = display('lightPost');
+  for (const item of [...display('nightMarket'), ...display('woodland'), ...posts]) {
+    assert.ok(Math.abs(item.x) + radius(item.type) <= 17.5);
+    assert.ok(Math.abs(item.z) + radius(item.type) <= 14);
+  }
+  const [a, b] = posts;
+  assert.ok(posts.every(post => !('id' in post)));
+  assert.equal(a.pair, b.pair);
+  assert.ok(Number.isInteger(a.pair) && a.pair > 0 && a.pair < town.serial);
+  assert.ok(![...town.nodes, ...town.cars, ...town.items].some(o => o.id === a.pair));
+  assert.ok(distance(a, b) >= 2 && distance(a, b) <= 12);
+  assert.ok(onRoad(nearest(town, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 })));
 });
 
 test('all eight showcase services pick up and return to base in the first 35 seconds', () => {

@@ -234,17 +234,19 @@ export function makeToolbar() {
       label('tab:' + i, title, x, 0, tabWidth, i === tab ? gold : blue);
     });
     const { toys: items, start } = tabs[tab],
-      width = items.length * 200 + 36;
+      slotWidth = Math.min(200, 1400 / items.length),
+      width = items.length * slotWidth + 36;
     const left = 1070 - width / 2;
     panel(left, 98, width, 249);
     items.forEach((v, slot) => {
       const i = start + slot,
-        x = left + 18 + slot * 200,
+        x = left + 18 + slot * slotWidth,
+        center = x + slotWidth / 2,
         active = i === choices[tool];
-      button('model:' + i, x, 115, 200, 201, active ? gold : grey);
-      preview(v, x + 100, 191, 118, 'model:' + i);
-      text(v[2], x + 100, 276, 174, 35);
-      if (active) check(x + 170, 143);
+      button('model:' + i, x, 115, slotWidth, 201, active ? gold : grey);
+      preview(v, center, 191, 118, 'model:' + i);
+      text(v[2], center, 276, slotWidth - 26, 35);
+      if (active) check(x + slotWidth - 30, 143);
     });
   }
   function street({ tool, selected, lanes, direction }) {
@@ -308,6 +310,10 @@ export function makeToolbar() {
       let tip = hints[tool];
       if (selected) {
         const [type, variant] = selected;
+        if (type === 'lightPost') tip = state.lightStarted
+          ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
+          : 'Setze zwei Pfosten für die Lichterkette.';
+        if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
         if (type === 'airfield') tip = 'Setze die Startbahn auf eine große freie Fläche.';
         if (type === 'stop') tip = 'Am Straßenrand platzieren für ' + services[variant][0] + '.';
         if (type === 'depot') tip = variant === buildJob
@@ -334,8 +340,9 @@ export function makeToolbar() {
     if (menu.page === 'trial') {
       panel(289, 164, 1222, 340);
       text('Probefahrt   ·   Touren ' + state.trialTours, 900, 238, 1120, 46);
-      label('pause', state.trialPaused ? 'Weiter' : 'Pause', 320, 313, 390, grey);
-      label('close', 'Zurück zu meiner Stadt', 727, 313, 752, gold);
+      label('pause', state.trialPaused ? 'Weiter' : 'Pause', 315, 313, 257, grey);
+      label('evening', state.evening ? 'Tageslicht' : 'Abendlicht', 580, 313, 333, blue);
+      label('close', 'Zurück zu meiner Stadt', 921, 313, 564, gold);
       return;
     }
     if (menu.page === 'place') {
@@ -384,7 +391,8 @@ export function makeToolbar() {
       case 'surface': {
         label('floor', 'Boden', 323, 155, 564, height ? grey : gold);
         label('height', 'Höhe festlegen', 913, 155, 564, height ? gold : grey);
-        row('asphalt', 'Straßenbelag', roadsVisible ? 'An' : 'Aus', 276);
+        label('asphalt', 'Straßenbelag ' + (roadsVisible ? 'an' : 'aus'), 323, 276, 564, roadsVisible ? blue : grey);
+        label('evening', 'Abendlicht ' + (state.evening ? 'an' : 'aus'), 913, 276, 564, state.evening ? gold : grey);
         label('smaller', '−', 323, 399, 204, gold, smaller);
         text('Straßenbreite   ' + size + ' %', 900, 454, 645, 46);
         label('bigger', '+', 1273, 399, 204, gold, bigger);
@@ -482,6 +490,8 @@ export function makeToolbar() {
       state.direction,
       state.selected,
       state.roadStarted,
+      state.lightStarted,
+      state.evening,
       state.size,
       state.widthCm,
       state.height,

@@ -73,6 +73,17 @@ export function showcase() {
   put('neighbourhood', 4, 0, 11.39, back);
   put('construction', 0, 8.86, -12.41);
 
+  // The lights span the bend on the way to the market.
+  const pair = town.serial++;
+  for (const [x, z] of [[8.97, 4.8], [11.54, 8.64]]) {
+    town.items.push({ type: 'lightPost', variant: 0, x, z, yaw: 0, pair });
+  }
+  put('nightMarket', 0, 10.35, 11.62, 0.14);
+  put('nightMarket', 2, 13.31, 11.71, -0.26);
+  put('nightMarket', 3, 15.94, 10.22, -0.98);
+  put('nightMarket', 1, 15.97, 7.23, left);
+  put('nightMarket', 4, 12.44, -10.73, -0.52);
+
   // A small farm south of the airport.
   put('barn', 0, -11.89, 6.39, 0.5);
   put('animal', 0, -8.89, 6.61, 0.31);
@@ -81,6 +92,16 @@ export function showcase() {
   put('animal', 3, -7.46, 9.33, -0.4);
   put('animal', 4, -5.29, 1.61, 0.7);
   put('animal', 5, -5.56, -0.52, -0.8);
+
+  // Two clearings beyond the runway approaches, one beside the farm.
+  put('woodland', 1, -15.75, 10.45, 0.71);
+  put('woodland', 0, -13.69, 11.1, -0.92);
+  put('woodland', 2, -11.9, 12.36, -1.2);
+  put('woodland', 6, -15.75, 12.64);
+  put('woodland', 3, -9.62, 12.52, -0.72);
+  put('woodland', 7, -13.53, -10.88);
+  put('woodland', 4, -15.98, -10.2, 0.6);
+  put('woodland', 5, -11.47, -11.74, -0.51);
   const trees = [
     [-10.28, -2.79], [-9.68, -1.48], [-9.56, 1.03], [-4.88, 3.72],
     [9.44, -3.91], [9.63, 0.91],
@@ -88,6 +109,7 @@ export function showcase() {
     [10.76, -9.36], [14.59, -4.7], [14.45, 4.5], [10.49, 8.91],
     [7.6, 10.36], [6, 10.82], [2.06, 11.23], [-2.42, 10.69],
     [-6.19, 11.18], [-11.47, 4.04], [-13.94, 8.64], [-9.84, 10.99],
+    [-16.12, 8.68], [-16.1, -12.35], [-13.12, -12.65],
   ];
   trees.forEach(([x, z], i) => put('tree', i % 5, x, z));
   return town;

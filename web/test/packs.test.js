@@ -13,7 +13,7 @@ test('each toy has a unique save key and fits its menu and traffic footprint', (
   const keys = new Set();
   for (const tabs of Object.values(packs)) {
     for (const tab of tabs) {
-      assert.ok(tab.toys.length > 0 && tab.toys.length <= 7);
+      assert.ok(tab.toys.length > 0 && tab.toys.length <= 8);
       for (const [type, variant, label] of tab.toys) {
         const key = type + '/' + variant;
         assert.ok(!keys.has(key), key);

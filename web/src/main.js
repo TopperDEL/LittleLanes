@@ -1,3 +1,4 @@
+import { addGarland, fitsGarland, removeToy } from './garlands.js';
 import { showcase } from './showcase.js';
 import { Services, access, buildJob } from './services.js';
 import { usageLabel } from './usage.js';
@@ -213,8 +214,13 @@ function start() {
     }
     handle(points.at(-1));
   }
-  let sample, sampleTarget, trial, cityPreview;
+  let lightStart, post, sample, sampleTarget, trial, cityPreview;
+  function cancelGarland() {
+    lightStart = null;
+    if (post) post.visible = false;
+  }
   function cancel() {
+    cancelGarland();
     if (sample) {
       sample = null;
       if (trial || cityPreview) {
@@ -276,7 +282,7 @@ function start() {
     tone();
   }
   function undo() {
-    if (roadStart || drag) {
+    if (roadStart || drag || lightStart) {
       cancel();
       return;
     }
@@ -312,6 +318,7 @@ function start() {
   function choose(i) {
     if (!variants[tool]?.[i]) return;
     hideGhost();
+    cancelGarland();
     models[tool] = i;
     tone(395);
   }
@@ -362,7 +369,7 @@ function start() {
       ghost.castShadow = false;
       world.add(ghost);
     }
-    const ok = isCar ? onRoad(hit, 0.31) : allowed(obj);
+    const ok = isCar ? onRoad(hit, 0.31) : allowed(obj) && (!lightStart || fitsGarland(lightStart, obj));
     ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
     ghost.position.set(p.x, 0.13, p.z);
     if (isCar && ok) {
@@ -393,7 +400,7 @@ function start() {
       }
       const i = next.items.findIndex((o) => distance(o, p) < radius(o.type) + 0.19);
       if (i !== -1) {
-        next.items.splice(i, 1);
+        removeToy(next, i);
         return edit(next, false);
       }
       const hit = nearest(next, p);
@@ -415,6 +422,22 @@ function start() {
       const obj = plot(p, hit);
       if (next.items.length >= 200) return notify('Die Stadt ist voll.');
       if (!allowed(obj)) return notify('Wähle einen freien Platz.');
+      if (type === 'lightPost') {
+        if (next.items.length > 198) return notify('Eine Lichterkette braucht zwei freie Plätze.');
+        if (!lightStart) {
+          if (!post) {
+            post = batch(makeModel('lightPost'));
+            world.add(post);
+          }
+          post.visible = true;
+          post.position.set(obj.x, 0, obj.z);
+          lightStart = obj;
+          return notify('Wähle den zweiten Pfosten. Rot heißt, er passt hier nicht.');
+        }
+        if (!addGarland(next, lightStart, obj)) return notify('Ändere den Abstand, bis die rote Markierung verschwindet.');
+        cancelGarland();
+        return edit(next, false);
+      }
       if (type === 'stop' || type === 'depot') {
         if (!access(town, obj)) notify('Für Touren braucht dieses Modell eine Straße in der Nähe.');
       }
@@ -563,6 +586,15 @@ function start() {
       applyScale(world, sample);
       land.resizeShadows();
     },
+    toggleEvening() {
+      if (trial) {
+        sample.evening = !sample.evening;
+        land.setEvening(sample.evening);
+      } else {
+        cancel();
+        edit({ ...structuredClone(town), evening: !town.evening }, false);
+      }
+    },
     pauseTrial() {
       if (trial) trial.paused = !trial.paused;
     },
@@ -632,7 +664,9 @@ function start() {
       trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
       roadStarted: !!roadStart,
-      undo: !!(history.length || roadStart),
+      evening: !!(sample ?? town).evening,
+      lightStarted: !!lightStart,
+      undo: !!(history.length || roadStart || lightStart),
       redo: !!future.length,
     }),
   };

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { batch } from './land.js';
-import { makeModel } from './models.js';
+import { previewModel } from './models.js';
 import { packs } from './packs.js';
 
 // Draw only when the toy, angle or size changes. The XR scene and its
@@ -51,7 +51,7 @@ function turntable(canvas, renderer) {
       toy.geometry.dispose();
     }
     // Batch owns a fresh geometry. The source models and paint are shared.
-    toy = batch(makeModel(type === 'airfield' ? 'aircraft' : type, variant));
+    toy = batch(previewModel(type, variant));
     toy.material = toyPaint;
     const geo = toy.geometry;
     geo.center();

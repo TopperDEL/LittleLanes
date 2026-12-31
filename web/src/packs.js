@@ -79,12 +79,23 @@ export const packs = {
         ['stall', 0, 'Popcorn'], ['stall', 1, 'Ballons'], ['stall', 2, 'Zuckerwatte'], ['stall', 3, 'Ringwerfen'],
       ],
     },
+    {
+      id: 'night-market', title: 'Nachtmarkt',
+      toys: [
+        ['nightMarket', 0, 'Lampions'], ['nightMarket', 1, 'Laterne'],
+        ['nightMarket', 2, 'Imbiss'], ['nightMarket', 3, 'Blumenmarkt'],
+        ['nightMarket', 4, 'Leuchtreklame'], ['lightPost', 0, 'Lichterkette'],
+      ],
+    },
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },
     pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']),
     pack('city-services', 'Einsatzziele', 'stop', services.slice(0, 6).map(s => s[2])),
     pack('park', 'Stadtpark', 'park', ['Ententeich', 'Brunnen', 'Parkbank', 'Picknick', 'Schaukel', 'Rutsche', 'Kletterburg']),
+    pack('woodland', 'Waldgeflüster', 'woodland', [
+      'Fuchs', 'Reh', 'Igel', 'Eichhörnchen', 'Eule', 'Specht', 'Pilze', 'Baumstumpf',
+    ]),
   ],
 };
 

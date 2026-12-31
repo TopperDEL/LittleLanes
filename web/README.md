@@ -168,3 +168,9 @@ Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge, drei 
 ## Baustelle
 
 **Autos → Baustelle** enthält drei Fahrzeuge, eine Ziegelpalette, einen Bauplatz, einen drehenden Kran und einen Bauwagen. Kipper, Betonmischer und Baggerlader können jeweils die komplette Aufgabe übernehmen. Lege die Palette und den Bauplatz an unterschiedliche Stellen neben der Straße und setze das Fahrzeug auf die Fahrbahn. Drei Lieferungen bauen das Haus von unten nach oben. Jede Stufe wird in der eigenen Stadt gespeichert. Kran und Bauwagen sind optional. In der Probefahrt ist der Kran zu sehen. Für den eigentlichen Bauablauf setzt du einen eigenen Bauplatz.
+
+## Nachtmarkt und Waldgeflüster
+
+- Unter **Häuser → Nachtmarkt** kannst du Lampions, eine Laterne, einen Imbiss, einen Blumenmarkt und einen Leuchtpfeil aufstellen. Die **Lichterkette** spannst du zwischen zwei Punkten. Die Pfosten brauchen jeweils einen freien Platz und dürfen bei 35 % Größe rund 9 bis 52 cm auseinanderstehen. Eine Straße darf unter der Kette hindurchführen. **Zurück** bricht den ersten Pfosten ab. Mit dem Radierer entfernst du an einem der beiden Enden die ganze Kette.
+- Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Beide Probefahrten haben einen eigenen Schalter.
+- Unter **Natur → Waldgeflüster** findest du sechs Waldtiere sowie Pilze und einen Baumstumpf. Alle acht Modelle sind frei platzierbar. In der Probefahrt findest du sie in zwei Baumgruppen beim Bauernhof und hinter dem Flughafen.

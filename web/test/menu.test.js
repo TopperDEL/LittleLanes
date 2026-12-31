@@ -307,12 +307,13 @@ test('each pack tab can be hit and remembers the selection when reopened', (t) =
       tap(x, 525);
       assert.ok(labels.includes(tab.title));
       tap(1070 + (i + 0.5 - tabs.length / 2) * width, 54);
-      const left = 1070 - 100 * tab.toys.length;
+      const step = Math.min(200, 1400 / tab.toys.length);
+      const left = 1070 - step * tab.toys.length / 2;
       for (const [j, toy] of tab.toys.entries()) {
         assert.ok(labels.includes(toy[2]));
-        assert.equal(hit(left + 100 + j * 200, 190), 'model:' + (tab.start + j));
+        assert.equal(hit(left + (0.5 + j) * step, 190), 'model:' + (tab.start + j));
       }
-      tap(left + 100, 190);
+      tap(left + step / 2, 190);
       assert.equal(state.choices[tool], tab.start);
       tap(x, 525);
       assert.equal(menu.tab, i);
@@ -536,4 +537,26 @@ test('the previous unsaved layout can be reopened in-session without replacing t
   assert.equal(opened[1].layout.height, 0.72);
   assert.equal(store.read(entry.id).height, 0.1);
   assert.equal(store.list().length, 1);
+});
+
+test('evening lights have a dedicated button in the surface dialog and trial', t => {
+  const { tap, hit, menu, labels, draw, state } = canvasUI(t);
+  menu.api.toggleEvening = () => { state.evening = !state.evening; };
+  tap(83, 248);
+  tap(732, 181);
+  assert.equal(hit(1160, 330), 'evening');
+  tap(1160, 330);
+  assert.ok(labels.includes('Abendlicht an'));
+  tap(1160, 330);
+  assert.ok(labels.includes('Abendlicht aus'));
+  menu.close();
+  menu.choose('settings');
+  menu.choose('town');
+  menu.choose('tour');
+  menu.place();
+  draw();
+  assert.equal(hit(741, 370), 'evening');
+  tap(741, 370);
+  assert.ok(labels.includes('Tageslicht'));
+  assert.equal(menu.page, 'trial');
 });

@@ -1,3 +1,5 @@
+import { nightMarket, lightPost, garland } from './night-market.js';
+import { woodland } from './woodland.js';
 import { construction } from './construction.js';
 import { site, supplies } from './build-site.js';
 import { builder } from './builders.js';
@@ -126,7 +128,7 @@ function hedge(g, x, z) {
 
 function windowPane(g, x, y, z, w, h) {
   box(g, cream, x, y, z, w + 0.08, h + 0.08, 0.053);
-  box(g, glass, x, y, z + 0.029, w, h, 0.03);
+  box(g, glass, x, y, z + 0.029, w, h, 0.03).userData.window = true;
   box(g, sky, x, y + h * 0.09, z + 0.039, w - 0.045, h * 0.7, 0.023);
   box(g, cream, x, y, z + 0.051, 0.029, h, 0.025);
   box(g, cream, x, y - h / 2 - 0.031, z + 0.046, w + 0.118, 0.068, 0.121);
@@ -149,7 +151,7 @@ function cottage(g, variant) {
   round(g, glass, 0, 1.294, 0.395, 0.095, 0.03).rotation.x = Math.PI / 2;
   box(g, cream, 0, 0.495, 0.371, 0.44, 0.75, 0.081);
   box(g, door, 0, 0.473, 0.414, 0.349, 0.674, 0.056);
-  box(g, glass, 0, 0.669, 0.447, 0.212, 0.149, 0.017);
+  box(g, glass, 0, 0.669, 0.447, 0.212, 0.149, 0.017).userData.window = true;
   box(g, gold, 0.098, 0.453, 0.455, 0.047, 0.047, 0.046);
   box(g, cream, 0, 0.138, 0.498, 0.532, 0.129, 0.253);
   for (let i = 0; i < 2; i++) box(g, 0xf4deaf, 0, 0.09, 0.76 + 0.235 * i, 0.443, 0.036, 0.189);
@@ -200,7 +202,7 @@ function shop(g) {
     hedge(g, s * 1.072, 0.862);
   }
   box(g, cream, 0, 0.539, 0.509, 0.543, 0.882, 0.092);
-  box(g, glass, 0, 0.509, 0.56, 0.411, 0.818, 0.061);
+  box(g, glass, 0, 0.509, 0.56, 0.411, 0.818, 0.061).userData.window = true;
   box(g, sky, 0, 0.607, 0.602, 0.342, 0.532, 0.022);
   for (let i = -5; i <= 5; i++) {
     const stripe = i % 2 === 0 ? cream : coral;
@@ -295,7 +297,7 @@ function car(g, variant) {
 const parts = { box, round, group, leaves };
 const makers = {
   house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
-  aircraft, airport, airfield, ride, stall, park, construction,
+  aircraft, airport, airfield, ride, stall, park, construction, nightMarket, lightPost, woodland,
   depot: (g, i) => (i === buildJob ? site : i < 6 ? depot : specialDepot)(g, i, parts),
   stop: (g, i) => (i === buildJob ? supplies : i < 6 ? stop : specialStop)(g, i, parts),
 };
@@ -309,5 +311,20 @@ export function makeModel(type, variant = 0) {
     plane.name = 'plane';
     aircraft(plane, variant, parts);
   }
+  return model;
+}
+
+export function makeGarland(length) {
+  const model = new THREE.Group();
+  garland(model, length, parts);
+  return model;
+}
+
+export function previewModel(type, variant) {
+  if (type !== 'lightPost') return makeModel(type === 'airfield' ? 'aircraft' : type, variant);
+  const model = makeGarland(4);
+  const end = makeModel('lightPost');
+  end.position.x = 4;
+  model.add(makeModel('lightPost'), end);
   return model;
 }

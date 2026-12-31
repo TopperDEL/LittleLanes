@@ -88,3 +88,24 @@
     min-height: 5.8em;
   }
 }
+
+#town-tour button.evening-toggle {
+  font-size: 16px;
+  padding: 0 11px;
+}
+#town-tour .evening-toggle[aria-pressed="true"] {
+  background: #39417c;
+  color: #fff3c9;
+}
+#town-tour canvas.evening {
+  background: radial-gradient(ellipse at 50% 93%, #c66f77, #504c82 47%, #222b53);
+}
+@media (max-width: 425px), (max-height: 520px) and (min-width: 600px) {
+  #town-tour .tour-header { gap: 5px; }
+  #town-tour h2 { font-size: 22px; }
+  #town-tour button.evening-toggle { padding: 0 7px; font-size: 14px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  #town-tour .tour-header { flex-wrap: wrap; }
+  #town-tour .evening-toggle { order: 1; width: 100%; }
+}

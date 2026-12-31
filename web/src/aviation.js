@@ -98,9 +98,9 @@ function tower(g, { round, box, group }) {
   round(g, white, 0, 1.005, 0, 0.497, 1.68, 0.84, 8);
   box(g, blue, 0, 0.484, 0.464, 0.244, 0.61, 0.069);
   for (let i = 0; i < 3; i++)
-    box(g, glass, 0, 0.968 + i * 0.249, 0.452 - i * 0.012, 0.257, 0.123, 0.056);
+    box(g, glass, 0, 0.968 + i * 0.249, 0.452 - i * 0.012, 0.257, 0.123, 0.056).userData.window = true;
   round(g, red, 0, 1.793, 0, 0.59, 0.124, 1.22, 8);
-  round(g, glass, 0, 2.088, 0, 0.71, 0.478, 1.15, 8);
+  round(g, glass, 0, 2.088, 0, 0.71, 0.478, 1.15, 8).userData.window = true;
   for (let i = 0; i < 8; i++) {
     const frame = group(g, 0, 2.088, 0);
     frame.rotation.y = (i * Math.PI) / 4;
@@ -117,12 +117,12 @@ function tower(g, { round, box, group }) {
 
 function hangar(g, { box }) {
   box(g, 0xd4e2eb, 0, 0.53, -0.162, 2.28, 0.936, 1.72);
-  box(g, glass, 0, 0.52, 0.698, 1.94, 0.878, 0.06);
+  box(g, glass, 0, 0.52, 0.698, 1.94, 0.878, 0.06).userData.window = true;
   for (const s of sides) {
     box(g, blue, s * 0.994, 0.505, 0.749, 0.181, 0.876, 0.097);
     box(g, yellow, s * 0.956, 0.139, 0.94, 0.135, 0.147, 0.143);
     for (let i = 0; i < 4; i++)
-      box(g, glass, s * 1.142, 0.734, -0.746 + i * 0.381, 0.025, 0.236, 0.283);
+      box(g, glass, s * 1.142, 0.734, -0.746 + i * 0.381, 0.025, 0.236, 0.283).userData.window = true;
   }
   // The gable follows the roof panels so the trim hides the joints.
   for (let i = -4; i <= 4; i++) {
@@ -140,7 +140,7 @@ function hangar(g, { box }) {
 }
 
 function terminal(g, { box, round }) {
-  box(g, glass, 0, 0.654, -0.284, 2.251, 1.179, 1.371);
+  box(g, glass, 0, 0.654, -0.284, 2.251, 1.179, 1.371).userData.window = true;
   for (let i = -3; i <= 3; i++)
     box(g, white, i * 0.363, 0.648, 0.409, 0.051, 1.18, 0.075);
   box(g, white, 0, 1.255, -0.284, 2.466, 0.135, 1.522, 0.057);

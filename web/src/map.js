@@ -196,7 +196,10 @@ export function simplify(samples, tolerance = 0.18) {
     : [a, b];
 }
 
-const footprints = { tree: 0.51, animal: 0.85, stop: 0.65, ride: 1.65, park: 1.4, airfield: 4.18 };
+const footprints = {
+  tree: 0.51, animal: 0.85, stop: 0.65, ride: 1.65, park: 1.4, airfield: 4.18,
+  woodland: 0.85, lightPost: 0.36, nightMarket: 1.36,
+};
 export const radius = (type) => footprints[type] ?? 1.28;
 // Reserve a narrow approach on both sides only where planes fly low.
 export function inApproach(strip, toy) {

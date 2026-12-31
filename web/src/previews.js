@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { makeModel } from './models.js';
+import { previewModel } from './models.js';
 import { batch } from './land.js';
 
 // Cache one geometry per toy. A selected model may appear twice at once.
@@ -9,7 +9,7 @@ export function makePreviews() {
   function model(variant, height) {
     if (!cache.has(variant)) {
       const [type, index] = variant;
-      const { geometry } = batch(makeModel(type === 'airfield' ? 'aircraft' : type, index));
+      const { geometry } = batch(previewModel(type, index));
       geometry.rotateY(type === 'car' || type === 'airfield' ? -0.91 : -0.41);
       geometry.rotateX(0.38);
       geometry.center();
