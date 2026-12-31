@@ -48,3 +48,23 @@ test('aircraft follow runway orientation, survive edits, and disappear with thei
   land.rebuild(town);
   assert.equal(world.getObjectByName('aircraft'), undefined);
 });
+
+test('all fairground rides turn, and cabins stay level on a rotated wheel', (t) => {
+  globalThis.document = { createElement: () => ({}) };
+  t.after(() => delete globalThis.document);
+  const world = new Group();
+  const land = landscape(world, new DirectionalLight());
+  const town = blank();
+  for (const variant of [0, 1, 2]) town.items.push({ type: 'ride', variant, x: variant * 5, z: 0, yaw: 0.7 });
+  land.rebuild(town);
+  const motors = world.getObjectsByProperty('name', 'motor');
+  assert.equal(motors.length, 3);
+  assert.equal(motors[0].children.length, 8);
+  land.step(3);
+  world.updateMatrixWorld(true);
+  assert.ok(motors[0].rotation.z > 0);
+  assert.ok(motors[1].rotation.y > 0 && motors[2].rotation.y < 0);
+  for (const cabin of motors[0].children) assert.ok(Math.abs(cabin.matrixWorld.elements[5] - 1) < 1e-6);
+  land.rebuild(blank());
+  assert.equal(world.getObjectByName('motor'), undefined);
+});

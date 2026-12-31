@@ -230,7 +230,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     }
     feedback = null;
     if (menu.page === 'place' && !room.locked) {
-      if (hit && !hit.tooFar && api.placeSample()) menu.close();
+      if (hit && !hit.tooFar) menu.place();
       return;
     }
     if (menu.page === 'height' && !room.locked) return measure(frame, inputSource);

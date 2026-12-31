@@ -50,6 +50,13 @@ export const packs = {
       ],
     },
     pack('city-services', 'Stationen', 'depot', services.map(s => s[1])),
+    {
+      id: 'fairground', title: 'Jahrmarkt',
+      toys: [
+        ['ride', 0, 'Riesenrad'], ['ride', 1, 'Karussell'], ['ride', 2, 'Tassenfahrt'],
+        ['stall', 0, 'Popcorn'], ['stall', 1, 'Ballons'], ['stall', 2, 'Zuckerwatte'], ['stall', 3, 'Ringwerfen'],
+      ],
+    },
   ],
   tree: [
     { id: 'base', title: 'Bäume', toys: base.tree },

@@ -1,3 +1,5 @@
+import { ride } from './fairground.js';
+import { stall } from './stalls.js';
 import { serviceCar } from './service-cars.js';
 import { depot, stop } from './depots.js';
 import { services, firstServiceCar } from './services.js';
@@ -281,7 +283,7 @@ function car(g, variant) {
 }
 
 const parts = { box, round, group, leaves };
-const makers = { house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal, aircraft, airport, airfield, depot, stop };
+const makers = { house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal, aircraft, airport, airfield, depot, stop, ride, stall };
 
 export function makeModel(type, variant = 0) {
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);

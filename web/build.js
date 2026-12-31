@@ -23,7 +23,7 @@ const css =
       return `@font-face{font-family:${font};font-weight:${weight};src:url(data:font/woff2;base64,${data}) format("woff2")}`;
     })
     .join('\n') + read('src/ui.css', 'utf8').replace('room.jpg', 'data:image/jpeg;base64,' + art) +
-  read('src/showroom.css', 'utf8');
+  read('src/showroom.css', 'utf8') + read('src/tour.css', 'utf8');
 const licenses = ['three', '@fontsource/nunito', '@fontsource/fredoka']
   .map((pkg) => pkg + '\n' + read('node_modules/' + pkg + '/LICENSE', 'utf8'))
   .join('\n');

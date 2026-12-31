@@ -325,6 +325,13 @@ export function makeToolbar() {
   }
   function dialog(state, menu, hint) {
     const { locked, height, size, smaller, bigger, widthCm, depth, roadsVisible, hasSave } = state;
+    if (menu.page === 'trial') {
+      panel(289, 164, 1222, 340);
+      text('Probefahrt   ·   Touren ' + state.trialTours, 900, 238, 1120, 46);
+      label('pause', state.trialPaused ? 'Weiter' : 'Pause', 320, 313, 390, grey);
+      label('close', 'Zurück zu meiner Stadt', 727, 313, 752, gold);
+      return;
+    }
     if (menu.page === 'place') {
       panel(289, 164, 1222, 340);
       text('Auf Boden oder Tisch zielen, dann pinchen.', 900, 238, 1120, 42);
@@ -422,9 +429,10 @@ export function makeToolbar() {
         break;
       case 'town':
         if (state.stats && !locked) text(state.stats, 900, 652, 1100, 37);
-        label('restore', 'Stand vom Spielstart laden', 323, 177, 1154, grey, hasSave);
-        label('sample', 'Beispielstadt öffnen', 323, 331, 1154, grey, !locked);
-        label('empty', 'Stadt leeren', 323, 508, 1154, '#ffe0d3', !locked && state.occupied);
+        label('tour', 'Probefahrt mit allen Packs', 323, 140, 1154, gold, !locked);
+        label('restore', 'Stand vom Spielstart laden', 323, 255, 1154, grey, hasSave);
+        label('sample', 'Beispielstadt öffnen', 323, 370, 1154, grey, !locked);
+        label('empty', 'Stadt leeren', 323, 485, 1154, '#ffe0d3', !locked && state.occupied);
         break;
       case 'confirm': {
         const [question, answer] = confirmations[menu.pending];
@@ -444,6 +452,8 @@ export function makeToolbar() {
       menu.page,
       menu.tab,
       menu.page === 'town' && state.stats,
+      state.trialTours,
+      state.trialPaused,
       menu.pending,
       menu.diagnostics,
       menu.range,

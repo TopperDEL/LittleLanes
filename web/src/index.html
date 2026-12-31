@@ -31,11 +31,12 @@
 <button id="copy" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>Spiel-Link kopieren</button>
 <button id="help">So geht’s</button>
 </div>
-<button id="show-toys">Spielzeug ansehen</button>
+<div class="explore"><button id="show-town">Probefahrt</button><button id="show-toys">Spielzeug ansehen</button></div>
 <p id="status">Für XR-Geräte mit Passthrough und einem Browser, der WebXR unterstützt.</p>
 <p id="toast" role="status" hidden></p>
 </section>
 </main>
+<dialog id="town-tour" aria-label="Probefahrt"></dialog>
 <dialog id="showroom" aria-label="Spielzeug ansehen"></dialog>
 <dialog id="guide">
 <button id="close" aria-label="Schließen">×</button>
@@ -46,7 +47,9 @@
 <li><b>Baumenü öffnen</b><br>Mit Controllern siehst du eine schwebende Werkzeugleiste. Nutzt du Handtracking, drehe eine Handfläche zu dir, den Daumen nach oben. Über dem Daumen erscheint das Menü. Wähle mit der anderen Hand aus und platziere damit auch nach dem Absenken weiter.</li>
 <li><b>Zielen und bauen</b><br>Zeige mit dem Controller oder der Hand auf den Boden. Drücke den Auslöser oder schließe Daumen und Zeigefinger. Setze zwei Punkte oder halte gedrückt und ziehe eine Straße.</li>
 <li><b>Spielzeuge auswählen</b><br>Tippe auf Autos, Häuser oder Natur. Über den Bildern wechselst du zwischen den Packs. Wähle ein Spielzeug aus. Autos gehören auf die Straße, alles andere auf freie Flächen. Der Radierer entfernt einzelne Dinge. Zurück macht den letzten Schritt rückgängig.</li>
+<li><b>Probefahrt</b><br>Unter Zahnrad → Meine Stadt → Probefahrt mit allen Packs kannst du die belebte Stadt im Raum platzieren und beobachten. Deine eigene Stadt bleibt erhalten.</li>
 <li><b>Stadtdienst</b><br>Zeichne eine Runde. Setze unter Häuser → Stationen den Recyclinghof und unter Natur → Einsatzziele die Tonnen direkt an den Straßenrand, mit etwas Abstand zueinander. Wähle unter Autos → Stadtdienst das Müllauto. Es hält an den Tonnen und bringt den Müll zum Hof. Nach der Rückkehr liegt bald der nächste Sack bereit. Für die anderen Dienste passen die Modelle an derselben Stelle der drei Reihen zusammen.</li>
+<li><b>Jahrmarkt</b><br>Unter Häuser → Jahrmarkt findest du drei Fahrgeschäfte und vier Stände. Das Riesenrad, das Karussell und die Tassenfahrt laufen von selbst.</li>
 <li><b>Fliegen</b><br>Unter Häuser → Fliegerei setzt du ein Flugzeug samt Startbahn auf eine große freie Fläche. Es startet, dreht eine Runde und landet wieder. Die Pausentaste hält auch Flugzeuge an.</li>
 <li><b>Straßen anpassen</b><br>Tippe die gelbe Straße noch einmal an. Jetzt kannst du Spuren und Richtung wählen. Über Straße ändern kannst du einen vorhandenen Abschnitt antippen und ändern.</li>
 <li><b>Am Zahnrad einstellen</b><br>Unter Spielfläche findest du Boden, Höhe, Straßenbreite und Straßenbelag. Unter Verdeckung wählst du, wie echte Dinge deine Stadt verdecken. Über Diagnose öffnen prüfst du die Tiefenbilder. Die Straßenmitten bleiben beim Ändern der Breite an Ort und Stelle.</li>

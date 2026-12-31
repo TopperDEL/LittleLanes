@@ -256,3 +256,21 @@ li {
     border-radius: 17px;
   }
 }
+.explore {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1.25em;
+  margin: -0.5em 0 1.1em;
+}
+.explore button {
+  padding: 8px 0;
+  box-shadow: none;
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+@media (orientation: portrait), (max-width: 650px) {
+  .explore { justify-content: center; }
+}

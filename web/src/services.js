@@ -68,18 +68,36 @@ export class Services {
       const [, station, , response] = services[job.variant];
       if (job.car != null) {
         const car = traffic.cars.find(c => c.id === job.car);
-        if (!car || !this.depots.some(d => d.variant === job.variant && d.near(car))) continue;
+        if (!car || !this.depots.some(d => d.variant === job.variant)) {
+          // A removed depot must not strand the load indefinitely.
+          job.car = null;
+          job.cooldown = 5;
+          continue;
+        }
+        // Opposite sides of one road can share the same access point.
+        if (!job.departed && job.near?.(car)) continue;
+        job.departed = true;
+        if (!this.depots.some(d => d.variant === job.variant && d.near(car))) continue;
         this.completed++;
         traffic.hold(job.car, 0.7);
-        job.car = null;
-        job.cooldown = 5;
+        // Several stops on one trip count as one return to the depot.
+        for (const load of this.stops.values()) {
+          if (load.car === car.id && load.departed) {
+            load.car = null;
+            load.cooldown = 5;
+          }
+        }
         this.announce(station + ' erreicht! Touren: ' + this.completed);
       } else if (job.near) {
         const car = traffic.cars.find(c => c.variant === job.variant + firstServiceCar && job.near(c));
         if (!car) continue;
         job.car = car.id;
+        job.departed = false;
         traffic.hold(car.id, 1.25);
-        this.announce(response + ' Nächstes Ziel: ' + station + '.');
+        const destination = this.depots.some(d => d.variant === job.variant)
+          ? ' Nächstes Ziel: ' + station + '.'
+          : ' Baue noch die Station „' + station + '“ am Straßenrand.';
+        this.announce(response + destination);
       }
     }
   }

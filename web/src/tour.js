@@ -1,0 +1,196 @@
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { showcase } from './showcase.js';
+import { batch, landscape } from './land.js';
+import { makeModel } from './models.js';
+import { Traffic } from './traffic.js';
+import { Services } from './services.js';
+
+// The tour owns its layout, simulation clock and renderer. It never opens a
+// room session or reads or updates the player's city.
+function makeTour(dialog, renderer) {
+  const canvas = renderer.domElement;
+  const message = dialog.querySelector('p');
+  const [, pause, minus, plus, reset] = dialog.querySelectorAll('button');
+  const scene = new T.Scene();
+  const world = new T.Group();
+  const sun = new T.DirectionalLight(0xffefd7, 2.24);
+  sun.position.set(-72, 104, 49);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.normalBias = 0.021;
+  sun.shadow.bias = -0.00015;
+  world.add(sun, sun.target, new T.HemisphereLight(0xfffaff, 0xd1d3da, 1.94));
+  scene.add(world);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+  const town = showcase();
+  const land = landscape(world, sun);
+  land.rebuild(town);
+  const traffic = new Traffic(town, town.cars);
+  const routes = new Services(text => { message.textContent = text; });
+  routes.sync(town, traffic.cars);
+  const cars = traffic.cars.map(car => {
+    const mesh = batch(makeModel('car', car.variant));
+    world.add(mesh);
+    return { car, mesh };
+  });
+  // The game can attach XR depth uniforms to its own batch material.
+  const paint = new T.MeshLambertMaterial({ vertexColors: true });
+  world.traverse(obj => {
+    if (obj.material === land.materials[0]) obj.material = paint;
+  });
+
+  // Bevelled play board. Its top sits just below the road and shadow layers.
+  for (const [y, color] of [[-0.31, 0xb9db7a], [-0.73, 0xf3bd70]]) {
+    const slab = new T.Mesh(
+      new RoundedBoxGeometry(35, 0.57, 28, 3, 0.28),
+      new T.MeshLambertMaterial({ color }),
+    );
+    slab.position.y = y;
+    world.add(slab);
+  }
+
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 160);
+  const view = new OrbitControls(camera, canvas);
+  view.minZoom = 0.75;
+  view.maxZoom = 5;
+  view.minPolarAngle = 0.16;
+  view.maxPolarAngle = 1.31;
+  view.rotateSpeed = 0.65;
+  const center = new T.Vector3(0, 0.8, 0);
+  view.cursor.copy(center);
+  view.maxTargetRadius = 14;
+  view.screenSpacePanning = false;
+  function home() {
+    const angle = canvas.clientWidth < canvas.clientHeight ? -1.35 : -0.3;
+    view.target.copy(center);
+    camera.position.set(45 * Math.sin(angle), 42, 45 * Math.cos(angle));
+    camera.zoom = 1;
+    view.update();
+    frameBoard();
+  }
+  function frameBoard() {
+    const aspect = canvas.clientWidth / canvas.clientHeight;
+    const angle = view.getAzimuthalAngle(), tilt = view.getPolarAngle();
+    const s = Math.abs(Math.sin(angle)), c = Math.abs(Math.cos(angle));
+    const x = 17.5 * c + 14 * s, z = 17.5 * s + 14 * c;
+    const half = Math.max(x / aspect, z * Math.cos(tilt) + 2.4 * Math.sin(tilt)) * 1.045;
+    camera.right = half * aspect;
+    camera.left = -camera.right;
+    camera.top = half;
+    camera.bottom = -half;
+    camera.updateProjectionMatrix();
+    if (paused) draw();
+  }
+  function zoom(factor) {
+    camera.zoom = T.MathUtils.clamp(camera.zoom * factor, view.minZoom, view.maxZoom);
+    frameBoard();
+  }
+  function rotate(horizontal, vertical) {
+    const orbit = new T.Spherical().setFromVector3(camera.position.clone().sub(view.target));
+    orbit.theta += horizontal;
+    orbit.phi += vertical;
+    camera.position.setFromSpherical(orbit).add(view.target);
+    view.update();
+  }
+
+  let paused = false, previous, frame;
+  function draw() {
+    if (!dialog.open || document.hidden) return;
+    for (const { car, mesh } of cars) {
+      mesh.position.set(car.x, 0.014, car.z);
+      mesh.rotation.y = car.yaw;
+    }
+    renderer.render(scene, camera);
+  }
+  function animate(now) {
+    if (!dialog.open || document.hidden || paused) return;
+    const dt = T.MathUtils.clamp((now - previous) / 1000, 0, 0.1);
+    previous = now;
+    traffic.update(dt);
+    routes.step(dt, traffic);
+    land.step(dt, routes.stops);
+    draw();
+    frame = requestAnimationFrame(animate);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    if (!dialog.open || document.hidden) return;
+    if (paused) return draw();
+    previous = performance.now();
+    frame = requestAnimationFrame(animate);
+  }
+  function resize() {
+    if (!dialog.open || !canvas.clientWidth || !canvas.clientHeight) return;
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    frameBoard();
+  }
+  view.addEventListener('change', frameBoard);
+  new ResizeObserver(resize).observe(canvas);
+  document.addEventListener('visibilitychange', sync);
+  dialog.onclose = sync;
+  pause.onclick = () => {
+    paused = !paused;
+    pause.textContent = paused ? 'Weiter' : 'Pause';
+    sync();
+  };
+  plus.onclick = () => zoom(1.25);
+  minus.onclick = () => zoom(0.8);
+  reset.onclick = home;
+  canvas.onkeydown = event => {
+    switch (event.key) {
+      case 'ArrowLeft': rotate(0.2, 0); break;
+      case 'ArrowRight': rotate(-0.2, 0); break;
+      case 'ArrowUp': rotate(0, -0.1); break;
+      case 'ArrowDown': rotate(0, 0.1); break;
+      case '-': zoom(0.8); break;
+      case '+': zoom(1.25); break;
+      case 'Home': home(); break;
+      case ' ': pause.click(); break;
+      default: return;
+    }
+    event.preventDefault();
+  };
+  home();
+  return () => { resize(); sync(); };
+}
+
+export function setupTour() {
+  const dialog = document.getElementById('town-tour');
+  let start;
+  document.getElementById('show-town').onclick = () => {
+    if (start) {
+      dialog.showModal();
+      return start();
+    }
+    dialog.innerHTML = `
+      <div class="tour-header">
+        <h2>Probefahrt</h2>
+        <button aria-label="Schließen" autofocus>×</button>
+      </div>
+      <canvas tabindex="0" aria-label="Stadtansicht mit Maus oder Pfeiltasten drehen"></canvas>
+      <div class="tour-bar">
+        <p>Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.</p>
+        <button>Pause</button>
+        <button aria-label="Verkleinern">−</button>
+        <button aria-label="Vergrößern">+</button>
+        <button aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">↺</button>
+      </div>`;
+    dialog.querySelector('button').onclick = () => dialog.close();
+    dialog.showModal();
+    let renderer;
+    try {
+      renderer = new T.WebGLRenderer({ canvas: dialog.querySelector('canvas'), alpha: true, antialias: true });
+    } catch {
+      dialog.querySelector('canvas').replaceWith('Für die Probefahrt braucht dein Browser WebGL 2.');
+      dialog.querySelector('.tour-bar').remove();
+      return;
+    }
+    start = makeTour(dialog, renderer);
+    start();
+  };
+}

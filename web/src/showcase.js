@@ -1,0 +1,86 @@
+import { addPath, blank, point } from './map.js';
+import { firstServiceCar } from './services.js';
+
+// The inner lane runs clockwise past six pickup points and their depots.
+// The outer lane carries ordinary traffic in the other direction.
+export function showcase() {
+  const town = { ...blank(), size: 35 };
+  const loop = [];
+  function corner(x, z, quarter) {
+    for (let i = 0; i <= 8; i++) {
+      const a = (quarter + i / 8) * Math.PI / 2;
+      loop.push(point(x + 3 * Math.cos(a), z + 3 * Math.sin(a)));
+    }
+  }
+  corner(-5, -3.5, 2);
+  corner(9, -3.5, 3);
+  corner(9, 3.5, 0);
+  corner(-5, 3.5, 1);
+  addPath(town, [...loop, loop[0]]);
+
+  function put(type, variant, x, z, yaw = 0) {
+    const item = { type, variant, x, z, yaw };
+    if (type === 'stop' || type === 'airfield') item.id = town.serial++;
+    town.items.push(item);
+  }
+  function drive(variant, x, z) {
+    town.cars.push({ id: town.serial++, variant, x, z });
+  }
+
+  // Stagger the vehicles so the first jobs start a few seconds apart.
+  const left = -Math.PI / 2,
+    back = Math.PI;
+  const routes = [
+    // Pickup, depot, vehicle, direction the buildings face.
+    [[-3.9, -8.55], [0.4, -9.2], [-5, -6.08], 0],
+    [[4.2, -8.55], [8.6, -9.2], [-0.6, -6.08], 0],
+    [[14, -2.75], [14.68, 1.65], [2.7, -6.08], left],
+    [[7.9, 8.55], [3.8, 9.2], [8.6, -6.08], back],
+    [[-0.3, 8.55], [-4.5, 9.2], [11.58, -2.8], back],
+    [[-10.05, 2.9], [-5.24, -2.8], [11.58, 3.5], -left],
+  ];
+  routes.forEach(([stop, depot, vehicle, yaw], i) => {
+    put('stop', i, ...stop, yaw);
+    put('depot', i, ...depot, i === 5 ? left : yaw);
+    drive(firstServiceCar + i, ...vehicle);
+  });
+  drive(5, -0.75, -6.92);
+  drive(6, 12.42, 0.15);
+  drive(8, 2.7, 6.92);
+  drive(10, -8.42, -0.6);
+
+  // Main square. Leave a promenade between the rides and the food stalls.
+  put('ride', 1, -1.65, -2.12);
+  put('ride', 0, 2.35, -2.49);
+  put('ride', 2, 6.4, -2.12);
+  for (let i = 0; i < 4; i++) put('stall', i, -2.23 + i * 3.04, 2.56);
+
+  // The return leg of the biplane passes over the west side of the loop.
+  put('airfield', 0, -14.2, 0);
+  put('airport', 0, -11.18, -5.36, -0.7);
+  put('airport', 2, -11.45, -8.64, -0.2);
+  put('neighbourhood', 0, -7.06, -8.63, 0.46);
+  put('neighbourhood', 1, 4.47, -11.23);
+  put('neighbourhood', 2, 13.23, -7.64, -0.8);
+  put('neighbourhood', 3, 13.23, 7.64, -2.31);
+  put('neighbourhood', 4, 0, 11.39, back);
+
+  // A small farm south of the airport.
+  put('barn', 0, -11.89, 6.39, 0.5);
+  put('animal', 0, -8.89, 6.61, 0.31);
+  put('animal', 1, -11.81, 9.35, 1.17);
+  put('animal', 2, -9.55, 9.12, -0.76);
+  put('animal', 3, -7.46, 9.33, -0.4);
+  put('animal', 4, -5.29, 1.61, 0.7);
+  put('animal', 5, -5.56, -0.52, -0.8);
+  const trees = [
+    [-10.28, -2.79], [-9.68, -1.48], [-9.56, 1.03], [-4.88, 3.72],
+    [9.44, -3.22], [10.08, -1.84], [9.54, 2.48], [9.63, 1.01],
+    [-9.68, -10.66], [-2.26, -10.01], [2.28, -10.79], [6.55, -10.25],
+    [10.76, -9.36], [14.59, -4.7], [14.45, 4.5], [10.49, 8.91],
+    [7.6, 10.36], [6, 10.82], [2.06, 11.23], [-2.42, 10.69],
+    [-6.19, 11.18], [-11.47, 4.04], [-13.94, 8.64], [-9.84, 10.99],
+  ];
+  trees.forEach(([x, z], i) => put('tree', i % 5, x, z));
+  return town;
+}
