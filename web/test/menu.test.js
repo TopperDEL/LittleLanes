@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BuildMenu } from '../src/menu.js';
 import { makeToolbar } from '../src/toolbar.js';
 import { packs } from '../src/packs.js';
+import { demo } from '../src/map.js';
 
 function setup() {
   const calls = [];
@@ -352,4 +353,187 @@ test('the open pack tour stays modal and always goes back without replacing the 
     assert.equal(menu.page, 'build');
   }
   assert.deepEqual(calls, ['tour', 'pauseTrial', 'cancel', 'tour', 'pauseTrial', 'cancel']);
+});
+
+// Exercise the real CityStore, menu controller and raised buttons together.
+// Only browser storage, the live XR poses and scene replacement are simulated.
+function cityUI(t) {
+  const ui = canvasUI(t);
+  const { menu, tap } = ui;
+  const store = menu.library.store;
+  const records = new Map(), anchors = new Map(), opened = [];
+  store.storage = {
+    get length() { return records.size; },
+    key: i => [...records.keys()][i],
+    setItem: (key, value) => records.set(key, value),
+    getItem: key => records.get(key) ?? null,
+    removeItem: key => records.delete(key),
+  };
+  const town = { ...demo(), height: 0.72, handleId: 'desk' };
+  const world = { position: { y: 0 } };
+  Object.assign(menu.api, {
+    snapshot: () => structuredClone(town),
+    notify() {},
+    previewCity() {},
+    moveSample() {},
+  });
+  Object.assign(menu.room, {
+    cities: {
+      clear() {},
+      setEntries() {},
+      here: id => anchors.has(id),
+      located: id => anchors.get(id),
+    },
+    world,
+    beginPlacement(y) { world.position.y = y; },
+    cancelPlacement() { world.position.y = town.height; },
+    openCity(layout, match) { opened.push({ layout, match }); },
+  });
+  function townMenu() {
+    tap(83, 248);
+    tap(900, 406);
+    assert.equal(menu.page, 'town');
+  }
+  return { ...ui, townMenu, town, store, anchors, opened };
+}
+
+test('XR keyboard saves a named city and a repeated save pinch cannot overwrite it', t => {
+  const { tap, hit, menu, labels, townMenu, store, town } = cityUI(t);
+  townMenu();
+  tap(600, 193);
+  assert.equal(hit(1444, 614), null);
+  tap(260, 374);  // A
+  tap(1476, 261); // ü
+  tap(292, 614);  // digits
+  tap(361, 261);  // 2
+  assert.ok(labels.includes('Aü2▏'));
+  tap(1444, 614);
+  assert.equal(menu.page, 'build');
+  const [entry] = store.list();
+  assert.equal(entry.name, 'Aü2');
+  town.height = 0.93;
+  townMenu();
+  tap(600, 193);
+  tap(1444, 614);
+  assert.notEqual(hit(1444, 614), 'replaceCity');
+  assert.equal(store.read(entry.id).height, 0.72);
+  tap(560, 435);
+  assert.equal(menu.library.view, 'name');
+  tap(1444, 614);
+  tap(1224, 435);
+  assert.equal(store.list().length, 1);
+  assert.equal(store.read(entry.id).height, 0.93);
+});
+
+test('named cities repaint when room matches change and filter across pages', t => {
+  const { townMenu, store, town, anchors, hit, tap, labels, draw, opened } = cityUI(t);
+  for (let i = 0; i < 5; i++) store.save('Ort ' + i, { ...town, handleId: 'room-' + i });
+  const entries = store.list();
+  const local = entries[4];
+  townMenu();
+  tap(1193, 193);
+  assert.equal(hit(600, 195), 'city:' + entries[0].id);
+  tap(1452, 630);
+  assert.equal(hit(600, 195), 'city:' + local.id);
+  assert.ok(!labels.includes('Hier erkannt'));
+  const pose = { x: 1, z: 2 };
+  anchors.set(local.handleId, pose);
+  draw();
+  assert.ok(labels.includes('Hier erkannt'));
+  tap(540, 630);
+  assert.ok(labels.includes('Alle Städte'));
+  assert.equal(hit(600, 195), 'city:' + local.id);
+  assert.equal(hit(600, 302), null);
+  assert.equal(hit(1452, 630), null);
+  anchors.clear();
+  draw();
+  assert.equal(hit(600, 195), null);
+  tap(540, 630);
+  assert.equal(hit(600, 195), 'city:' + entries[0].id);
+  tap(600, 195);
+  assert.equal(hit(578, 615), null);
+  anchors.set(entries[0].handleId, pose);
+  draw();
+  assert.equal(hit(578, 615), 'original');
+  tap(578, 615);
+  assert.deepEqual(opened, [{ layout: store.read(entries[0].id), match: pose }]);
+});
+
+test('when tracking is lost, city placement remains available without changing the saved anchor', t => {
+  const { townMenu, store, town, state, menu, draw, hit, tap, opened } = cityUI(t);
+  const entry = store.save('Ferien', town);
+  state.locked = state.canMove = true;
+  menu.sync();
+  draw();
+  townMenu();
+  assert.equal(hit(600, 193), null);
+  tap(1193, 193);
+  tap(600, 195);
+  assert.equal(hit(578, 615), null);
+  tap(1224, 615);
+  assert.ok(menu.placing);
+  tap(1182, 372);
+  assert.equal(menu.room.world.position.y, 0.72);
+  tap(591, 372);
+  assert.ok(!menu.placing);
+  assert.equal(opened.length, 0);
+  tap(1224, 615);
+  menu.place({ x: 2, z: 3 });
+  assert.equal(menu.page, 'build');
+  assert.deepEqual(opened, [{ layout: { ...town, handleId: null, height: 0 }, match: null }]);
+  assert.deepEqual(store.read(entry.id), town);
+});
+
+test('removing a named copy needs a second target and protects newer versions and sibling saves', t => {
+  const { townMenu, hit, tap, store, town, menu, opened } = cityUI(t);
+  const a = store.save('Birkenweg', town);
+  store.save('Eichenweg', town);
+  townMenu();
+  tap(1193, 193);
+  const first = store.list()[0];
+  const sibling = store.list()[1];
+  tap(600, 195);
+  tap(900, 478);
+  assert.notEqual(hit(900, 478), 'confirmRemove');
+  tap(562, 615);
+  assert.equal(store.list().length, 2);
+  tap(900, 478);
+  store.save(first.name, town, first);
+  tap(1224, 615);
+  assert.match(menu.library.error, /geändert/);
+  assert.deepEqual(store.read(a.id), town);
+  assert.equal(store.list().length, 2);
+  menu.close();
+  menu.choose('settings');
+  menu.choose('town');
+  menu.choose('cities');
+  for (const action of ['city:' + first.id, 'removeCity', 'confirmRemove']) menu.choose(action);
+  assert.deepEqual(store.list(), [sibling]);
+  assert.deepEqual(store.read(sibling.id), town);
+  assert.equal(opened.length, 0);
+});
+
+test('the previous unsaved layout can be reopened in-session without replacing the named snapshot', t => {
+  const { townMenu, menu, tap, store, town, opened } = cityUI(t);
+  const entry = store.save('Ferien', { ...town, height: 0.1 });
+  townMenu();
+  tap(1193, 193);
+  tap(600, 195);
+  tap(1224, 615);
+  menu.place({ x: 1, z: 2 });
+  town.height = 0.1;
+  menu.choose('settings');
+  menu.choose('town');
+  menu.choose('cities');
+  const previous = menu.library.rows().rows[0];
+  assert.ok(previous.temporary);
+  menu.choose('city:' + previous.id);
+  menu.choose('removeCity');
+  assert.equal(menu.library.view, 'detail');
+  menu.choose('elsewhere');
+  menu.choose('switchHeight');
+  menu.place({ x: 2, z: 4 });
+  assert.equal(opened[1].layout.height, 0.72);
+  assert.equal(store.read(entry.id).height, 0.1);
+  assert.equal(store.list().length, 1);
 });

@@ -27,7 +27,7 @@ Tippe auf das Zahnrad über der Bauleiste. Der Pfeil führt eine Seite zurück, 
 
 - **Spielfläche → Höhe festlegen** bringt die Stadt etwa auf den Tisch. Halte die Hand oder den Controller auf die gewünschte Höhe, ziele neben das Menü und löse erneut aus. **Boden** setzt die Ebene zurück. Hier kannst du auch die Größe ändern und den **Straßenbelag** ausblenden.
 - **Verdeckung** bestimmt, wie echte Gegenstände die Stadt verdecken. **Diagnose öffnen** zeigt die Tiefenmessung an.
-- **Meine Stadt** bietet den Stand vom Spielstart, eine Beispielstadt und **Stadt leeren** an. Über **Platz wählen** folgt die Vorschau dem Zielstrahl auf Boden oder Tisch. Mit **−** und **+** passt du die ganze Vorschau an. Erst ein Pinch oder der Auslöser am Ziel setzt sie ab. Alternativ wähle **Abbrechen**. Du kannst das Öffnen der Beispielstadt und das Leeren mit **Zurück** rückgängig machen.
+- **Meine Stadt** bietet **Speichern als …**, **Städte laden**, **Probefahrt**, **Spielstart laden**, **Beispielstadt öffnen** und **Stadt leeren** an. Bei der Beispielstadt folgt nach **Platz wählen** die Vorschau dem Zielstrahl auf Boden oder Tisch. Mit **−** und **+** passt du die ganze Vorschau an. Erst ein Pinch oder der Auslöser am Ziel setzt sie ab. Alternativ wähle **Abbrechen**. Du kannst das Öffnen der Beispielstadt und das Leeren mit **Zurück** rückgängig machen.
 - **Beenden** führt nach Bestätigung zurück zur Startseite.
 
 Halte deine Laufwege frei. Das Spiel warnt dich nicht vor Möbeln, Wänden oder Stufen.
@@ -76,11 +76,19 @@ Drehe die linke oder rechte Handfläche zu deinem Gesicht. Halte den Daumen nach
 - Für bestehende Straßen **Straße ändern** wählen und auf den Abschnitt zeigen. Der markierte Abschnitt lässt sich mit denselben Tasten sofort ändern. **Neue Straße** wechselt zurück zum Zeichnen. Die Änderung endet an Kreuzungen oder am Ende des gezeichneten Strichs. In älteren Spielständen ohne gespeicherten Strich bearbeitet man jeweils das angetippte Teilstück.
 - **Zurück** und **Vor** nehmen Änderungen zurück oder wenden sie erneut an. Wenn breitere Straßen mit Gebäuden oder Bäumen kollidieren würden, überspringt das Spiel die zu breite Einstellung.
 
+## Städte speichern und in anderen Räumen laden
+
+1. Öffne **Zahnrad → Meine Stadt → Speichern als …**. Gib mit der Hand oder dem Controller einen Namen mit bis zu 24 Zeichen ein. **Speichern** legt eine eigene Kopie an. Bei einem bereits vorhandenen Namen fragt das Spiel vor dem Ersetzen nach.
+2. Unter **Städte laden** siehst du die zuletzt gespeicherten Städte zuerst. **Hier erkannt** markiert Städte grün, deren Raumanker das Gerät gerade in höchstens acht Metern Entfernung ortet. Auch ein Anker im Nachbarzimmer kann in Reichweite sein. Mit **Nur hier erkannte** filterst du die Liste, mit **Alle Städte** kehrst du zurück.
+3. Wähle eine Stadt, um Straßenlänge, Objekte und Autos zu sehen. Bei erkanntem Anker bringt **Am alten Ort laden** sie an die gespeicherte Position und Höhe. **Neu platzieren** funktioniert für jede Stadt, auch ohne Anker. Ziele auf den Boden oder wechsle zur gespeicherten Höhe. Bestätige mit Auslöser oder Pinch. **Abbrechen** bringt dich zur Auswahl zurück.
+
+Beim Laden ersetzt die gewählte Stadt den automatischen Spielstand. Die benannte Kopie behält ihren ursprünglichen Ort und Inhalt, bis du sie ausdrücklich ersetzt. Während der Sitzung findest du den vorherigen Aufbau in der Liste unter **Vor dem Laden**. Speichere wichtige Zwischenstände vor dem Wechsel unter einem eigenen Namen. Alle Spielstände liegen im Browserprofil dieses Geräts. **Kopie löschen …** entfernt nach Bestätigung nur die ausgewählte Kopie. Die aktuelle Stadt und andere Städte am selben Ort bleiben erhalten.
+
 ## Wie die Stadt an ihrem Platz bleibt
 
 Die Straßen liegen in einem lokalen Koordinatensystem. Bei 100 % entspricht ein Meter acht Spieleinheiten. Der erste Aufbau orientiert sich am Standort und an der Blickrichtung beim Start. Nach der ersten Änderung legt Little Lanes einen Bodenanker an und speichert dessen dauerhafte Kennung zusammen mit Straßennetz, Fahrzeugen, Objekten und zusätzlicher Höhe im lokalen Browserspeicher. Es gibt einen automatisch gespeicherten Spielstand. Die App sendet keine Raumdaten an einen Server.
 
-Beim nächsten Start im selben Profil auf derselben Quest unter derselben Webadresse sucht WebXR den Anker. Nur eine verfügbare, getrackte Pose lässt die Stadt erscheinen. Die Quest kann die Position beim Wiederfinden korrigieren. Bei einer kurzen Lücke im Ankertracking bleibt die Stadt bis zu 1,2 Sekunden sichtbar, solange die Quest den Bodenbezug noch verfolgt. Bearbeiten ist in dieser Pause gesperrt. Dauert die Unterbrechung länger, blendet das Spiel die Stadt aus. **Zahnrad → Meine Stadt → Stand vom Spielstart laden** ruft nach Bestätigung den früheren Stand ab. Falls der Ort fehlt, zuerst im Raum umsehen und die Suche mit **Laden** wiederholen. Wähle **Hierher** und bestätige den Umzug, um die Stadt am aktuellen Standort nach der Blickrichtung auszurichten.
+Beim nächsten Start im selben Profil auf demselben XR-Gerät unter derselben Webadresse sucht WebXR den Anker. Nur eine verfügbare, getrackte Pose lässt die Stadt erscheinen. Das Gerät kann die Position beim Wiederfinden korrigieren. Bei einer kurzen Lücke im Ankertracking bleibt die Stadt bis zu 1,2 Sekunden sichtbar, solange das Gerät den Bodenbezug noch verfolgt. Bearbeiten ist in dieser Pause gesperrt. Dauert die Unterbrechung länger, blendet das Spiel die Stadt aus. **Zahnrad → Meine Stadt → Spielstart laden** ruft nach Bestätigung den früheren Stand ab. Falls der Ort fehlt, zuerst im Raum umsehen und die Suche mit **Laden** wiederholen. Wähle **Hierher** und bestätige den Umzug, um die Stadt am aktuellen Standort nach der Blickrichtung auszurichten.
 
 Die Ortung hängt vom Headset und den Berechtigungen ab. Ohne dauerhafte Anker bleibt der Stadtplan lokal nutzbar und muss nach einem Neustart neu platziert werden. Das Löschen der Websitedaten oder ein Wechsel von Domain, Profil oder Gerät kann den Zugriff auf den Spielstand unterbrechen. Es gibt keine Synchronisierung zwischen Geräten.
 
@@ -104,6 +112,8 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - Die Sitzung beenden, den Tab neu laden und von einer anderen Stelle mit geänderter Blickrichtung starten. Beide Wegenden und die Ausrichtung des Baums vergleichen.
 - Die eingestellte Höhe nach einem Neustart prüfen. Den Anker ein zweites Mal nach Neuzentrierung und kurzem Absetzen der Brille testen.
 - Mit Handtracking und mit Controllern einen Weg ziehen, den Bus direkt auswählen und den Belag ausblenden. Bei fehlender Ortung prüfen, ob der Spielstand erhalten bleibt.
+- Eine Stadt als „Hafen“ speichern und weiterbauen. In **Städte laden** den grünen Eintrag, Filter und Kennzahlen prüfen. Das Überschreiben abbrechen und die unveränderte Kopie laden.
+- In einem anderen Raum dieselbe Stadt neu platzieren. Einmal abbrechen, dann auf dem Boden oder in gespeicherter Höhe bestätigen. Nach Rückkehr die benannte Kopie am alten Anker und die Änderungen unter **Vor dem Laden** prüfen.
 - In **Meine Stadt** das Leeren abbrechen und neben das Menü tippen. Prüfen, dass sich die Stadt nicht verändert.
 - Eine Kurve zeichnen, einen Abzweig setzen und nur die Kurve bis zur Kreuzung auf Einbahn umstellen. Beide Pfeilrichtungen und die Spurenzahl mit tatsächlichem Verkehr vergleichen.
 - Die aktive Hand kurz aus dem Sichtfeld nehmen. Mit der anderen Hand darf keine Straße entstehen, bis die Hand bewusst gewechselt wird.
@@ -119,7 +129,7 @@ Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am 
 
 Auf der Startseite öffnet **Probefahrt** die animierte Vorführstadt ohne Headset. Mit der Maus oder einem Finger drehen, per Mausrad oder mit zwei Fingern zoomen. Mit **Pause** hält die Simulation an. Die Vorführung liest und schreibt keine Spielstände.
 
-**Zahnrad → Meine Stadt → Probefahrt mit allen Packs** öffnet eine eigene Vorführstadt. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. Die separate Funktion **Beispielstadt öffnen** ersetzt dagegen nach Bestätigung und Platzierung weiterhin die persönliche Stadt.
+**Zahnrad → Meine Stadt → Probefahrt** öffnet eine eigene Vorführstadt. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. Die separate Funktion **Beispielstadt öffnen** ersetzt dagegen nach Bestätigung und Platzierung weiterhin die persönliche Stadt.
 
 Unter **Häuser → Jahrmarkt** stehen ein Riesenrad mit acht aufrecht hängenden Gondeln, ein Pferdekarussell, die Tassenfahrt und vier Stände. Das Pausensymbol hält die Fahrgeschäfte an.
 

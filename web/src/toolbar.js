@@ -1,3 +1,4 @@
+import { drawCities } from './city-dialog.js';
 import { services, firstServiceCar, isBuilder, buildJob } from './services.js';
 import * as T from 'three';
 import { makePreviews } from './previews.js';
@@ -278,9 +279,10 @@ export function makeToolbar() {
     if (locked) {
       if (hint) message(hint, 205, 1370);
       if (canMove) {
-        panel(429, 389, 942, 170);
+        panel(429, 389, 942, 324);
         label('restore', 'Laden', 454, 416, 434, grey, hasSave);
         label('relocate', 'Hierher', 912, 416, 434, gold);
+        label('cities', 'Städte laden', 577, 578, 646, blue);
       }
       return;
     }
@@ -328,6 +330,7 @@ export function makeToolbar() {
   }
   function dialog(state, menu, hint) {
     const { locked, height, size, smaller, bigger, widthCm, depth, roadsVisible, hasSave } = state;
+    if (menu.page === 'cities') return drawCities({ panel, text, label, button, icon }, menu.library);
     if (menu.page === 'trial') {
       panel(289, 164, 1222, 340);
       text('Probefahrt   ·   Touren ' + state.trialTours, 900, 238, 1120, 46);
@@ -374,7 +377,7 @@ export function makeToolbar() {
       case 'settings':
         row('surface', 'Spielfläche', altitude + '   ›', 141, !locked);
         row('depth', 'Verdeckung', depth.label + '   ›', 248);
-        row('town', 'Meine Stadt', '›', 355, !locked || hasSave);
+        row('town', 'Meine Stadt', '›', 355);
         row('exit', 'Beenden', '›', 491);
         text('Schattenrichtung · ' + (state.light ?? 'Standard'), 900, 643, 1110, 36);
         break;
@@ -432,8 +435,10 @@ export function makeToolbar() {
         break;
       case 'town':
         if (state.stats && !locked) text(state.stats, 900, 652, 1100, 37);
-        label('tour', 'Probefahrt mit allen Packs', 323, 140, 1154, gold, !locked);
-        label('restore', 'Stand vom Spielstart laden', 323, 255, 1154, grey, hasSave);
+        label('nameCity', 'Speichern als …', 323, 140, 568, gold, !locked && state.occupied);
+        label('cities', 'Städte laden', 909, 140, 568, blue);
+        label('tour', 'Probefahrt', 323, 255, 568, grey, !locked);
+        label('restore', 'Spielstart laden', 909, 255, 568, grey, hasSave);
         label('sample', 'Beispielstadt öffnen', 323, 370, 1154, grey, !locked);
         label('empty', 'Stadt leeren', 323, 485, 1154, '#ffe0d3', !locked && state.occupied);
         break;
@@ -455,6 +460,7 @@ export function makeToolbar() {
       menu.page,
       menu.tab,
       menu.page === 'town' && state.stats,
+      menu.page === 'cities' && menu.library.paintKey,
       state.trialTours,
       state.trialPaused,
       menu.pending,

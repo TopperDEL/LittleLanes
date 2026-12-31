@@ -1,3 +1,4 @@
+import { CityLibrary } from './city-library.js';
 import { packs, variants } from './packs.js';
 
 export const confirmations = {
@@ -11,16 +12,22 @@ export const confirmations = {
 export class BuildMenu {
   constructor(api, room, depth, exit) {
     Object.assign(this, { api, room, depth, exit });
+    this.library = new CityLibrary(api, room);
     this.locked = room.locked;
     this.close();
   }
 
   close() {
     if (this.page === 'place' || this.page === 'trial') this.api.cancel();
+    if (this.page === 'cities') this.library.close();
     this.page = 'build';
     this.tab = 0;
     this.pending = null;
     this.diagnostics = this.range = false;
+  }
+
+  get placing() {
+    return this.page === 'place' || (this.page === 'cities' && this.library.view === 'placing');
   }
 
   get modal() {
@@ -31,12 +38,16 @@ export class BuildMenu {
   sync() {
     if (this.room.locked !== this.locked) {
       this.locked = this.room.locked;
-      if (!['settings', 'depth'].includes(this.page)) this.close();
+      if (!['settings', 'depth', 'cities', 'town'].includes(this.page)) this.close();
     }
     if (this.pending === 'relocate' && !this.room.canMove) this.close();
   }
 
-  place() {
+  place(hit) {
+    if (this.page === 'cities') {
+      if (this.library.place(hit) === 'close') this.close();
+      return;
+    }
     if (this.page !== 'place' || this.room.locked) return;
     const result = this.api.placeSample();
     if (result === 'trial') this.page = 'trial';
@@ -46,6 +57,23 @@ export class BuildMenu {
   choose(action) {
     const { api, room, depth } = this;
     if (action === 'close') return this.close();
+    if (this.page === 'cities') {
+      const next = this.library.choose(action);
+      if (next === 'close') this.close();
+      if (next === 'town') {
+        this.library.close();
+        this.page = 'town';
+      }
+      return;
+    }
+    if (action === 'cities' || action === 'nameCity') {
+      if (this.page !== 'town' && !(action === 'cities' && this.page === 'build' && room.canMove)) return;
+      if (this.pending || (action === 'nameCity' && (room.locked || !api.state().occupied))) return;
+      api.cancel();
+      this.library.start(action);
+      this.page = 'cities';
+      return;
+    }
     if (this.page === 'trial') {
       if (action === 'pause') api.pauseTrial();
       return;

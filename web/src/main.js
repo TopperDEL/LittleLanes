@@ -110,10 +110,12 @@ function start() {
     }
     return null;
   }
-  function save() {
+  function snapshot() {
+    return { ...town, handleId, height };
+  }
+  function save(data = snapshot()) {
     // Write the anchor handle and the layout atomically. Never save XR poses,
     // passthrough imagery, room meshes, or access tokens on a server.
-    const data = { ...town, handleId, height };
     try {
       localStorage.setItem(storage, JSON.stringify(data));
       return true;
@@ -211,13 +213,13 @@ function start() {
     }
     handle(points.at(-1));
   }
-  let sample, sampleTarget, trial;
+  let sample, sampleTarget, trial, cityPreview;
   function cancel() {
     if (sample) {
       sample = null;
-      if (trial) {
-        traffic = trial.traffic;
-        trial = null;
+      if (trial || cityPreview) {
+        traffic = cityPreview ?? trial.traffic;
+        trial = cityPreview = null;
         for (const obj of vehicles.values()) world.remove(obj);
         vehicles.clear();
         world.visible = true;
@@ -505,6 +507,34 @@ function start() {
       setTool('road');
       edit({ ...blank(), size: sizeOf(town) });
     },
+    snapshot,
+    previewCity(data) {
+      cancel();
+      cityPreview = traffic;
+      sampleTarget = null;
+      sample = data;
+      land.setRoadsVisible(true);
+      world.visible = false;
+      rebuild(true, true, sample);
+    },
+    loadCity(data) {
+      if (!save(data)) throw new Error('Speicher voll oder gesperrt. Stadt nicht geladen.');
+      // The named record stays untouched. Only the working copy autosaves.
+      sample = cityPreview = null;
+      cancel();
+      const { handleId: id, height: y, ...layout } = data;
+      handleId = id ?? null;
+      height = y ?? 0;
+      tool = 'road';
+      selected = null;
+      town = layout;
+      history.length = future.length = 0;
+      paused = false;
+      routes.clear();
+      roadsVisible = world.visible = true;
+      land.setRoadsVisible(true);
+      rebuild();
+    },
     previewSample(testPacks = false) {
       setTool('road');
       sampleTarget = null;
@@ -537,7 +567,7 @@ function start() {
       if (trial) trial.paused = !trial.paused;
     },
     placeSample() {
-      if (!sample?.offset) return false;
+      if (cityPreview || !sample?.offset) return false;
       if (trial) {
         trial.running = true;
         return 'trial';
