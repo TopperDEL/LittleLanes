@@ -323,9 +323,11 @@ export function makeToolbar() {
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
+        if (type === 'rail') tip = variant === 2 ? 'Setze den Bahnhof dicht neben das Gleis.' :
+          state.railTip || 'Ziehe ein Gleis oder tippe zwei Punkte an.';
         if (type === 'water') tip = variant
-          ? (state.waterStarted ? 'Tippe auf das Ufer des Sees.' : 'Zeichne das Ufer oder tippe Mitte und Rand an.')
-          : (state.waterStarted ? 'Tippe auf das Flussende.' : 'Ziehe einen Fluss in Fließrichtung.');
+          ? (state.lineStarted ? 'Tippe auf das Ufer des Sees.' : 'Zeichne das Ufer oder tippe Mitte und Rand an.')
+          : (state.lineStarted ? 'Tippe auf das Flussende.' : 'Ziehe einen Fluss in Fließrichtung.');
         if (type === 'alpine') {
           if (variant <= 1) tip = 'Setze Gipfel und Heliport für die Bergrettung.';
           if (variant === 3) tip = state.cableTip || 'Tippe zwei Masten an oder ziehe eine Seilbahn.';
@@ -513,7 +515,8 @@ export function makeToolbar() {
       state.lightStarted,
       state.runwayTip,
       state.cableTip,
-      state.waterStarted,
+      state.lineStarted,
+      state.railTip,
       state.evening,
       state.size,
       state.widthCm,

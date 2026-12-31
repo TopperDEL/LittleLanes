@@ -107,3 +107,15 @@ test('the mountain rescue demonstration includes a full cable line, peak and lan
     assert.ok(Math.abs(item.x) + radius(item) < 17.5 && Math.abs(item.z) + radius(item) < 14);
   }
 });
+
+test('the showcase runs a passenger train beside the airfield', () => {
+  const town = showcase();
+  assert.equal(town.rails.length, 1);
+  const traffic = new Traffic(town);
+  const [train] = traffic.rail.trains;
+  assert.equal(train.variant, 0);
+  assert.equal(train.cars.length, 3);
+  const before = train.cars[0].z;
+  for (let frame = 0; frame < 120; frame++) traffic.update(1 / 60);
+  assert.ok(train.cars[0].z > before);
+});

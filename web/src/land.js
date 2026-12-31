@@ -1,3 +1,4 @@
+import { railView } from './rail-view.js';
 import { waterView } from './water-view.js';
 import { eveningLight } from './evening.js';
 import { buildJob } from './services.js';
@@ -423,6 +424,7 @@ export function landscape(world, sun) {
     const points = [...town.nodes, ...town.items];
     for (const fence of town.fences ?? []) points.push(fence, fence.end);
     for (const shape of town.water ?? []) points.push(...shape.points);
+    for (const rail of town.rails ?? []) points.push(...rail.points, ...(rail.branch ?? []));
     shadows.visible = points.length > 0;
     if (!points.length) points.push({ x: 0, z: 0 });
     // Cover the airborne part of both mirrored turns as well as the strip.
@@ -535,6 +537,7 @@ export function landscape(world, sun) {
   const flights = skyTraffic(world, batch);
   const mountain = alpineLife(world, batch, parts);
   const water = waterView(world, batch, parts);
+  const railway = railView(world, batch, parts);
   const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
@@ -685,6 +688,7 @@ export function landscape(world, sun) {
     flights.sync(town.items);
     mountain.sync(town);
     water.sync(town);
+    railway.sync(town);
     weather.step();
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
@@ -836,7 +840,7 @@ export function landscape(world, sun) {
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
   const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
-    ...lighting.materials, ...signals.materials, ...water.materials];
+    ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
-    animals: wildlife.poses };
+    animals: wildlife.poses, showTrains: railway.step };
 }

@@ -62,6 +62,7 @@ export const packs = {
         ['construction', 0, 'Drehkran'], ['construction', 1, 'Bauwagen'],
       ],
     },
+    pack('railway', 'Eisenbahn', 'rail', ['Personenzug', 'Güterzug', 'Bahnhof', 'Weiche']),
   ],
   house: [
     { id: 'base', title: 'Dorf', toys: base.house },

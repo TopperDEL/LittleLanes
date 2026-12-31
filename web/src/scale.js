@@ -73,6 +73,9 @@ export function resized(town, step, liveCars = []) {
   });
   const next = { ...town, size, nodes, items, cars };
   if (town.fences) next.fences = town.fences.map(f => ({ ...convert(f), end: convert(f.end) }));
+  if (town.rails) next.rails = town.rails.map(rail => ({
+    ...rail, points: rail.points.map(convert), ...(rail.branch && { branch: rail.branch.map(convert) }),
+  }));
   if (town.water) next.water = town.water.map(shape => ({ ...shape, points: shape.points.map(convert) }));
   return next;
 }
@@ -83,6 +86,7 @@ export function sampleOffset(layout, target) {
   const points = [...layout.nodes, ...layout.items];
   for (const fence of layout.fences ?? []) points.push(fence, fence.end);
   for (const item of layout.items) if (item.type === 'airfield') points.push(...runwayEnds(item));
+  for (const rail of layout.rails ?? []) points.push(...rail.points, ...(rail.branch ?? []));
   const offset = {};
   for (const axis of ['x', 'z']) {
     let low = Infinity, high = -Infinity;

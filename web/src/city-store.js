@@ -1,3 +1,4 @@
+import { validRails, railConflict } from './rail.js';
 import { MAX_RUNWAY, MIN_RUNWAY } from './runway.js';
 import { distance, structureConflict } from './map.js';
 import { isAnimal } from './wildlife.js';
@@ -71,6 +72,7 @@ function valid(town) {
   if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b &&
       (e.structure === undefined || e.structure === 'bridge' || e.structure === 'tunnel'))) return false;
   if (structureConflict(town) || !validWater(town)) return false;
+  if (!validRails(town) || town.rails?.some(line => !unique(line.id))) return false;
   const known = (type, variant) => (type === 'airfield' && variant === 1) ||
     (type === 'stop' && [6, 7, 8].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
   if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
@@ -82,6 +84,7 @@ function valid(town) {
   }
   const plotsValid = items.every(item => {
     if (!point(item) || ['car', 'fence', 'water'].includes(item.type) || !known(item.type, item.variant)) return false;
+    if (item.type === 'rail' && item.variant !== 2) return false;
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;
@@ -92,7 +95,7 @@ function valid(town) {
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
-  return plotsValid && !cableConflict(town) && !waterConflict(town);
+  return plotsValid && !cableConflict(town) && !waterConflict(town) && !railConflict(town);
 }
 
 function metadata({ id, name, updated, layout }) {

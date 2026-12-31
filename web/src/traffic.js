@@ -2,6 +2,7 @@
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
 import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
 import { structureGrade } from './structures.js';
+import { RailTraffic } from './rail-traffic.js';
 
 const TICK = 1 / 60;
 const EPS = 1e-8;
@@ -329,6 +330,7 @@ const discs = () => Array.from({ length: 7 }, () => ({}));
 export class Traffic {
   constructor(graph, cars = []) {
     this.roads = lanes(graph);
+    this.rail = new RailTraffic(graph);
     this.drivers = [];
     this.cars = [];
     this.elapsed = 0;
@@ -337,6 +339,10 @@ export class Traffic {
   }
 
   get time() { return this.ticks * TICK; }
+
+  syncRails(town) {
+    this.rail.sync(town);
+  }
 
   syncSignals(nodes) {
     const active = new Set(nodes.filter(n => n.signal).map(n => n.id));
@@ -434,7 +440,7 @@ export class Traffic {
     const previous = driver.path;
     driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761);
     preview(driver, 0);
-    if (blocker(driver, this.drivers)) {
+    if (this.rail.blocked(driver.proposed[1]) || blocker(driver, this.drivers)) {
       driver.path = previous;
       return false;
     }
@@ -450,6 +456,7 @@ export class Traffic {
     while (this.elapsed >= TICK) {
       this.elapsed -= TICK;
       this.ticks++;
+      this.rail.step(TICK, this.cars, this.time);
       for (const driver of this.drivers) driver.reserved = 3;
       for (const driver of this.drivers) {
         if (driver.holdTicks > 0) {
@@ -464,7 +471,7 @@ export class Traffic {
           if (driver.wait >= 0.65 && !this.enter(driver, sourceFor(driver.spawn), 0)) driver.wait = 0.4;
           continue;
         }
-        const stop = driver.path.stopDistance(this.time);
+        const stop = Math.min(driver.path.stopDistance(this.time), this.rail.stopDistance(driver.occupied[1]));
         const speed = Math.min(speedFor(driver, this.drivers, this.time), Math.sqrt(8 * stop));
         const step = Math.min(speed * TICK, stop);
         if (step < 1e-10) {
@@ -472,6 +479,12 @@ export class Traffic {
           continue;
         }
         preview(driver, step);
+        // A turning vehicle may reach the side of a gate before it aligns
+        // with the road. Only a vehicle already inside may clear the rails.
+        if (this.rail.blocked(driver.proposed[1]) && !this.rail.blocked(driver.occupied[1])) {
+          driver.speed = driver.wait = 0;
+          continue;
+        }
         const ahead = blocker(driver, this.drivers);
         if (!ahead) {
           accept(driver);
