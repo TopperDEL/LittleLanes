@@ -1,4 +1,4 @@
-import { variants } from './ui.js';
+import { packs, variants } from './packs.js';
 
 export const confirmations = {
   sample: ['Deine Stadt durch die Beispielstadt ersetzen?', 'Platz wählen'],
@@ -18,6 +18,7 @@ export class BuildMenu {
   close() {
     if (this.page === 'place') this.api.cancel();
     this.page = 'build';
+    this.tab = 0;
     this.pending = null;
     this.diagnostics = this.range = false;
   }
@@ -134,8 +135,16 @@ export class BuildMenu {
     if (Object.hasOwn(variants, action)) {
       this.page = tool === action && this.page === 'models' ? 'build' : 'models';
       if (tool !== action) api.setTool(action);
+      const selected = api.state().choices[action];
+      this.tab = packs[action].findLastIndex((tab) => tab.start <= selected);
+    } else if (action.startsWith('tab:') && this.page === 'models') {
+      const index = Number(action.slice(4));
+      if (packs[tool]?.[index]) this.tab = index;
     } else if (action.startsWith('model:') && this.page === 'models') {
-      api.choose(Number(action.slice(6)));
+      const index = Number(action.slice(6));
+      const tab = packs[tool][this.tab];
+      if (!tab.toys[index - tab.start]) return;
+      api.choose(index);
       this.close();
     }
   }

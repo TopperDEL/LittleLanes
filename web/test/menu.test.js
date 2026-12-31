@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BuildMenu } from '../src/menu.js';
 import { makeToolbar } from '../src/toolbar.js';
-import { variants } from '../src/ui.js';
+import { packs } from '../src/packs.js';
 
 function setup() {
   const calls = [];
@@ -78,7 +78,8 @@ function setup() {
 
 test('direct model selection folds the tray and remembers a different toy in each category', () => {
   const { menu, state } = setup();
-  for (const [tool, models] of Object.entries(variants)) {
+  for (const [tool, tabs] of Object.entries(packs)) {
+    const models = tabs[0].toys;
     menu.choose(tool);
     assert.equal(menu.page, 'models');
     assert.equal(menu.modal, false);
@@ -200,7 +201,7 @@ function canvasUI(t) {
 
 test('the default bar hides technical controls, consumes disabled areas and passes through clear space', (t) => {
   const { hit, tap, state, labels } = canvasUI(t);
-  assert.deepEqual(labels, ['Straße', 'Autos', 'Häuser', 'Bäume', 'Radierer', 'Zurück', 'Zieh eine Straße.']);
+  assert.deepEqual(labels, ['Straße', 'Autos', 'Häuser', 'Natur', 'Radierer', 'Zurück', 'Zieh eine Straße.']);
   assert.equal(hit(12, 12), undefined);
   assert.equal(hit(1650, 528), null);
   assert.equal(hit(102, 248), 'settings');
@@ -287,4 +288,38 @@ test('sample preview allows resizing and cancellation without replacing the save
   menu.sync();
   assert.equal(menu.page, 'build');
   assert.deepEqual(calls.slice(-2), ['preview', 'cancel']);
+});
+
+test('each pack tab can be hit and remembers the selection when reopened', (t) => {
+  const { tap, hit, state, labels, menu } = canvasUI(t);
+  for (const [tool, tabs] of Object.entries(packs)) {
+    const x = { car: 465, house: 791, tree: 1100 }[tool];
+    const width = Math.min(440, 1420 / tabs.length);
+    for (const [i, tab] of tabs.entries()) {
+      tap(x, 525);
+      assert.ok(labels.includes(tab.title));
+      tap(1070 + (i + 0.5 - tabs.length / 2) * width, 54);
+      const left = 1070 - 100 * tab.toys.length;
+      for (const [j, toy] of tab.toys.entries()) {
+        assert.ok(labels.includes(toy[2]));
+        assert.equal(hit(left + 100 + j * 200, 190), 'model:' + (tab.start + j));
+      }
+      tap(left + 100, 190);
+      assert.equal(state.choices[tool], tab.start);
+      tap(x, 525);
+      assert.equal(menu.tab, i);
+      tap(x, 525);
+    }
+  }
+});
+
+test('a late selection from a hidden tab cannot change the active toy', () => {
+  const { menu, state } = setup();
+  menu.choose('car');
+  menu.choose('tab:1');
+  menu.choose('model:3');
+  assert.equal(state.choices.car, 0);
+  assert.equal(menu.page, 'models');
+  menu.choose('model:10');
+  assert.equal(state.choices.car, 10);
 });

@@ -196,7 +196,7 @@ export function simplify(samples, tolerance = 0.18) {
     : [a, b];
 }
 
-export const radius = (type) => (type === 'tree' ? 0.51 : 1.28);
+export const radius = (type) => (type === 'tree' ? 0.51 : type === 'animal' ? 0.85 : 1.28);
 export function blocked(p, items) {
   const r = radius(p.type);
   return !validPoint(p) || items.some((item) => distance(item, p) < r + radius(item.type));
