@@ -4,6 +4,7 @@ import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
 import { structureGrade } from './structures.js';
 import { RailTraffic } from './rail-traffic.js';
 import { FerryTraffic } from './ferry-traffic.js';
+import { ParkingTraffic } from './parking.js';
 
 const TICK = 1 / 60;
 const EPS = 1e-8;
@@ -254,17 +255,19 @@ function bodiesOverlap(a, p, b, q, alignment) {
     Math.abs(dx * q.dz - dz * q.dx) < width + a.half * cross - EPS;
 }
 
+const onLane = driver => driver.pose.ferry == null && driver.pose.parking == null;
+
 function blocker(driver, traffic) {
   const candidate = driver.proposed;
   for (const other of traffic) {
-    if (other === driver || (other.pose.ferry != null && !other.ramp)) continue;
+    if (other === driver || (!onLane(other) && !other.ramp)) continue;
     const dx = other.occupied[1].x - candidate[1].x,
       dz = other.occupied[1].z - candidate[1].z;
     if (dx * dx + dz * dz > 20) continue;
     // Reserve a crossing path only for conflicting directions. Cars in a
     // queue can move right up to each other's bumpers, including on spawn.
     const p0 = candidate[1], q0 = other.occupied[1];
-    // The turn from an outer lane crosses the ferry ramp at this dead end.
+    // The turn from an outer lane crosses the entrance at this dead end.
     if (other.ramp && p0.uTurn === other.ramp) return other;
     const alignment = p0.dx * q0.dx + p0.dz * q0.dz;
     // At a U-turn the leading vehicle can face sideways while still
@@ -312,7 +315,7 @@ function speedFor(driver, traffic, time) {
   const desired = driver.cruise * (1 + 0.045 * Math.sin(time * 0.9 + driver.pose.id));
   let speed = Math.min(desired, driver.speed + TICK * 4);
   for (const other of traffic) {
-    if (other === driver || (other.pose.ferry != null && !other.ramp)) continue;
+    if (other === driver || (!onLane(other) && !other.ramp)) continue;
     const q = other.occupied[1];
     const dx = q.x - p.x,
       dz = q.z - p.z,
@@ -336,6 +339,8 @@ export class Traffic {
     this.rail = new RailTraffic(graph);
     this.shuttles = new FerryTraffic(graph, this.roads);
     this.ferries = this.shuttles.poses;
+    this.garages = new ParkingTraffic(graph, this.roads);
+    this.parking = this.garages.poses;
     this.drivers = [];
     this.cars = [];
     this.elapsed = 0;
@@ -379,6 +384,7 @@ export class Traffic {
     const index = this.cars.findIndex((c) => c.id === id);
     if (index < 0) return false;
     this.shuttles.remove(this.drivers[index]);
+    this.garages.remove(this.drivers[index]);
     this.drivers.splice(index, 1);
     this.cars.splice(index, 1);
     return true;
@@ -388,7 +394,7 @@ export class Traffic {
   hold(id, seconds) {
     if (!Number.isFinite(seconds) || seconds <= 0) return false;
     const driver = this.drivers.find((d) => d.pose.id === id);
-    if (!driver || driver.pose.ferry != null) return false;
+    if (!driver || !onLane(driver)) return false;
     driver.holdTicks = Math.max(driver.holdTicks, Math.ceil(seconds / TICK));
     driver.speed = driver.wait = 0;
     return true;
@@ -397,7 +403,7 @@ export class Traffic {
   place(driver, deck) {
     const { pose } = driver;
     const candidates = [];
-    const nearby = this.drivers.filter(d => d !== driver && d.pose.ferry == null && dist(d.pose, pose) < 5);
+    const nearby = this.drivers.filter(d => d !== driver && onLane(d) && dist(d.pose, pose) < 5);
     let best = Infinity;
     for (const road of this.roads) {
       const t = (pose.x - road.start.x) * road.dx + (pose.z - road.start.z) * road.dz;
@@ -467,8 +473,9 @@ export class Traffic {
       this.rail.step(TICK, this.cars, this.time);
       for (const driver of this.drivers) driver.reserved = 3;
       this.shuttles.step(TICK, this);
+      this.garages.step(TICK, this);
       for (const driver of this.drivers) {
-        if (driver.pose.ferry != null) continue;
+        if (!onLane(driver)) continue;
         if (driver.holdTicks > 0) {
           driver.holdTicks--;
           continue;
@@ -477,13 +484,13 @@ export class Traffic {
         // upstream only when there is enough room for both body and route.
         if (driver.path.at >= driver.path.limit) {
           driver.speed = 0;
-          if (driver.path.road.port) continue;
+          if (driver.path.road.port != null) continue;
           driver.wait += TICK;
           if (driver.wait >= 0.65 && !this.enter(driver, sourceFor(driver.spawn), 0)) driver.wait = 0.4;
           continue;
         }
         const stop = Math.min(driver.path.stopDistance(this.time), this.rail.stopDistance(driver.occupied[1]),
-          driver.path.road.port ? driver.path.limit - driver.path.at : Infinity);
+          driver.path.road.port != null ? driver.path.limit - driver.path.at : Infinity);
         const speed = Math.min(speedFor(driver, this.drivers, this.time), Math.sqrt(8 * stop));
         const step = Math.min(speed * TICK, stop);
         if (step < 1e-10) {

@@ -5,6 +5,7 @@ import { fenceBlocks } from './fences.js';
 import { blocked, distance, radius, roadWidth, streetOverlaps } from './map.js';
 
 const season = 45;
+export const isWinter = elapsed => Math.floor(elapsed / season) % 2 === 1;
 const maxSpots = 16;
 
 // Pick the centres of long stretches first. On a freehand curve, skip
@@ -67,7 +68,7 @@ export function accumulate(job, dt, elapsed) {
     return;
   }
   const phase = elapsed % season;
-  const variant = 6 + Math.floor(elapsed / season) % 2;
+  const variant = isWinter(elapsed) ? 7 : 6;
   if (job.variant !== variant || phase < job.delay) job.amount = 0;
   else job.amount = Math.min(1, job.amount + dt / 10, (season - phase) / 4);
 }

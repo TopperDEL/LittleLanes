@@ -19,6 +19,7 @@ export const services = [
 ];
 export const buildJob = 12;
 export const isBuilder = v => v >= 23 && v <= 25;
+const onLane = car => car.ferry == null && car.parking == null;
 const serves = (variant, job) => job === buildJob ? isBuilder(variant) : variant === firstServiceCar + job;
 export const stationFor = i => services[i][4] ?? i;
 export const firstServiceCar = 11;
@@ -33,7 +34,7 @@ export function access(town, item) {
   const length = Math.hypot(b.x - a.x, b.z - a.z);
   const x = (b.x - a.x) / length, z = (b.z - a.z) / length;
   return (car) => {
-    if (car.ferry != null || Math.abs(car.height ?? 0) > 0.15) return false;
+    if (!onLane(car) || Math.abs(car.height ?? 0) > 0.15) return false;
     const dx = car.x - at.x, dz = car.z - at.z;
     return Math.abs(dx * x + dz * z) < 0.85 && Math.abs(dx * z - dz * x) <= half;
   };
@@ -93,7 +94,7 @@ export class Services {
   }
 
   step(dt, traffic) {
-    if (!this.stops.size || !(dt > 0) || !Number.isFinite(dt)) return;
+    if (!(dt > 0) || !Number.isFinite(dt)) return;
     this.elapsed += dt;
     for (const job of this.stops.values()) {
       if (job.cooldown > 0) {
@@ -116,7 +117,7 @@ export class Services {
           continue;
         }
         // Opposite sides of one road can share the same access point.
-        if (car.ferry != null || (!job.departed && job.near?.(car))) continue;
+        if (!onLane(car) || (!job.departed && job.near?.(car))) continue;
         job.departed = true;
         const arrival = this.depots.find(d => available(d) && d.near(car));
         if (!arrival) continue;
@@ -137,7 +138,7 @@ export class Services {
         } else this.announce(station + ' erreicht! Touren: ' + this.completed);
       } else if (job.near) {
         if (depot === buildJob && !this.depots.some(available)) continue;
-        const car = traffic.cars.find(c => c.ferry == null && serves(c.variant, job.variant) && job.near(c));
+        const car = traffic.cars.find(c => onLane(c) && serves(c.variant, job.variant) && job.near(c));
         if (!car) continue;
         const cleaning = job.amount != null && job.variant !== 8;
         const alreadyLoaded = cleaning && this.streetEvents.some(other => other.car === car.id);

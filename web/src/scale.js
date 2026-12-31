@@ -1,3 +1,4 @@
+import { parkingAt } from './parking.js';
 import { roadWidth, project, radius } from './map.js';
 import { runwayEnds } from './runway.js';
 import { RIVER_WIDTH } from './water.js';
@@ -35,6 +36,8 @@ export function resized(town, step, liveCars = []) {
   const nodes = town.nodes.map(convert);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const items = town.items.map((item) => {
+    if (item.type === 'parking' && item.variant === 0)
+      return { ...item, ...parkingAt({ ...town, nodes }, item.node) };
     // Keep each runway centre and both cable pylons anchored to the room.
     // The caller checks runwayConflict and cableConflict before applying.
     if (item.type === 'airfield' || (item.type === 'alpine' && item.variant === 3)) return convert(item);
@@ -67,12 +70,13 @@ export function resized(town, step, liveCars = []) {
   const cars = town.cars.map(car => {
     const pose = live.get(car.id);
     // A car on a crossing retains its last land-based spawn.
-    if (!pose || pose.ferry != null) return convert(car);
+    if (!pose || pose.ferry != null || pose.parking != null) return convert(car);
     const current = convert({ ...car, ...pose });
     if (car.deck) current.deck = pose.height > 0 ? 'bridge' : pose.height < 0 ? 'tunnel' : 'ground';
     return current;
   });
   const next = { ...town, size, nodes, items, cars };
+  if (town.notes) next.notes = town.notes.map(convert);
   if (town.fences) next.fences = town.fences.map(f => ({ ...convert(f), end: convert(f.end) }));
   if (town.rails) next.rails = town.rails.map(rail => ({
     ...rail, points: rail.points.map(convert), ...(rail.branch && { branch: rail.branch.map(convert) }),

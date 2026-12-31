@@ -35,7 +35,7 @@ test('each toy has a unique save key and fits its menu and traffic footprint', (
 test('pack cars survive save, traffic, and a change of scale', () => {
   const town = blank();
   town.size = DEFAULT_SIZE;
-  addPath(town, [point(0, 0), point(100, 0)]);
+  addPath(town, [point(0, 0), point(130, 0)]);
   for (const [type, variant] of variants.car) {
     if (type !== 'car') continue;
     town.cars.push({ id: town.serial++, variant, x: 2 + variant * 4, z: 0 });

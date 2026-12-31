@@ -305,11 +305,11 @@ test('each pack tab can be hit and remembers the selection when reopened', (t) =
   const { tap, hit, state, labels, menu } = canvasUI(t);
   for (const [tool, tabs] of Object.entries(packs)) {
     const x = { car: 465, house: 791, tree: 1100 }[tool];
-    const width = Math.min(440, 1420 / tabs.length);
+    const width = Math.min(440, 1780 / tabs.length);
     for (const [i, tab] of tabs.entries()) {
       tap(x, 525);
       assert.ok(labels.includes(tab.title));
-      tap(1070 + (i + 0.5 - tabs.length / 2) * width, 54);
+      tap(900 + (i + 0.5 - tabs.length / 2) * width, 54);
       const step = Math.min(200, 1400 / tab.toys.length);
       const left = 1070 - step * tab.toys.length / 2;
       for (const [j, toy] of tab.toys.entries()) {

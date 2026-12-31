@@ -11,7 +11,7 @@ Jetzt sind alle eingebauten Inhalte ohne Anmeldung zugänglich. Die folgenden Be
 | Little Lanes Vollversion | ohne Gratisgrenze | ohne Gratisgrenze | ohne Gratisgrenze | 4,99 € |
 | Offener Test | wie Vollversion | wie Vollversion | wie Vollversion | kostenlos, alle Testpacks |
 
-Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Die beiden Probefahrten zeigen die Packs in Aktion und lassen den eigenen Stand unangetastet.
+Eine erste Schleife von 80 × 50 cm braucht 2,60 m Straße. Dazu passen eine 40 cm lange Zufahrt, sechs Häuser, zehn Bäume und vier Fahrzeuge. Damit sieht der Spieler, wie sein eigener Verkehr funktioniert. Wer das Nachbarviertel anbauen will, hat einen konkreten Grund für die Vollversion. Als Vergleich hat die Beispielstadt bei 35 % Größe 3,07 m Straße, 46 Objekte und 8 Fahrzeuge. Die drei Probefahrten zeigen die Packs in Aktion und lassen den eigenen Stand unangetastet.
 
 **Warum 4,99 €?** Ein einziges Mal bezahlen und die begonnene Stadt sofort weiterbauen ist leicht zu erklären. Die fünf Basisfahrzeuge, sieben Gebäude und fünf Bäume bleiben auch ohne Kauf komplett auswählbar. Speichern, Laden, Bearbeiten, Pausieren, Größenwahl und alle Eingabemethoden bleiben frei. Die Vollversion braucht für eine spielbare Stadt kein Zusatzpack. Kein Abo und keine Spielwährung.
 
@@ -23,13 +23,13 @@ Brücken, Tunnel, Ampeln, Flüsse und Seen gehören zum Grundspiel. Jeder gezeic
 - Jedes gesetzte Spielzeug zählt als ein Objekt, einschließlich seiner beweglichen Teile. Ein Flughafen mit Startbahn und Flugzeug, Tower und Terminal zählt somit drei Objekte. Jedes Straßenfahrzeug belegt einen Fahrzeugplatz. Gespeicherte Fahrzeuge ohne Platz brauchen vor dem Verkauf eine sichtbare Parkliste mit Entfernen-Funktion.
 - Die Grenzen gelten pro Stadt für den aktuellen Bestand. Löschen gibt Platz zurück. Alte Teststände bleiben lesbar und spielbar. Ist ein Wert schon zu hoch, darf nur dieser Wert nicht weiter steigen. Rückgängig und Wiederherstellen dürfen keinen Stand zerstören.
 - Beim letzten freien Auto, ab 13 Objekten oder 2,40 m einmal dezent den Rest anzeigen. Während des Zeichnens die voraussichtliche Länge einblenden. Bei Überschreitung bleibt der Entwurf stehen. Beispieltext „Dir fehlen 35 cm Straße. Kürze die Strecke oder baue mit der Vollversion weiter.“ Auswahl „Weiter planen“ und „Vollversion · 4,99 €“. Keine Kaufaufforderung beim Start, keine Zeitlimits, keine künstliche Verknappung.
-- Die aktuelle Engine hat technische Grenzen von 500 Straßenabschnitten, 200 Spielzeugen, 200 Zaunstücken, 64 Gewässern, 32 Bahnstrecken, 16 Autofähren, 16 Frachtern und 32 Autos. Vor einem Verkaufsversprechen „unbegrenzt“ müssen größere Städte auf mehreren Geräten getestet und die starren Grenzen durch eine geeignete Leistungsstrategie ersetzt werden. Bis dahin lautet die Aussage „ohne Gratisgrenzen“.
+- Die aktuelle Engine hat technische Grenzen von 500 Straßenabschnitten, 200 Spielzeugen, 200 Zaunstücken, 64 Gewässern, 32 Bahnstrecken, 16 Autofähren, 16 Frachtern, 128 Klangfeldern und 32 Autos. Vor einem Verkaufsversprechen „unbegrenzt“ müssen größere Städte auf mehreren Geräten getestet und die starren Grenzen durch eine geeignete Leistungsstrategie ersetzt werden. Bis dahin lautet die Aussage „ohne Gratisgrenzen“.
 
 ### Was wir zuerst testen
 
 Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlänge, Objekte und Autos in **Meine Stadt** ablesen und den ersten gewünschten, rechnerisch gesperrten Bauzug notieren. Ohne Telemetrie. Ziel ist eine fahrende Stadt vor dem ersten Limit und ein Erweiterungswunsch in der ersten Sitzung. Kommt bei mehr als zwei von zehn Personen das erste Limit vor einer funktionierenden Runde, das betroffene Limit erhöhen. Wirkt die erste Runde unfertig, zuerst Bedienung und Beispielstadt verbessern. Zahlungsbereitschaft für 4,99 € getrennt erfragen. Eine echte Kaufquote lässt sich erst nach Einführung des Shops messen.
 
-## Erste siebzehn Packs im offenen Test
+## Alle zwanzig Packs im offenen Test
 
 | Nr. | Pack | Inhalt und Spielwert | Preisidee |
 | --- | --- | --- | ---: |
@@ -50,6 +50,9 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 15 | Hafen und Fähre | Zwei Anleger verbinden Straßenenden über ein Gewässer. Die Autofähre setzt einzelne Autos über. Frachter folgen Flusskurven oder pendeln über einen See, Hafenkräne verladen Container. Dazu gibt es einen blinkenden Leuchtturm. | 2,99 € |
 | 16 | Ballonpost | Postballon, Karoballon und Honigbiene liefern Päckchen am Fallschirm. Eine Windfahne lenkt die Flugbahn. Freie Landematten werden abwechselnd bedient. | 1,99 € |
 | 17 | Dinosauriergrabung | Sandfeld, Pinsel, Fossilien und Museum. Aus drei Funden entsteht ein T-Rex-Skelett. Triceratops, Stegosaurus und T-Rex laufen frei oder im Gehege. | 1,99 € |
+| 18 | Hoch hinaus | Ein Parkhaus mit Schranke, Drehaufzug und zwei Etagen ans Ende einer Straße mit Gegenverkehr setzen. Autos fahren selbst hinein und später wieder heraus. Ladesäule und Parkuhr dekorieren die Zufahrt. | 2,99 € |
+| 19 | Winterdienst | Rodelberg mit Förderband, Winterhütte, wachsender Schneemann und leuchtender Festbaum. Im Winter läuft der Lift von allein. Der Räumwagen aus der Straßenpflege verdient mit jeder Ladung eine Extrarunde nach der Saison. | 1,99 € |
+| 20 | Musikstraße | Fünf Töne, ein Trommelfeld, ein schwingender Glockenturm und vier Instrumentenautos. Jedes vorbeifahrende Auto spielt die platzierten Töne. Zwei unterschiedlich lange Ringe ergeben ein wechselndes Duett. | 1,99 € |
 
 Die ersten drei Sets zusammen könnten als **Stadtstarter** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
 
@@ -68,7 +71,7 @@ Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zur�
 
 ## So lässt sich die erste Serie testen
 
-**Ohne Headset** bietet „Probefahrt“ die Auswahl zwischen Stadtfest und Hafeninsel. Beim Stadtfest teilen sich zwölf Fahrzeuge einen Rundkurs, acht davon haben Aufträge. Auf der Hafeninsel bringen Ballons Pakete zu zwei Landematten und die Autofähre pendelt zwischen zwei getrennten Straßen. In „Spielzeug ansehen“ lassen sich alle 130 Einträge der Spielzeugkiste drehen. Darin enthalten sind 19 Basisangebote und 111 aus den siebzehn Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
+**Ohne Headset** bietet „Probefahrt“ die Auswahl zwischen Stadtfest, Hafeninsel und Winterdorf. Beim Stadtfest teilen sich zwölf Fahrzeuge einen Rundkurs, acht davon haben Aufträge. Auf der Hafeninsel bringen Ballons Pakete zu zwei Landematten und die Autofähre pendelt zwischen zwei getrennten Straßen. Im Winterdorf die Musik einschalten und zuhören, wie vier Instrumente die Klangfelder spielen. In „Spielzeug ansehen“ lassen sich alle 148 Einträge der Spielzeugkiste drehen. Darin enthalten sind 19 Basisangebote und 129 aus den zwanzig Erweiterungen. Einige Varianten verwenden dasselbe Modell mit anderer Farbe oder Ausstattung.
 
 **Im Headset** lässt sich die Vorführung unter „Meine Stadt“ frei platzieren. Die eigene Stadt bleibt erhalten. Für einen eigenen Test empfiehlt sich eine kleine Straße mit Wendepunkten. Unter „Autos“ liegen Straßenpflege, Eisrunde und Baustelle mit Fahrzeugen und Zubehör zusammen. Den Bauplatz und die Ziegelpalette an unterschiedliche Stellen neben der Straße setzen. Den Kipper auf die Straße stellen und warten, bis das Dach aufgesetzt wird. Einmal nach der ersten Lieferung schließen und wieder öffnen. Das Erdgeschoss sollte erhalten bleiben. Ein fertiges Haus braucht keine weitere Lieferung.
 
@@ -82,17 +85,9 @@ Fahrzeuge halten am Ziel und bringen den Auftrag zu einer passenden Station zur�
 
 **Ballonpost und Dinos testen.** Zwei Ballons aufstellen und erst eine, dann zwei Matten verteilen. Mit dem Pinsel ein Fossil freilegen, die Stadt speichern und erst nach dem Laden ein Museum errichten. Noch einmal pinseln und den ersten Teil des Skeletts prüfen.
 
+**Winterdorf testen.** Am Parkhaus warten, bis zwei Autos auf verschiedenen Etagen stehen. Den Ton einschalten und die Melodie der beiden Geraden vergleichen. Am Rodelberg nach der ersten Schneeräumung auf die kleine gelbe Leuchte achten. Nach dem Wechsel in den Herbst sollte der Schlitten eine Extrarunde drehen. Im eigenen Aufbau zählt jedes gesetzte Klangfeld als ein Objekt.
+
 **Offene Fragen.** Sind die Beschriftungen bei gedrehter Handfläche lesbar? Reicht das farbige Symbol für die Eissorte? Wird bei einem nicht erreichten Ziel deutlich, dass die Straße am Ziel vorbeiführen muss? Bleibt die Bildrate mit Flugzeugen, Riesenrad und mehreren Fahrzeugen stabil? Wie schnell stoßen Spieler in ihrem eigenen Aufbau an die vorgeschlagenen Gratisgrenzen?
-
-## Weitere Packs in empfohlener Reihenfolge
-
-Die zweite Serie bringt neue Verkehrssysteme und Aufgaben ins Spiel. Alle folgenden Packs sind Vorschläge. Bei jedem großen Pack soll ein Spieler bereits mit der Grundausstattung eine vollständige Runde erleben können.
-
-| Nr. | Pack | Konkreter Inhalt und Spielidee | Preisidee |
-| --- | --- | --- | ---: |
-| 18 | Hoch hinaus | Mehrstöckiges Parkhaus mit Schranke, Parkdeck und Aufzug. Eine Hochstraße an den zweiten Stock anschließen. Belegte Plätze zählen, Autos einparken und später wieder in den Verkehr lassen. | 2,99 € |
-| 19 | Winterdienst | Schneepflug, Winterhütten, Schneemann, Rodelhang und Marktbaum. Wege freiräumen und anschließend die Rodelbahn eröffnen. | 1,99 € |
-| 20 | Musikstraße | Klangplatten, Trommelbrücke, Glockenturm und vier Instrumentenautos. Jedes vorbeifahrende Auto spielt die platzierten Töne. Zwei unterschiedlich lange Ringe ergeben ein wechselndes Duett. | 1,99 € |
 
 ## Erst nach dem Praxistest
 

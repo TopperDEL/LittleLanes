@@ -1,3 +1,6 @@
+import { parkingView } from './parking-view.js';
+import { winterView } from './winter.js';
+import { musicView } from './music.js';
 import { balloonView } from './balloons.js';
 import { digView } from './dig.js';
 import { harborView } from './harbor-view.js';
@@ -543,6 +546,9 @@ export function landscape(world, sun) {
   const water = waterView(world, batch, parts);
   const balloons = balloonView(world, batch, parts);
   const excavations = digView(world, batch, parts);
+  const garage = parkingView(world, batch, parts);
+  const winter = winterView(world, batch, parts);
+  const music = musicView(world, batch, parts);
   const harbor = harborView(world, batch, parts);
   let ships = () => [];
   const railway = railView(world, batch, parts);
@@ -699,6 +705,9 @@ export function landscape(world, sun) {
     railway.sync(town);
     ships = fleet(town);
     harbor.sync(town);
+    garage.sync(town);
+    winter.sync(town);
+    music.sync(town);
     balloons.sync(town);
     excavations.sync(town);
     weather.step();
@@ -733,7 +742,8 @@ export function landscape(world, sun) {
     const group = new T.Group();
     for (const fence of town.fences ?? []) group.add(fenceModel(fence));
     for (const item of town.items) {
-      if (item.type === 'balloon' || item.type === 'dig') continue;
+      if (item.type === 'winter' || item.type === 'music' || item.type === 'balloon' || item.type === 'dig') continue;
+      if (item.type === 'parking' && item.variant === 0) continue;
       if (isAnimal(item) || (item.type === 'harbor' && item.variant === 2)) continue;
       if (item.type === 'depot' && item.variant === buildJob) {
         const { plot, levels } = siteParts();
@@ -823,7 +833,7 @@ export function landscape(world, sun) {
     world.add(staticMesh);
   }
 
-  function step(dt, stops, sites, seconds) {
+  function step(dt, stops, sites, seconds, seasonTime = seconds, routes) {
     for (const frame of buildings.children) {
       const site = sites?.get(frame.userData.id);
       if (!site) continue;
@@ -846,6 +856,7 @@ export function landscape(world, sun) {
     flights.step(dt);
     mountain.step(dt);
     water.step(dt);
+    winter.step(dt, stops, seasonTime ?? rideTime, routes);
     balloons.step(dt);
     excavations.step(dt);
     weather.step(stops);
@@ -854,13 +865,15 @@ export function landscape(world, sun) {
     showAnimals();
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  function showTraffic(traffic) {
+  function showTraffic(traffic, play = () => {}) {
+    music.step(traffic.cars, traffic.time, play);
+    garage.step(traffic.parking, traffic.time);
     railway.step(traffic.rail);
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
   const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
-    ...balloons.materials, ...excavations.materials];
+    ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
     animals: wildlife.poses, showTraffic };
 }
