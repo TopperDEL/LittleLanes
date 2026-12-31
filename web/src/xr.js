@@ -1,5 +1,5 @@
 import { Room } from './room.js';
-import { HandInput, palmPose } from './input.js';
+import { HandInput, palmMenuPose } from './input.js';
 import { createOcclusion, requestAR } from './occlusion.js';
 import { BuildMenu } from './menu.js';
 import { makeToolbar } from './toolbar.js';
@@ -113,13 +113,13 @@ function playSession({ renderer, scene, world, content, camera, api }, session, 
       if (drag) return;
       for (const source of new Set([previous, ...sources])) {
         if (!source?.hand || !sources.includes(source)) continue;
-        const centre = palmPose(frameForHands, space, source, head, source === previous);
-        if (!centre) continue;
+        const pose = palmMenuPose(frameForHands, space, source, head, source === previous);
+        if (!pose) continue;
         holder = source;
-        centre.y += 0.145;
         panel.scale.setScalar(0.26);
-        panel.position.lerp(centre, previous === holder ? 1 - Math.exp(-24 * dt) : 1);
-        panel.lookAt(head);
+        const weight = previous === holder ? 1 - Math.exp(-30 * dt) : 1;
+        panel.position.lerp(pose.position, weight);
+        panel.quaternion.slerp(pose.rotation, weight);
         panel.updateMatrixWorld(true);
         panel.visible = true;
         break;

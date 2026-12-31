@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Ray, Quaternion, Vector3 } from 'three';
-import { HandInput, palmPose } from '../src/input.js';
+import { HandInput, palmMenuPose } from '../src/input.js';
 
 const left = { handedness: 'left', hand: {} };
 const right = { handedness: 'right', hand: {} };
@@ -16,7 +16,7 @@ test('mirrored palms open only towards the head, with hysteresis', () => {
       'pinky-finger-phalanx-proximal': new Vector3(-sign * 0.03, 0.08, -0.5),
     };
     const frame = { getJointPose: (k) => ({ transform: { position: joints[k] } }) };
-    const pose = (x, z, held) => palmPose(frame, null, source, new Vector3(x, 0, z), held);
+    const pose = (x, z, held) => palmMenuPose(frame, null, source, new Vector3(x, 0, z), held);
     assert.ok(pose(0, 0));
     assert.ok(!pose(0, -1));
     assert.ok(!pose(0.6, 0));
@@ -68,4 +68,34 @@ test('filter small hand tremors without delaying jumps or filtering Touch contro
   input.aim(ray, controller, pose(0.03, 0.06), 40);
   assert.equal(ray.origin.x, 0.03);
   assert(Math.abs(ray.direction.x - Math.sin(0.06)) < 1e-8);
+});
+
+test('the panel follows hand tilt, roll and side views independently of head motion', () => {
+  const source = { handedness: 'right', hand: { get: (name) => name } };
+  const palm = new Vector3(0, 1, -0.4);
+  const joints = {
+    wrist: new Vector3(0, -0.06, 0),
+    'index-finger-phalanx-proximal': new Vector3(0.03, 0.02, 0),
+    'pinky-finger-phalanx-proximal': new Vector3(-0.03, 0.02, 0),
+  };
+  const turn = new Quaternion();
+  const frame = {
+    getJointPose: (name) => ({
+      transform: { position: joints[name].clone().applyQuaternion(turn).add(palm) },
+    }),
+  };
+  const head = new Vector3(0, 1.24, 0);
+  const initial = palmMenuPose(frame, null, source, head, false);
+  assert.ok(initial.position.distanceTo(new Vector3(0, 1.22, -0.56)) < 1e-8);
+  const side = palmMenuPose(frame, null, source, new Vector3(0.5, 1, -0.4), true);
+  assert.deepEqual(side, initial);
+  for (const axis of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)]) {
+    turn.setFromAxisAngle(axis, -Math.PI / 2);
+    const pose = palmMenuPose(frame, null, source, head, true);
+    assert.ok(pose.rotation.angleTo(turn) < 1e-6);
+    const expected = initial.position.clone().sub(palm).applyQuaternion(turn).add(palm);
+    assert.ok(pose.position.distanceTo(expected) < 1e-8);
+  }
+  turn.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
+  assert.equal(palmMenuPose(frame, null, source, head, true), undefined);
 });

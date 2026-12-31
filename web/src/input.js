@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 
 export class HandInput {
   constructor() {
@@ -55,7 +55,7 @@ export class HandInput {
 
 // The index and little finger swap sides between hands. A positive dot
 // product means that the palm (rather than the knuckles) faces the viewer.
-export function palmPose(frame, space, source, head, holding) {
+export function palmMenuPose(frame, space, source, head, holding) {
   const joint = (name) => {
     const ref = source.hand.get(name);
     return ref && frame.getJointPose(ref, space)?.transform.position;
@@ -64,12 +64,26 @@ export function palmPose(frame, space, source, head, holding) {
   const index = joint('index-finger-phalanx-proximal');
   const pinky = joint('pinky-finger-phalanx-proximal');
   if (!wrist || !index || !pinky) return;
-  const a = new Vector3().subVectors(index, wrist);
-  const b = new Vector3().subVectors(pinky, wrist);
-  const normal = a.cross(b).normalize();
-  if (source.handedness === 'left') normal.negate();
-  const centre = new Vector3().lerpVectors(index, pinky, 0.5).lerp(wrist, 0.25);
+  // Define a rigid frame from the palm. Finger flexion and head motion
+  // must not rotate the menu or change its offset from the hand.
+  const knuckles = new Vector3().lerpVectors(index, pinky, 0.5);
+  const up = new Vector3().subVectors(knuckles, wrist).normalize();
+  const right = new Vector3().subVectors(index, pinky);
+  if (source.handedness === 'left') right.negate();
+  const normal = new Vector3().crossVectors(right, up);
+  if (normal.lengthSq() < 0.0001) return;
+  normal.normalize();
+  right.crossVectors(up, normal);
+  const centre = knuckles.lerp(wrist, 0.25);
+
+  // The head only gates opening and closing. Keep a side view open
+  // until the palm turns away, then require a deliberate turn to reopen.
   const view = new Vector3().subVectors(head, centre);
   if (view.length() < 0.18 || view.length() > 0.95) return;
-  if (normal.dot(view.normalize()) >= (holding ? 0.48 : 0.75)) return centre;
+  if (normal.dot(view.normalize()) < (holding ? -0.15 : 0.75)) return;
+
+  // Allow 15.5 cm for the fingers below the lower edge of the panel.
+  const position = centre.addScaledVector(up, 0.22).addScaledVector(normal, -0.16);
+  const rotation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, normal));
+  return { position, rotation };
 }
