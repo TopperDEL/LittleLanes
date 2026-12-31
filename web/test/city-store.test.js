@@ -4,6 +4,7 @@ import { CityStore, playableTown, sameName } from '../src/city-store.js';
 import { CityLibrary } from '../src/city-library.js';
 import { addPath, addStructure, blank, changeSection, demo, occupied, point, prune } from '../src/map.js';
 import { addFence } from '../src/fences.js';
+import { addCable } from '../src/cable.js';
 import { isAnimal } from '../src/wildlife.js';
 import { toggleSignal } from '../src/signals.js';
 import { usage } from '../src/usage.js';
@@ -143,7 +144,7 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
-    if (type === 'fence') continue;
+    if (type === 'fence' || type === 'alpine') continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
@@ -274,4 +275,32 @@ test('named evening towns preserve spans and reject incomplete pairs or overlapp
   town.items.push({ type: 'stop', variant: 0, id: post.pair, x: 10, z: 1 });
   assert.throws(() => store.save('Abend', town, entry), /Ungültig/);
   assert.equal(store.read(entry.id).items.length, 2);
+});
+
+test('named alpine towns preserve rescue sites and cable IDs, rejecting incomplete or invalid pairs', () => {
+  const town = blank(), store = new CityStore(new Storage());
+  for (const variant of [0, 1, 2]) {
+    town.items.push({ type: 'alpine', variant, x: variant * 5, z: 5, id: town.serial++ });
+  }
+  assert.equal(addCable(town, point(0, 0), point(10, 0)), '');
+  const first = store.save('Bergdorf', town);
+  assert.deepEqual(store.read(first.id), town);
+  for (const damage of [
+    city => { delete city.items[0].id; },
+    city => { city.items[1].id = city.items[0].id; },
+    city => { city.items[2].pair = city.items[3].pair; },
+    city => { city.items.pop(); },
+    city => { delete city.items[3].id; },
+    city => { city.items[4].pair = city.serial++; },
+    city => { city.items[3].pair = city.items[4].pair = city.items[1].id; },
+    city => { city.items[4].id = city.items[3].pair; },
+    city => { city.items[4].x = 30; },
+    city => { city.items[4].x = 1; },
+    city => { city.items[1].z = 0; },
+  ]) {
+    const next = structuredClone(town);
+    damage(next);
+    assert.throws(() => store.save(first.name, next, first), /Ungültig/);
+  }
+  assert.deepEqual(store.read(first.id), town);
 });

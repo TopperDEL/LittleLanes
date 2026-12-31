@@ -1,3 +1,4 @@
+import { alpine, helicopter, gondola, hiker } from './alpine-models.js';
 import { fenceModel } from './fences.js';
 import { nightMarket, lightPost, garland } from './night-market.js';
 import { woodland } from './woodland.js';
@@ -295,9 +296,9 @@ function car(g, variant) {
   }
 }
 
-const parts = { box, round, group, leaves };
+export const parts = { box, round, group, leaves };
 const makers = {
-  house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
+  alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
   aircraft, airport, airfield, ride, stall, park, construction, nightMarket, lightPost, woodland,
   depot: (g, i) => (i === buildJob ? site : i < 6 ? depot : specialDepot)(g, i, parts),
   stop: (g, i) => (i === buildJob ? supplies : i < 6 ? stop : specialStop)(g, i, parts),
@@ -322,7 +323,43 @@ export function makeGarland(length) {
   return model;
 }
 
+// Haul rope between the two tower heads. The shuttle shares this line.
+export function makeCable(a, b) {
+  const root = new THREE.Group();
+  const length = Math.hypot(b.x - a.x, b.z - a.z);
+  root.position.set(a.x, 0, a.z);
+  root.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+  box(root, slate, 0, 2.3, length / 2, 0.044, 0.044, length);
+  return root;
+}
+
+function alpinePreview(variant) {
+  const model = makeModel('alpine', variant);
+  if (variant === 0) {
+    const heli = helicopter(parts);
+    heli.position.y = 0.1;
+    model.add(heli);
+  } else if (variant === 1) {
+    const climber = hiker(parts);
+    climber.position.y = 2.55;
+    model.add(climber);
+  } else if (variant === 3) {
+    const second = makeModel('alpine', 3);
+    second.position.x = 3.8;
+    second.rotation.y = -Math.PI / 2;
+    const cabin = gondola(parts);
+    cabin.position.set(1.9, 2.3, 0);
+    cabin.rotation.y = Math.PI / 2;
+    const pair = new THREE.Group();
+    model.rotation.y = Math.PI / 2;
+    pair.add(model, second, makeCable(model.position, second.position), cabin);
+    return pair;
+  }
+  return model;
+}
+
 export function previewModel(type, variant) {
+  if (type === 'alpine') return alpinePreview(variant);
   if (type !== 'lightPost') return makeModel(type === 'airfield' ? 'aircraft' : type, variant);
   const model = makeGarland(4);
   const end = makeModel('lightPost');

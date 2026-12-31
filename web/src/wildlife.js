@@ -44,7 +44,7 @@ function clear(actor, from, to) {
   }
   for (const item of actor.props) {
     if (item.type === 'airfield' ? runwayRoadOverlap(item, from, to, body)
-      : distance(item, project(item, from, to)) < body + radius(item.type)) return false;
+      : distance(item, project(item, from, to)) < body + radius(item)) return false;
   }
   return true;
 }
@@ -122,7 +122,7 @@ export class Wildlife {
       const old = previous.get(item.id);
       const actor = create(item);
       actor.limits = limits.filter(l => distance(item, project(item, l.a, l.b)) < range + l.clearance);
-      actor.props = props.filter(p => p.type === 'airfield' || distance(item, p) < range + body + radius(p.type));
+      actor.props = props.filter(p => p.type === 'airfield' || distance(item, p) < range + body + radius(p));
       // Recheck the route from the saved position after edits. Closing a pen
       // around the original plot must not leave the animal on the wrong side.
       if (old && old.home.type === item.type && old.home.variant === item.variant &&

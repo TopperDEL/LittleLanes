@@ -323,6 +323,10 @@ export function makeToolbar() {
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
+        if (type === 'alpine') {
+          if (variant <= 1) tip = 'Setze Gipfel und Heliport für die Bergrettung.';
+          if (variant === 3) tip = state.cableTip || 'Tippe zwei Masten an oder ziehe eine Seilbahn.';
+        }
         if (type === 'fence') tip = 'Ziehe einen Zaun oder tippe zwei Pfosten an.';
         if (type === 'airfield') tip = state.runwayTip || 'Ziehe eine Landebahn.';
         if (type === 'stop') tip = 'Am Straßenrand platzieren für ' + services[variant][0] + '.';
@@ -505,6 +509,7 @@ export function makeToolbar() {
       state.roadMode,
       state.lightStarted,
       state.runwayTip,
+      state.cableTip,
       state.evening,
       state.size,
       state.widthCm,

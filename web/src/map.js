@@ -35,7 +35,7 @@ export function streetOverlaps(graph, obj) {
   return graph.edges.some(
     (e) =>
       distance(obj, project(obj, nodes.get(e.a), nodes.get(e.b))) <
-      radius(obj.type) + roadWidth(e) / 2 - 0.13,
+      radius(obj) + roadWidth(e) / 2 - 0.13,
   );
 }
 
@@ -284,23 +284,28 @@ const footprints = {
   tree: 0.51, animal: 0.85, stop: 0.65, ride: 1.65, park: 1.4, airfield: 4.18,
   woodland: 0.85, lightPost: 0.36, nightMarket: 1.36,
 };
-export const radius = (type) => footprints[type] ?? 1.28;
+const alpinePlots = [1.65, 1.48, 1.26, 0.6];
+export function radius(type, variant) {
+  if (typeof type === 'object') return radius(type.type, type.variant);
+  if (type === 'alpine') return alpinePlots[variant] ?? alpinePlots[0];
+  return footprints[type] ?? 1.28;
+}
 export function hitToy(item, p) {
   if (item.type === 'airfield') return runwayGap(item, p, false) < 0.19;
-  return distance(item, p) < radius(item.type) + 0.19;
+  return distance(item, p) < radius(item) + 0.19;
 }
 
 export function inApproach(strip, toy) {
   if (strip.type !== 'airfield') return false;
   if (toy.type === 'airfield') return runwaysOverlap(strip, toy);
-  return runwayGap(strip, toy) < radius(toy.type);
+  return runwayGap(strip, toy) < radius(toy);
 }
 
 export function blocked(p, items) {
   return !validPoint(p) || items.some((item) => {
     if (p.type === 'airfield') return inApproach(p, item);
     if (item.type === 'airfield') return inApproach(item, p);
-    return distance(item, p) < radius(p.type) + radius(item.type);
+    return distance(item, p) < radius(p) + radius(item);
   });
 }
 

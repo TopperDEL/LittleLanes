@@ -1,3 +1,4 @@
+import { addCable } from './cable.js';
 import { addPath, blank, point } from './map.js';
 import { firstServiceCar } from './services.js';
 import { isAnimal } from './wildlife.js';
@@ -21,7 +22,7 @@ export function showcase() {
 
   function put(type, variant, x, z, yaw = 0) {
     const item = { type, variant, x, z, yaw };
-    if (type === 'stop' || type === 'airfield' || isAnimal(item)) item.id = town.serial++;
+    if (type === 'stop' || type === 'airfield' || type === 'alpine' || isAnimal(item)) item.id = town.serial++;
     town.items.push(item);
   }
   function drive(variant, x, z) {
@@ -112,5 +113,10 @@ export function showcase() {
     [-16.12, 8.68], [-16.1, -12.35], [-13.12, -12.65],
   ];
   trees.forEach(([x, z], i) => put('tree', i % 5, x, z));
+  // The rescue flight crosses the board, from the front to the mountains.
+  put('alpine', 0, 4.2, 12.2, -0.5);
+  put('alpine', 1, -5.4, -11.7, 0.28);
+  put('alpine', 2, -8.45, -12.3, 0.35);
+  addCable(town, point(-3.1, -13.14), point(6.8, -13.16));
   return town;
 }

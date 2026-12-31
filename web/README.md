@@ -181,3 +181,11 @@ Die beiden weiteren Sets unter **Autos** enthalten jeweils drei Fahrzeuge und ei
 - Unter **Häuser → Nachtmarkt** kannst du Lampions, eine Laterne, einen Imbiss, einen Blumenmarkt und einen Leuchtpfeil aufstellen. Die **Lichterkette** spannst du zwischen zwei Punkten. Die Pfosten brauchen jeweils einen freien Platz und dürfen bei 35 % Größe rund 9 bis 52 cm auseinanderstehen. Eine Straße darf unter der Kette hindurchführen. **Zurück** bricht den ersten Pfosten ab. Mit dem Radierer entfernst du an einem der beiden Enden die ganze Kette.
 - Unter **Zahnrad → Spielfläche → Abendlicht** schaltest du auf Dämmerung um. Fenster leuchten und die Laternen werfen Licht auf die Spielfläche. Deine Stadt merkt sich die Einstellung beim Speichern. Beide Probefahrten haben einen eigenen Schalter.
 - Unter **Natur → Waldgeflüster** findest du sechs Waldtiere sowie Pilze und einen Baumstumpf. Fuchs, Reh und Igel laufen umher, das Eichhörnchen hüpft. Eule und Specht bewegen sich an ihrem Platz. In der Probefahrt findest du sie in zwei Baumgruppen beim Bauernhof und hinter dem Flughafen.
+
+## Bergrettung
+
+Wähle **Natur → Bergrettung**. Setze einen Gipfel und einen Heliport an zwei freien Stellen. Eine Figur auf dem Gipfel wartet auf Hilfe. Der Hubschrauber startet, schwebt über ihr, lässt die Winde hinunter und fliegt mit ihr zurück. Sind mehrere Gipfel besetzt, wechselt der Hubschrauber das Ziel. Die Berghütte ist eine frei platzierbare Kulisse.
+
+Ziehe mit **Seilbahn** eine Verbindung oder tippe nacheinander auf zwei freie Stellen. Bei 35 % Größe passen rund 18 bis 96 cm zwischen die Masten. Die Gondel pendelt selbstständig und hält an beiden Enden. Auf ebener Straße dürfen Autos unter ihr hindurchfahren. Halte die Strecke frei von Häusern, Flugbahnen und anderen Seilen. Mit dem Radierer entfernst du an einem der Masten die ganze Bahn. **Zurück** stellt sie wieder her.
+
+Die Stadt speichert die Standorte. Nach dem Laden beginnt ein neuer Einsatz. Unter **Probefahrt** kannst du Hubschrauber und Seilbahn auch ohne XR-Gerät beobachten.

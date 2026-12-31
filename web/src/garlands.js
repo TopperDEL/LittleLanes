@@ -16,8 +16,8 @@ export function addGarland(town, a, b) {
 
 export function removeToy(town, index) {
   const item = town.items[index];
-  if (item.type === 'lightPost') {
-    town.items = town.items.filter(other => other.type !== 'lightPost' || other.pair !== item.pair);
+  if (item.type === 'lightPost' || (item.type === 'alpine' && item.variant === 3)) {
+    town.items = town.items.filter(other => other.type !== item.type || other.pair !== item.pair);
   } else town.items.splice(index, 1);
 }
 

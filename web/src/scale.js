@@ -34,9 +34,9 @@ export function resized(town, step, liveCars = []) {
   const nodes = town.nodes.map(convert);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const items = town.items.map((item) => {
-    // Keep the drawn centre fixed in the room and length fixed in model
-    // units. The caller checks runwayConflict before applying a resize.
-    if (item.type === 'airfield') return convert(item);
+    // Keep each runway centre and both cable pylons anchored to the room.
+    // The caller checks runwayConflict and cableConflict before applying.
+    if (item.type === 'airfield' || (item.type === 'alpine' && item.variant === 3)) return convert(item);
     // Remember the original plot in anchor-relative metres so narrowing
     // a road lets its neighbours return without accumulating displacement.
     const plot = item.plot ?? { x: item.x * metres(town), z: item.z * metres(town) };
@@ -52,7 +52,7 @@ export function resized(town, step, liveCars = []) {
         const dx = p.x - q.x,
           dz = p.z - q.z;
         const d = Math.hypot(dx, dz);
-        const min = radius(item.type) + roadWidth(edge) / 2 - 0.13;
+        const min = radius(item) + roadWidth(edge) / 2 - 0.13;
         if (d >= min || !d) continue;
         p.x = q.x + (dx * (min + 1e-6)) / d;
         p.z = q.z + (dz * (min + 1e-6)) / d;

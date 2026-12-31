@@ -95,3 +95,15 @@ test('all eight showcase services pick up and return to base in the first 35 sec
   assert.deepEqual(returned, expected);
   assert.ok(jobs.completed >= expected.size);
 });
+
+test('the mountain rescue demonstration includes a full cable line, peak and landing pad', () => {
+  const town = showcase();
+  const alpine = town.items.filter(o => o.type === 'alpine');
+  assert.deepEqual(alpine.map(o => o.variant), [0, 1, 2, 3, 3]);
+  const ids = [...town.nodes, ...town.cars, ...town.items].map(o => o.id).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(alpine[3].pair, alpine[4].pair);
+  for (const item of alpine) {
+    assert.ok(Math.abs(item.x) + radius(item) < 17.5 && Math.abs(item.z) + radius(item) < 14);
+  }
+});
