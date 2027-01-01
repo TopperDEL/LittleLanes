@@ -1,4 +1,5 @@
 import { CityLibrary } from './city-library.js';
+import { HandInput } from './input.js';
 import { packs, variants, wayEnabled } from './packs.js';
 
 export function tabEnabled(tab, disabledPacks) {
@@ -27,8 +28,8 @@ export const confirmations = {
 };
 
 export class BuildMenu {
-  constructor(api, room, depth, exit) {
-    Object.assign(this, { api, room, depth, exit });
+  constructor(api, room, depth, exit, input = new HandInput()) {
+    Object.assign(this, { api, room, depth, exit, input });
     this.library = new CityLibrary(api, room);
     this.locked = room.locked;
     this.close();
@@ -151,6 +152,10 @@ export class BuildMenu {
       return;
     }
     if (action.startsWith('depth:')) return depth.select(Number(action.slice(6)));
+    if (action.startsWith('hand:')) {
+      if (this.page === 'settings') this.input.prefer(action.slice(5));
+      return;
+    }
 
     if (action === 'confirm') {
       const confirmed = this.pending;
@@ -226,6 +231,12 @@ export class BuildMenu {
         this.close();
         if (tool !== 'edit') api.setTool('edit');
         return;
+      case 'move':
+      case 'finishMove':
+        // A duplicate pinch before the next repaint cannot toggle twice.
+        if (this.modal || action !== (tool === 'move' ? 'finishMove' : 'move')) return;
+        this.close();
+        return api.setTool(action === 'move' ? 'move' : 'road');
       case 'erase':
         this.close();
         return api.setTool(tool === 'erase' ? 'road' : 'erase');

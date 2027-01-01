@@ -78,7 +78,7 @@ test('select pins placement through a ray miss, while actual tracking loss cance
   const renderer = { xr, getClearColor: noop, getClearAlpha: noop, setClearColor: noop };
   const state = { tool: 'house', choices: defaultChoices() };
   const api = {
-    state: () => state, begin: noop, hover: noop, terrainHit: noop,
+    state: () => state, begin: noop, hover: noop, terrainHit: noop, moveHit: noop,
     down(p) { calls.push(['down', p]); return true; },
     turn: delta => calls.push(['turn', delta]), up: p => calls.push(['up', p]), cancel: () => calls.push(['cancel']),
     notify: assert.fail,
@@ -107,4 +107,35 @@ test('select pins placement through a ray miss, while actual tracking loss cance
   update();
   select('selectend');
   assert.deepEqual(calls.slice(3).map(c => c[0]), ['down', 'cancel']);
+
+  // The selectend event can still have a cached pose when the source
+  // has disappeared between animation frames.
+  session.inputSources = [source];
+  select('selectstart');
+  session.inputSources = [];
+  select('selectend');
+  assert.deepEqual(calls.slice(5).map(c => c[0]), ['down', 'cancel']);
+
+  // A 4 mm adjustment should turn the edit knob. The ordinary placement
+  // gesture would treat this as a tap or turn by physical depth instead.
+  const left = { ...source, handedness: 'left', targetRaySpace: {} };
+  session.inputSources = [left, source];
+  state.tool = 'move';
+  let x = 1;
+  api.moveHit = () => ({ point: content.localToWorld(new Vector3(x, 0.28, 1)), pick: { turn: true } });
+  api.down = p => { calls.push(['down', p]); };
+  api.move = p => calls.push(['move', p]);
+  calls.length = 0;
+  update();
+  const other = name => session.dispatchEvent(Object.assign(new Event(name), { frame, inputSource: left }));
+  other('selectstart');
+  assert.deepEqual(calls, []);
+  select('selectstart');
+  x += 0.1;
+  update();
+  other('selectend');
+  select('selectend');
+  assert.deepEqual(calls.map(c => c[0]), ['down', 'move', 'up']);
+  close(calls[0][1].y, 0.28);
+  close(calls[2][1].x, 1.1);
 });

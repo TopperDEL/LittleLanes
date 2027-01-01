@@ -1,4 +1,5 @@
 import { connections, layoutError, roadEdit } from './connections.js';
+import { moveMode } from './move-mode.js';
 import { joinGuide } from './join-guide.js';
 import { pickToy, rotatable, turnGuide } from './placement.js';
 import { site } from './site.js';
@@ -299,6 +300,7 @@ function start() {
     if (cablePost) cablePost.visible = false;
   }
   function cancel() {
+    if (tool === 'move') editor.cancel();
     released = null;
     showConnections(null);
     cancelPosts();
@@ -346,7 +348,10 @@ function start() {
       vehicles.clear();
     }
     if (!resetCars && terrain) traffic.syncRails(layout);
-    if (!sample) routes.sync(layout, traffic.cars);
+    if (!sample) {
+      routes.sync(layout, traffic.cars);
+      if (tool === 'move') editor.sync(town, visible, land, traffic);
+    }
     stats = usageLabel(source, traffic.cars.length);
     for (const [id, obj] of vehicles) {
       if (!traffic.cars.some((c) => c.id === id)) {
@@ -423,11 +428,13 @@ function start() {
   function setTool(id) {
     if (variants[id] && availableChoice(id, models[id], disabledPacks) === undefined) return;
     cancel();
+    if (tool === 'move') editor.close();
     selected = null;
     markSelection();
     tool = id;
+    if (tool === 'move') editor.sync(town, visible, land, traffic);
     roadMode = 'plain';
-    if (id === 'edit' && !roadsVisible) {
+    if ((id === 'edit' || id === 'move') && !roadsVisible) {
       roadsVisible = true;
       land.setRoadsVisible(true);
     }
@@ -459,6 +466,7 @@ function start() {
     opacity: 0.66,
     depthWrite: false,
   });
+  const editor = moveMode(world, ghostPaint);
   function hideGhost() {
     turning.hide();
     if (!ghost) return;
@@ -671,6 +679,7 @@ function start() {
       showConnections(null);
       p = null;
     }
+    if (tool === 'move') return editor.hover(p);
     const kind = joinKind();
     if (kind && p) {
       const start = kind === 'road' ? roadStart : lineStart;
@@ -936,6 +945,10 @@ function start() {
   function down(p) {
     if (!validPoint(p)) return;
     notify('');
+    if (tool === 'move') {
+      if (editor.down(p)) drag = { editing: true };
+      return;
+    }
     if (rotatable(current())) {
       released = null;
       hover(p);
@@ -956,6 +969,7 @@ function start() {
     if (tool === 'road' && roadMode !== 'signal') handle(snap(town, roadStart ?? p));
   }
   function move(p) {
+    if (drag?.editing) return editor.move(p);
     if (drag && lineTool()) {
       const { points } = drag;
       if (!lineStart && !shipTool() && distance(points.at(-1), p) > 0.25 && points.length < 170) points.push(p);
@@ -979,6 +993,19 @@ function start() {
   }
   function up(p) {
     if (!drag) return;
+    if (drag.editing) {
+      drag = undefined;
+      const error = editor.release(p, ({ next, resetCars, car }) => {
+        if (car && !traffic.relocate(car)) {
+          notify('Hier ist kein Platz für das Auto.');
+          return false;
+        }
+        edit(next, resetCars, !car);
+        return town === next;
+      });
+      if (error) notify(error);
+      return;
+    }
     const { start, points, yaw } = drag;
     drag = undefined;
     showConnections(null);
@@ -1034,6 +1061,9 @@ function start() {
     notify,
     hover,
     unsupported,
+    moveHit(raycaster) {
+      if (tool === 'move' && !sample) return editor.hit(raycaster);
+    },
     terrainHit(raycaster) {
       if (!visible.terrain?.length || sample || joinKind()) return;
       const ground = world.getObjectByName('terrain');
@@ -1091,6 +1121,7 @@ function start() {
       const { handleId: id, height: y, ...layout } = data;
       handleId = id ?? null;
       height = y ?? 0;
+      if (tool === 'move') editor.close();
       tool = 'road';
       roadMode = 'plain';
       selected = null;
@@ -1165,6 +1196,7 @@ function start() {
       routes.setPackFilter(enabled);
       routes.clear();
       cancel();
+      if (tool === 'move') editor.close();
       tool = 'road';
       roadMode = 'plain';
       drawing = profile();
@@ -1218,6 +1250,7 @@ function start() {
       trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
       turning: drag?.yaw != null,
+      moveTip: tool === 'move' && editor.tip,
       joinTip,
       roadStarted: !!roadStart,
       roadMode,
@@ -1257,7 +1290,7 @@ function start() {
     last = time;
     updateXR();
     if (!traffic) return;
-    if (root.visible && (trial ? trial.running && !trial.paused : !paused && !sample)) {
+    if (root.visible && (trial ? trial.running && !trial.paused : !paused && !sample && !drag?.editing)) {
       const currentRoutes = trial?.routes ?? routes;
       traffic.update(dt);
       currentRoutes.step(dt, traffic);
@@ -1266,7 +1299,7 @@ function start() {
     land.showTraffic(traffic, play);
     for (const car of traffic.cars) {
       const obj = vehicles.get(car.id);
-      obj.visible = !car.hidden;
+      obj.visible = !car.hidden && car.id !== editor.liftedCar;
       obj.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
       obj.rotation.set(car.pitch ?? 0, car.yaw, 0, 'YXZ');
     }

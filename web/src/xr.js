@@ -61,7 +61,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
   const room = new Room(session, space, world, api);
   const toolbar = makeToolbar();
   const input = new HandInput();
-  const menu = new BuildMenu(api, room, depth, () => session.end());
+  const menu = new BuildMenu(api, room, depth, () => session.end(), input);
   const panel = site.packTest ? makePackPanel(api, menu) : null;
   if (panel) toolbar.mesh.add(panel.mesh);
   const pointer = makePointer();
@@ -166,8 +166,11 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     // Keep a short beam visible even if the ray misses the play area.
     // A hit on a slope is closer than its projection onto the room floor.
     const building = (!menu.modal || menu.placing) && !room.locked;
-    const slope = building && !menu.placing && api.terrainHit(raycaster);
-    if (slope) point.copy(slope);
+    const edit = building && !menu.placing && api.moveHit(raycaster);
+    if (edit?.miss) return;
+    const slope = building && !menu.placing && !edit && api.terrainHit(raycaster);
+    if (edit) point.copy(edit.point);
+    else if (slope) point.copy(slope);
     else if (!building || !ray.intersectPlane(plane, point)) {
       if (draw) pointer.draw(ray);
       return;
@@ -180,6 +183,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     if (menu.placing) world.worldToLocal(point);
     else content.worldToLocal(point);
     if (draw) pointer.draw(ray, distance, !!drag);
+    if (edit) return { x: point.x, z: point.z, y: point.y, pick: edit.pick };
     return { x: point.x, z: point.z };
   }
 
@@ -209,9 +213,14 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       until: performance.now() + 3000,
     };
   }
+  // The event and the visible pointer must agree, even if the other
+  // hand pinches over an unrelated menu button between frames.
+  function trackedSources(frame) {
+    return Array.from(session.inputSources).filter(source => frame.getPose(source.targetRaySpace, space));
+  }
   function start({ frame, inputSource }) {
     if (drag || seat.grab || !initialized || !stand.root.visible || session.visibilityState !== 'visible') return;
-    input.select(inputSource);
+    if (input.pick(trackedSources(frame)) !== inputSource) return;
     const hit = aim(frame, inputSource);
     const grip = gripPoint(frame, inputSource);
     const near = stand.near(grip);
@@ -279,19 +288,25 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     // At small scales the tap tolerance must still cover a little physical
     // pinch jitter, regardless of how many road units that represents.
     const movement = Math.hypot(hit.x - origin.x, hit.z - origin.z) * content.scale.x;
-    if (movement > Math.max(0.018, 0.25 * content.scale.x)) drag.moved = true;
+    // Keep fine adjustments possible at the rim of the rotation handle.
+    const threshold = origin.pick?.turn ? 0.0025 : origin.pick ? 0.006 : Math.max(0.018, 0.25 * content.scale.x);
+    if (movement > threshold) drag.moved = true;
     if (release) {
       api.up(drag.moved ? hit : origin);
       drag = null;
     } else if (drag.moved) api.move(hit);
   }
   function end({ frame, inputSource }) {
+    if (seat.grab?.source !== inputSource && drag?.inputSource !== inputSource) return;
+    // A disconnected controller can still have a pose in the release
+    // event, before the next animation frame has cancelled its gesture.
+    if (!Array.from(session.inputSources).includes(inputSource)) return cancel();
     if (seat.grab?.source === inputSource) {
       if (aim(frame, inputSource)) seat.release();
       else seat.cancel();
       return;
     }
-    if (drag?.inputSource === inputSource) move(aim(frame, inputSource), true, frame);
+    move(aim(frame, inputSource), true, frame);
   }
   const events = new AbortController();
   const options = { signal: events.signal };
@@ -354,7 +369,6 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     if (!frame) return;
     const now = performance.now();
     const viewer = frame.getViewerPose(space);
-    const sources = Array.from(session.inputSources);
     track(viewer, now);
     if (initialized) {
       room.update(frame, head, Math.atan2(-forward.x, -forward.z));
@@ -367,7 +381,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     pointer.group.visible = false;
     const tracked =
       viewer && session.visibilityState === 'visible'
-        ? sources.filter((source) => frame.getPose(source.targetRaySpace, space))
+        ? trackedSources(frame)
         : [];
     if (seat.grab && !tracked.includes(seat.grab.source)) seat.cancel();
     const active = input.pick(tracked, drag?.inputSource ?? seat.grab?.source);

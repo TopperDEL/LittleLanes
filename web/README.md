@@ -49,11 +49,22 @@ Das funktioniert bei frei platzierbaren Modellen. Bei Zeichenwerkzeugen bestimmt
 
 Du kannst Häuser dicht zusammenstellen, einen Zaun durchs Wasser ziehen oder eine Landebahn über eine Straße legen. Modelle, Berge, Straßen, Gleise, Gewässer und Seilbahnen dürfen einander überlappen. Dabei können Fahrzeuge durch andere Objekte fahren. Mit **Zurück** machst du den letzten Schritt rückgängig. Bei überlappenden Häusern ziele mit dem **Radierer** auf die Mitte des gewünschten Hauses. Liegen beide Mittelpunkte genau übereinander, entfernst du das zuletzt gesetzte Haus zuerst.
 
+## Eine Stadt bearbeiten
+
+Wähle am Menüständer **Bearbeiten**. Erst dann lassen sich vorhandene Spielzeuge und Wegpunkte greifen. Mit **Fertig** wechselst du zurück zum Straßenbau. Du kannst auch direkt ein anderes Werkzeug wählen.
+
+- **Verschieben** – Ziele zum Beispiel auf ein Haus, halte Daumen und Zeigefinger zusammen und ziehe es an seinen neuen Platz. Ein Controller funktioniert genauso mit gedrücktem Auslöser. Beim Loslassen setzt du es ab. Autos brauchen wieder eine Straße, Parkhäuser ein passendes Straßenende.
+- **Drehen** – Zeige auf ein Haus oder tippe es kurz an. Greife den gelben Drehknopf am Rand des Rings und ziehe ihn im Kreis. Am Menü siehst du den Winkel. Bei dicht stehenden Häusern hält ein kurzes Antippen den Knopf am gewählten Haus fest.
+- **Wege ändern** – Zeige auf eine Straße, ein Gleis, einen Fluss, ein Seeufer, einen Zaun oder eine Landebahn. Ziehe einen der eingeblendeten Punkte. An Kreuzungen und Weichen folgen die verbundenen Abschnitte gemeinsam. Bei längeren Geraden kannst du auch in der Mitte greifen.
+
+Während du etwas hältst, pausiert die Simulation. Die Vorschau zeigt die geplante Änderung. Bei einem ungültigen Ziel oder verlorener Handortung bleibt der bisherige Stand erhalten. **Zurück** nimmt jeweils eine abgeschlossene Änderung zurück.
+
 ## Am Zahnrad einstellen
 
 Tippe auf das Zahnrad über der Bauleiste. Der Pfeil führt eine Seite zurück, **×** schließt die Einstellungen. Solange das Menü offen ist, setzt ein versehentlicher Druck neben dem Menü kein Spielzeug auf die Spielfläche.
 
 - **Spielfläche → Höhe festlegen** bringt die Stadt etwa auf den Tisch. Halte die Hand oder den Controller auf die gewünschte Höhe, ziele neben das Menü und löse erneut aus. **Boden** setzt die Ebene zurück. Hier kannst du auch die Größe ändern und den **Straßenbelag** ausblenden.
+- **Bedienhand** ist auf **Rechts** voreingestellt. Wähle **Links** für die linke Hand oder den linken Controller. Der Browser merkt sich die Wahl für alle Städte auf diesem Gerät.
 - **Verdeckung** bestimmt, wie echte Gegenstände die Stadt verdecken. **Diagnose öffnen** zeigt die Tiefenmessung an.
 - **Meine Stadt** bietet **Speichern als …**, **Städte laden**, **Spielstart laden**, **Beispielstadt öffnen** und **Stadt leeren** an. Bei der Beispielstadt folgt nach **Platz wählen** die Vorschau dem Zielstrahl auf Boden oder Tisch. Mit **−** und **+** passt du die ganze Vorschau an. Erst ein Pinch oder der Auslöser am Ziel setzt sie ab. Alternativ wähle **Abbrechen**. Du kannst das Öffnen der Beispielstadt und das Leeren mit **Zurück** rückgängig machen.
 - **Probefahrten** enthält **Stadtfest**, **Hafeninsel**, **Winterdorf** und **Alpenbahn**. Du kannst sie im Raum platzieren und danach zu deiner Stadt zurückkehren.
@@ -100,7 +111,7 @@ Am besten zuerst den Maßstab wählen und dann die aufgedruckten Straßen nachze
 
 Der Menüständer steht beim Start etwas links vor dir auf dem Boden. Er dreht sein Schild zu dir, wenn du um ihn herumläufst. Die Position bleibt während der XR-Sitzung fest, auch wenn du eine andere Stadt lädst oder auf Tischhöhe baust. Beim nächsten Start erscheint er wieder in Reichweite.
 
-- Mit Handstrahl oder Controller auf eine Taste zeigen und mit Daumen und Zeigefinger oder dem Auslöser auswählen. Das geht auch aus der Entfernung. Beide Hände funktionieren. Während eines Strichs bleibt die beginnende Hand zuständig.
+- Mit Handstrahl oder Controller auf eine Taste zeigen und mit Daumen und Zeigefinger oder dem Auslöser auswählen. Das geht auch aus der Entfernung. Sind beide Hände sichtbar, steuert die gewählte Bedienhand den Strahl. Wird nur eine Hand erkannt, kann sie übernehmen. Eine laufende Geste bleibt bei der Hand, die sie begonnen hat.
 - Den gelben Griff **Menü verschieben** direkt oder per Strahl greifen, gedrückt halten, zur Seite ziehen oder damit gehen und loslassen.
 - Für einen weiter entfernten Platz den Griff kurz antippen. Auf den Boden zielen und den gelben Ring mit einem zweiten Tippen bestätigen. Ein weiterer Tipp auf den Griff bricht ab. Die Stadt bleibt an ihrem Platz.
 - Tippe auf **Wege**, um die Zeichenwerkzeuge und Straßenoptionen einzublenden. Über die Spurentaste kannst du eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
@@ -148,6 +159,8 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - Mit Handtracking und mit Controllern einen Weg ziehen, den Bus direkt auswählen und den Belag ausblenden. Bei fehlender Ortung prüfen, ob der Spielstand erhalten bleibt.
 - Mit Straße, Gleis und Fluss jeweils ein Ende anvisieren. Das Plus sollte nur in der Nähe erscheinen, beim Einrasten gelb werden und nach dem ersten Tipp einem grünen Haken weichen. Einmal mit zwei Tipps und einmal durch Ziehen verlängern. Anschließend das Werkzeug wechseln und prüfen, dass die bisherigen Markierungen verschwinden.
 - Zwei Häuser am selben Straßenrand platzieren. Eines direkt antippen, das zweite beim Setzen durch Vor- und Zurückbewegen drehen. Den Standort während der Drehung, nach einer Größenänderung und nach dem Laden vergleichen.
+- **Bearbeiten** aktivieren. Ein Haus am Dach greifen, versetzen und am Drehknopf fein ausrichten. Nacheinander eine Kreuzung, eine Weiche und ein Seeufer ziehen. Einzelne Änderungen rückgängig machen, erneut anwenden und nach dem Laden vergleichen. Nach **Fertig** dürfen keine Bearbeitungsgriffe mehr erscheinen.
+- Im Zahnrad **Links** wählen, mit beiden Händen im Sichtfeld links ein Haus greifen und rechts pinchen. Nur die linke Hand darf die Änderung abschließen. Nach dem Neustart die Einstellung prüfen und auf **Rechts** zurückstellen.
 - Eine Stadt als „Hafen“ speichern und weiterbauen. In **Städte laden** den grünen Eintrag, Filter und Kennzahlen prüfen. Das Überschreiben abbrechen und die unveränderte Kopie laden.
 - In einem anderen Raum dieselbe Stadt neu platzieren. Einmal abbrechen, dann auf dem Boden oder in gespeicherter Höhe bestätigen. Nach Rückkehr die benannte Kopie am alten Anker und die Änderungen unter **Vor dem Laden** prüfen.
 - In **Meine Stadt** das Leeren abbrechen und neben das Menü tippen. Prüfen, dass sich die Stadt nicht verändert.

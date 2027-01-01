@@ -138,6 +138,15 @@ function orient(posts, pair) {
   });
 }
 
+// The edit draft keeps the original pair and tower IDs in traversal order.
+export function alignCable(town, pair) {
+  const error = obstruction(town, pair);
+  if (error) return error;
+  const posts = cablePairs(town.items).get(pair);
+  orient(posts, pair).forEach((post, i) => { posts[i].yaw = post.yaw; });
+  return '';
+}
+
 function connect(town, points) {
   if (points.length < 2 || !points.every(valid)) return 'Wähle zwei Punkte auf der Spielfläche.';
   const pairs = cablePairs(town.items);

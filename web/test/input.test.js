@@ -7,14 +7,44 @@ const left = { handedness: 'left', hand: {} };
 const right = { handedness: 'right', hand: {} };
 const both = [left, right];
 
-test('either hand can select the stand or take over when the other disappears', () => {
+test('right is the default even if the left hand appears first or pinches', () => {
   const input = new HandInput();
+  assert.equal(input.pick([left]), left);
   assert.equal(input.pick(both), right);
   input.select(left);
-  assert.equal(input.pick(both), left);
+  assert.equal(input.pick(both), right);
   assert.equal(input.pick([right]), right);
   assert.equal(input.pick([]), null);
   assert.equal(input.pick([left]), left);
+});
+
+test('a left-handed preference survives sessions, tracking order and a single controller', () => {
+  const data = new Map(), storage = {
+    getItem: key => data.get(key),
+    setItem: (key, value) => data.set(key, value),
+  };
+  const input = new HandInput(storage);
+  input.prefer('left');
+  assert.equal(input.pick([right, left]), left);
+  const next = new HandInput(storage);
+  assert.equal(next.pick([right]), right);
+  assert.equal(next.pick([right, left]), left);
+  const controller = { handedness: 'none' };
+  assert.equal(next.pick([controller]), controller);
+  assert.equal(next.pick([controller, left]), left);
+  next.prefer('right');
+  assert.equal(next.pick(both), right);
+  assert.equal(new HandInput(storage).preferred, 'right');
+});
+
+test('blocked storage and unknown hand values do not break a live session', () => {
+  const blocked = () => { throw new Error('disabled'); };
+  const input = new HandInput({ getItem: blocked, setItem: blocked });
+  assert.equal(input.pick(both), right);
+  input.prefer('left');
+  input.prefer('none');
+  assert.equal(input.pick(both), left);
+  assert.equal(new HandInput({ getItem: () => 'none' }).preferred, 'right');
 });
 
 test('drag cannot jump to a different source on disconnect', (t) => {
@@ -24,7 +54,7 @@ test('drag cannot jump to a different source on disconnect', (t) => {
   const replacement = { ...left };
   const others = [replacement, right];
   assert.equal(input.pick(others, left), null);
-  assert.equal(input.pick(others), replacement);
+  assert.equal(input.pick(others), right);
 });
 
 test('filter small hand tremors without delaying jumps or filtering Touch controllers', (t) => {

@@ -405,6 +405,20 @@ export class Traffic {
     return true;
   }
 
+  // Reuse lane selection and reservations without respawning other cars.
+  relocate({ id, x, z, deck }) {
+    const driver = this.drivers.find(d => d.pose.id === id);
+    if (!driver || !onLane(driver) || !Number.isFinite(x + z)) return false;
+    const before = { x: driver.pose.x, z: driver.pose.z };
+    Object.assign(driver.pose, { x, z });
+    if (this.place(driver, deck)) {
+      driver.holdTicks = 0;
+      return true;
+    }
+    Object.assign(driver.pose, before);
+    return false;
+  }
+
   remove(id) {
     const index = this.cars.findIndex((c) => c.id === id);
     if (index < 0) return false;
