@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { structureJoins } from './road-joins.js';
 import { distance, roadWidth, profile, LANE_WIDTH, MIN_STRUCTURE, RAMP_LENGTH } from './map.js';
 export { MIN_STRUCTURE, RAMP_LENGTH };
 
@@ -12,24 +13,47 @@ const colors = {
 };
 const sides = [-1, 1];
 
+const freeEnd = { inset: 0, extent: RAMP_LENGTH };
+
+// A placement preview only needs the selected approach.
+export function gradeAt(town, { edge, a, b, at }) {
+  const length = distance(a, b);
+  const join = edge.structure && structureJoins(town, edge).get(edge);
+  return structureGrade(edge, length, distance(a, at) / length, join);
+}
+
 // The cubic meets both flat roads tangentially. Use the same function for
 // the deck vertices and the cars. Slope is rise per horizontal model unit.
-export function structureGrade(edge, length, t) {
+export function structureGrade(edge, length, t, join) {
   const tunnel = edge.structure === 'tunnel';
   if (!tunnel && edge.structure !== 'bridge') return { height: 0, slope: 0, hidden: false };
-  const d = Math.max(0, length * Math.min(t, 1 - t));
-  const u = Math.min(1, d / RAMP_LENGTH);
+  const { inset, extent } = (t < 0.5 ? join?.start : join?.end) ?? freeEnd;
+  const run = extent - inset;
+  const d = Math.max(0, length * Math.min(t, 1 - t) - inset);
+  const u = Math.min(1, d / run);
   const rise = tunnel ? -STRUCTURE_HEIGHT : STRUCTURE_HEIGHT;
   return {
     height: u === 0 ? 0 : rise * u * u * (3 - 2 * u),
-    slope: u === 0 || u === 1 ? 0 : (t < 0.5 ? 1 : -1) * rise * 6 * u * (1 - u) / RAMP_LENGTH,
-    hidden: tunnel && d >= portalStart + 0.9,
+    slope: u === 0 || u === 1 ? 0 : (t < 0.5 ? 1 : -1) * rise * 6 * u * (1 - u) / run,
+    hidden: tunnel && u * RAMP_LENGTH >= portalStart + 0.9,
   };
+}
+
+// Map the canonical model (including paint, parapets and portal) into
+// the same two approach intervals used by structureGrade.
+export function rampPosition(s, length, join) {
+  if (!join) return s;
+  const { start, end } = join;
+  if (s <= RAMP_LENGTH) return start.inset + s / RAMP_LENGTH * (start.extent - start.inset);
+  if (s >= length - RAMP_LENGTH)
+    return length - end.inset - (length - s) / RAMP_LENGTH * (end.extent - end.inset);
+  const t = (s - RAMP_LENGTH) / (length - 2 * RAMP_LENGTH);
+  return start.extent + t * (length - start.extent - end.extent);
 }
 
 // A single edge is built along local +Z, then rotated into the road graph.
 // Group triangles by paint so even six-lane roads need few temporary meshes.
-export function structureModel(edge, a, b, { capStart = false, capEnd = false } = {}) {
+export function structureModel(edge, a, b, { join, capStart = false, capEnd = false } = {}) {
   const length = distance(a, b), width = roadWidth(edge), half = width / 2;
   const root = new T.Group();
   if (!Number.isFinite(length) || length < MIN_STRUCTURE - 1e-6) return root;
@@ -223,6 +247,18 @@ export function structureModel(edge, a, b, { capStart = false, capEnd = false } 
   else {
     portal(false);
     portal(true);
+  }
+  if (join) {
+    for (const vertices of faces.values()) for (let i = 2; i < vertices.length; i += 3)
+      vertices[i] = rampPosition(vertices[i], length, join);
+    // Back the antialiased edge of the road texture with a narrow strip
+    // just below street level. No see-through seam or coplanar surface.
+    for (const [inset, sign] of [[join.start.inset, 1], [join.end.inset, -1]]) {
+      if (!inset) continue;
+      const z = sign > 0 ? inset : length - inset, lip = z - sign * 0.075;
+      const x = sign * half;
+      quad(ASPHALT, [-x, -0.008, lip], [-x, 0, z], [x, 0, z], [x, -0.008, lip]);
+    }
   }
   for (const [color, vertices] of faces) {
     const geometry = new T.BufferGeometry();

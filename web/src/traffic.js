@@ -1,6 +1,7 @@
 // Fixed-step traffic simulation on a directed lane graph.
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
 import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
+import { structureJoins } from './road-joins.js';
 import { structureGrade } from './structures.js';
 import { RailTraffic } from './rail-traffic.js';
 import { FerryTraffic } from './ferry-traffic.js';
@@ -47,6 +48,7 @@ const along = (p, edge, t) => ({ x: p.x + edge.dx * t, z: p.z + edge.dz * t });
 const bend = (side) => 1.25 + Math.max(0, Math.abs(side) - LANE_WIDTH / 2);
 
 function lanes({ nodes, edges }) {
+  const joins = structureJoins({ nodes, edges });
   const points = new Map(nodes.map((n) => [n.id, { ...n, exits: [], arrivals: [], degree: 0 }]));
   const roads = [];
   for (const edge of edges) {
@@ -61,12 +63,14 @@ function lanes({ nodes, edges }) {
     const oneWay = direction !== 'both';
     const addDirection = (from, to) => {
       const length = dist(from, to);
+      const join = joins.get(edge);
+      const approach = join && from === end ? { start: join.end, end: join.start } : join;
       const dx = (to.x - from.x) / length,
         dz = (to.z - from.z) / length;
       for (let lane = 0; lane < count; lane++) {
         const side = LANE_WIDTH * (oneWay ? lane - (count - 1) / 2 : lane + 0.5);
         const offset = (p) => ({ x: p.x - dz * side, z: p.z + dx * side });
-        const road = { edge, from, to, length, dx, dz, side, lane, count, start: offset(from), end: offset(to) };
+        const road = { edge, from, to, length, dx, dz, side, lane, count, approach, start: offset(from), end: offset(to) };
         from.exits.push(road);
         to.arrivals.push(road);
         roads.push(road);
@@ -226,7 +230,7 @@ class Path {
     out.uTurn = (a.uTurn || t > 0) && b.uTurn;
     if (r.edge.structure) {
       const progress = (out.x - r.start.x) * r.dx + (out.z - r.start.z) * r.dz;
-      out.grade = structureGrade(r.edge, r.length, progress / r.length);
+      out.grade = structureGrade(r.edge, r.length, progress / r.length, r.approach);
     }
   }
 

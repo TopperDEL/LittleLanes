@@ -43,8 +43,9 @@ function trackMap() {
     const uv = new Float32Array(position.count * 2);
     for (let i = 0; i < position.count; i++) {
       // The batched bridges also contain railings, supports and road
-      // markings. Only upward-facing pavement gets a valid track UV.
-      if (color && (normal.getY(i) < 0.5 || color.getX(i) !== asphalt[0] ||
+      // markings. Include steep approaches beside wide intersections,
+      // but never project onto the slab's vertical faces or underside.
+      if (color && (normal.getY(i) < 0.35 || color.getX(i) !== asphalt[0] ||
           color.getY(i) !== asphalt[1] || color.getZ(i) !== asphalt[2])) {
         uv[i * 2] = -1;
         continue;

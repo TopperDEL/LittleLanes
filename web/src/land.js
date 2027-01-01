@@ -20,7 +20,8 @@ import { runwayLength } from './runway.js';
 import { Wildlife, isAnimal } from './wildlife.js';
 import { fenceModel } from './fences.js';
 import { signalDisplay } from './signals.js';
-import { structureModel, structureGrade, RAMP_LENGTH } from './structures.js';
+import { groundStreets, structureJoins } from './road-joins.js';
+import { structureModel, structureGrade, rampPosition, RAMP_LENGTH } from './structures.js';
 import * as T from 'three';
 import { metres, sizeOf } from './scale.js';
 import { makeModel, makeGarland, parts } from './models.js';
@@ -67,11 +68,31 @@ export function batch(root) {
 function stroke(c, points, width, color, dash = []) {
   c.beginPath();
   for (const p of points) c.lineTo(p.x, p.z);
-  c.lineCap = c.lineJoin = 'round';
+  const ends = [points[0], points.at(-1)];
+  const square = ends[0].ramp || ends[1].ramp;
+  c.lineJoin = 'round';
+  c.lineCap = square ? 'butt' : 'round';
   c.strokeStyle = color;
   c.lineWidth = width;
-  c.setLineDash(dash);
+  // Fit whole dashes into a connection so the seam cannot leave a
+  // sliver of paint over the ramp. Other streets keep their usual phase.
+  const length = dash.length && square ? line(points).total : 0;
+  if (length) {
+    const pitch = length / Math.max(1, Math.round(length / (dash[0] + dash[1])));
+    c.setLineDash([pitch * 0.54, pitch * 0.46]);
+    c.lineDashOffset = -pitch * 0.23;
+  } else c.setLineDash(dash);
   c.stroke();
+  if (length) c.lineDashOffset = 0;
+  // Canvas has only one cap setting for both ends. Restore the ordinary
+  // end separately, without painting a disc over the descending ramp.
+  if (!square || dash.length) return;
+  for (const p of ends) if (!p.ramp) {
+    c.beginPath();
+    c.arc(p.x, p.z, width / 2, 0, 2 * Math.PI);
+    c.fillStyle = color;
+    c.fill();
+  }
 }
 
 // Split at junctions, changes in road width, and changes of direction.
@@ -202,11 +223,12 @@ function markings(c, { points, count, twoWay }, small) {
   }
   // An isolated short one-way link still needs a cue even if the junctions
   // consume the whole length. Reserve the middle for a compact arrow.
-  if (!twoWay && end - start < 1) {
+  const ramp = a.ramp || b.ramp;
+  if (!twoWay && !ramp && end - start < 1) {
     start = Math.min(start, total * 0.24);
     end = Math.max(end, total * 0.76);
   }
-  if (end <= start) return;
+  if (end <= start || (ramp && end - start < 0.4)) return;
   for (let i = 1; i < count; i++) {
     const d = lane * (i - count / 2);
     const center = twoWay && d === 0;
@@ -220,11 +242,13 @@ function markings(c, { points, count, twoWay }, small) {
       if (lengths[j] > start && lengths[j] < end) path.push(offset(j, d));
     }
     path.push(end === total ? offset(points.length - 1, d) : cut(end));
+    if (a.ramp) path[0].ramp = true;
+    if (b.ramp) path.at(-1).ramp = true;
     if (center && count > 2) stroke(c, path, 0.105, '#ffdc76');
     else if (small) stroke(c, path, center ? 0.12 : 0.1, '#fff9ec', [0.62, 0.54]);
     else stroke(c, path, center ? 0.081 : 0.064, '#fff9ec', [0.45, 0.44]);
   }
-  if (!twoWay) {
+  if (!twoWay && (!ramp || end - start > 2.4)) {
     const length = end - start,
       n = Math.max(1, Math.round(length / 3.95));
     for (let i = 0; i < n; i++) {
@@ -623,15 +647,15 @@ export function landscape(world, sun) {
     showAnimals();
   }
 
-  let structures;
+  let structures, joins;
   function rebuildStreets(town) {
-    const flat = town.edges.filter(e => !e.structure);
+    joins = structureJoins(town);
+    const streets = groundStreets(town, joins);
     const atlas = roadTiles(town);
     weather.resize(atlas, sizeOf(town));
-    hasRoads = flat.length > 0;
+    hasRoads = streets.edges.length > 0;
     if (hasRoads) {
-      const streets = { ...town, edges: flat };
-      redraw(roads, streets, flat.length === town.edges.length ? atlas : roadTiles(streets));
+      redraw(roads, streets, joins.size ? roadTiles(streets) : atlas);
       weather.project(roads.geometry);
     } else map.dispose();
     if (structures) {
@@ -639,18 +663,12 @@ export function landscape(world, sun) {
       structures.geometry.dispose();
       structures = null;
     }
-    if (flat.length === town.edges.length) return;
+    if (!joins.size) return;
     const nodes = new Map(town.nodes.map(n => [n.id, n]));
-    const degree = new Map();
-    for (const edge of town.edges) {
-      for (const id of [edge.a, edge.b]) degree.set(id, (degree.get(id) ?? 0) + 1);
-    }
     const group = new T.Group();
-    for (const edge of town.edges) {
-      if (!edge.structure) continue;
+    for (const [edge, join] of joins) {
       group.add(structureModel(edge, nodes.get(edge.a), nodes.get(edge.b), {
-        capStart: degree.get(edge.a) === 1,
-        capEnd: degree.get(edge.b) === 1,
+        join, capStart: !join.start.inset, capEnd: !join.end.inset,
       }));
     }
     structures = batch(group);
@@ -708,13 +726,16 @@ export function landscape(world, sun) {
           const a = network.nodes.find(n => n.id === edge.a), b = network.nodes.find(n => n.id === edge.b);
           const length = distance(a, b), dx = (b.x - a.x) / length, dz = (b.z - a.z) / length;
           const half = roadWidth(edge) / 2 - 0.13;
-          for (let i = 0; i <= 33; i++) {
-            const s = i < 17 ? i * RAMP_LENGTH / 16 : length - (33 - i) * RAMP_LENGTH / 16;
+          const join = joins.get(edge);
+          const first = join?.start.inset ? -1 : 0, last = join?.end.inset ? 34 : 33;
+          for (let i = first; i <= last; i++) {
+            const step = i < 17 ? i * RAMP_LENGTH / 16 : length - (33 - i) * RAMP_LENGTH / 16;
+            const s = i < 0 ? 0 : i > 33 ? length : rampPosition(step, length, join);
             const x = a.x + dx * s, z = a.z + dz * s;
-            const y = structureGrade(edge, length, s / length).height + 0.028;
+            const y = structureGrade(edge, length, s / length, join).height + 0.028;
             const base = vertices.length / 3;
             vertices.push(x + dz * half, y, z - dx * half, x - dz * half, y, z + dx * half);
-            if (i < 33 && (i !== 16 || edge.structure === 'bridge'))
+            if (i < last && (i !== 16 || edge.structure === 'bridge'))
               indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
           }
         }
