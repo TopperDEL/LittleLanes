@@ -13,13 +13,15 @@ import {
 const river = [p(0, -9), p(0, 9)], across = [p(-7, 0), p(7, 0)];
 const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-8, `${x} ≠ ${y}`);
 
-test('circle taps preserve their radius and point, and rivers can enter lakes and overlap', () => {
+test('legacy circular shores remain valid, and rivers can enter lakes and overlap', () => {
   const town = blank(), center = p(0, 0), edge = p(3, -4);
   const shore = lakeFrom(center, edge);
   assert.deepEqual(shore[0], edge);
   assert.notDeepEqual(shore.at(-1), edge);
   for (const q of shore) close(distance(center, q), 5);
-  assert.equal(addWater(town, 'lake', [center, edge]), '');
+  assert.ok(addWater(town, 'lake', [center, edge]));
+  assert.deepEqual(town, blank());
+  assert.equal(addWater(town, 'lake', shore), '');
   assert.deepEqual(town.water[0].points, shore);
   assert.equal(addWater(town, 'river', river), '');
   assert.equal(addWater(town, 'river', across), '');
@@ -139,7 +141,7 @@ test('rivers and lakes may cross the centre or ramp of six-lane bridges and tunn
     assert.ok(!waterConflict(town));
     for (const x of [-4, 4]) {
       assert.equal(addWater(town, 'river', [p(x, -6), p(x, 6)]), '');
-      assert.equal(addWater(town, 'lake', [p(x, 0), p(x + 0.6, 0)]), '');
+      assert.equal(addWater(town, 'lake', lakeFrom(p(x, 0), p(x + 0.6, 0))), '');
     }
     assert.equal(town.water.length, 5);
     const reverse = blank();
@@ -155,7 +157,7 @@ test('the optional overlap query distinguishes a runway from its airborne approa
   assert.ok(waterBlocks(town, runwayFrom(p(-7, -7), p(5, 5))));
   assert.ok(!waterBlocks(town, runwayFrom(p(3, 0), p(12, 0))));
   const lake = blank();
-  assert.equal(addWater(lake, 'lake', [p(0, 0), p(0.5, 0)]), '');
+  assert.equal(addWater(lake, 'lake', lakeFrom(p(0, 0), p(0.5, 0))), '');
   assert.ok(waterBlocks(lake, runwayFrom(...across)));
   assert.ok(waterBlocks(lake, { type: 'alpine', variant: 0, x: 2, z: 0 }));
   assert.ok(!waterBlocks(lake, { type: 'alpine', variant: 3, x: 2, z: 0 }));
@@ -166,13 +168,13 @@ test('cables and pylons may stand over water', () => {
   assert.equal(addCable(town, ...across), '');
   assert.equal(addWater(town, 'river', river), '');
   assert.ok(!waterConflict(town));
-  assert.equal(addWater(town, 'lake', [across[0], p(-7, 2)]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(across[0], p(-7, 2))), '');
 });
 
 test('only open river ends show up as targets, the nearest magnet wins and short extensions can leave it', () => {
   const town = blank(), a = p(0, 0), b = p(8, 0);
   assert.deepEqual(riverEnds(town), []);
-  assert.equal(addWater(town, 'lake', [a, b]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(a, b)), '');
   assert.equal(addWater(town, 'river', [a, b]), '');
   assert.equal(addWater(town, 'river', [p(8, 2), p(8, 10)]), '');
   assert.deepEqual(riverEnds(town), [a, b, p(8, 2), p(8, 10)]);

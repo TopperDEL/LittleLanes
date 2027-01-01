@@ -46,4 +46,5 @@ test('both cars board the ferry, trains take each branch and three dinosaurs roa
   assert.equal(walked.size, 3);
   assert.deepEqual(passengers, new Set(town.cars.map(c => c.id)));
   assert.deepEqual(paths, new Set([0, 1]));
+  assert.ok(traffic.rail.trains[0].deliveries > 0);
 });

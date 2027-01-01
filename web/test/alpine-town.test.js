@@ -57,7 +57,7 @@ test('one continuous lift climbs past the hut while the rescue returns to the va
   assert.ok(climbed && returned && rescued);
 });
 
-test('after a named save both trains circle the village and serve its station', () => {
+test('after a named save both trains serve their two stations and freight reaches its destination', () => {
   const town = alpineTown(), storage = {
     length: 0,
     setItem(key, value) { this.data = value; },
@@ -66,20 +66,35 @@ test('after a named save both trains circle the village and serve its station', 
   const entry = new CityStore(storage).save('Bergdorf', town);
   const restored = new CityStore(storage).read(entry.id);
   assert.deepEqual(restored, town);
-  const station = restored.items.find(o => o.type === 'rail' && o.variant === 2);
+  const stations = restored.items.filter(o => o.type === 'rail');
+  assert.deepEqual(stations.map(o => o.variant).sort(), [2, 2, 5, 5]);
   const traffic = new Traffic(restored), [passenger, freight] = traffic.rail.trains;
   assert.deepEqual([passenger.variant, freight.variant], [0, 1]);
   const served = new Set(), laps = new Set();
-  for (let i = 0; i < 700; i++) {
+  let origin, unloaded = false, passengersArrived = false;
+  for (let i = 0; i < 900; i++) {
     const before = [passenger.at, freight.at];
     traffic.update(0.1);
     for (const train of [passenger, freight]) {
       if (before[train.variant] > train.at) laps.add(train.variant);
-      if (i > 12 && train.wait > 0 && distance(train.cars[1], station) < 3.5) served.add(train.variant);
+      const station = train.visit?.station;
+      if (!station) continue;
+      assert.equal(station.variant, train.variant === 0 ? 2 : 5);
+      assert.ok(distance(train.cars[1], station) < 3.5);
+      served.add(station);
+      if (train === passenger) {
+        if (train.passengers > 0) passengersArrived = true;
+      } else if (train.visit.loading) {
+        origin = station;
+      } else {
+        assert.ok(train.loaded && origin && station !== origin);
+        unloaded = true;
+      }
     }
     for (const a of passenger.cars) for (const b of freight.cars) assert.ok(distance(a, b) > 1.25);
   }
   assert.equal(laps.size, 2);
-  assert.equal(served.size, 2);
+  assert.deepEqual(served, new Set(stations));
+  assert.ok(passengersArrived && unloaded && freight.deliveries >= 1);
   assert.deepEqual(restored, town);
 });

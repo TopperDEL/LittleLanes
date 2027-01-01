@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from 'three';
-import { categories, defaultChoices, packs, variants } from '../src/packs.js';
+import { categories, defaultChoices, packs, variants, wayToys } from '../src/packs.js';
 import { makeModel } from '../src/models.js';
 import { batch } from '../src/land.js';
 import { blank, demo, addPath, point, blocked, radius } from '../src/map.js';
@@ -24,6 +24,15 @@ test('all five categories start with their own model and tabs index the same mod
   }
 });
 
+test('only Wege draws tracks and water, leaving the old switch id unused', () => {
+  assert.deepEqual(wayToys, {
+    rail: ['rail', 4, 'Gleis'], river: ['water', 0, 'Fluss'], lake: ['water', 1, 'See'],
+  });
+  assert.deepEqual(Object.values(variants).flat().filter(([type]) => ['rail', 'water'].includes(type)), [
+    ['rail', 0, 'Personenzug'], ['rail', 1, 'Güterzug'], ['rail', 2, 'Bahnhof'], ['rail', 5, 'Güterbahnhof'],
+  ]);
+});
+
 test('service tabs pair responders with their stations and leave requests to the simulation', () => {
   assert.deepEqual(packs.service.map(tab => tab.title), ['Notruf', 'Alltag', 'Eisrunde', 'Straßenpflege', 'Baustelle']);
   const toys = Object.values(variants).flat();
@@ -43,7 +52,7 @@ test('service tabs pair responders with their stations and leave requests to the
 
 test('each toy has a unique save key and fits its menu and traffic footprint', () => {
   const keys = new Set();
-  for (const tabs of Object.values(packs)) {
+  for (const tabs of [...Object.values(packs), [{ toys: Object.values(wayToys) }]]) {
     for (const tab of tabs) {
       assert.ok(tab.toys.length > 0 && tab.toys.length <= 8);
       for (const [type, variant, label] of tab.toys) {

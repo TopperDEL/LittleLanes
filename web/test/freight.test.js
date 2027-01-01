@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, point, distance, addPath, addStructure } from '../src/map.js';
-import { addWater } from '../src/water.js';
+import { addWater, lakeFrom } from '../src/water.js';
 import { addFreighter, fleet, hitFreighter, validFreight, waterside } from '../src/freight.js';
 import { addFerry } from '../src/ferry.js';
 import { showcase } from '../src/showcase.js';
 
 function lake() {
   const town = blank();
-  assert.equal(addWater(town, 'lake', [point(0, 0), point(5, 0)]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(point(0, 0), point(5, 0))), '');
   return town;
 }
 

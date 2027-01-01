@@ -4,7 +4,7 @@ import { Group, Matrix4, Raycaster, Vector3 } from 'three';
 import { parts, makeModel } from '../src/models.js';
 import { batch } from '../src/land.js';
 import { addPath, blank, point } from '../src/map.js';
-import { addWater } from '../src/water.js';
+import { addWater, lakeFrom } from '../src/water.js';
 import { addFerry } from '../src/ferry.js';
 import { addFreighter, fleet } from '../src/freight.js';
 import { harborView } from '../src/harbor-view.js';
@@ -42,7 +42,7 @@ test('the harbor models stay within their respective hull and plot clearances', 
 test('both piers reach the ferry at deck height, including broadside river boarding', () => {
   for (const lake of [true, false]) {
     const town = blank(), a = lake ? point(-7, 0) : point(-3, -5), b = point(-a.x, -a.z);
-    const shape = lake ? [point(0, 0), point(5, 0)] : [point(0, -7), point(0, 7)];
+    const shape = lake ? lakeFrom(point(0, 0), point(5, 0)) : [point(0, -7), point(0, 7)];
     assert.equal(addWater(town, lake ? 'lake' : 'river', shape), '');
     addPath(town, [point(-16, a.z), a]);
     addPath(town, [point(16, b.z), b]);
@@ -70,7 +70,7 @@ test('both piers reach the ferry at deck height, including broadside river board
 
 test('the crane places cargo on deck, picks it back up and keeps the cable over the hook', () => {
   const town = blank();
-  addWater(town, 'lake', [point(0, 0), point(5, 0)]);
+  addWater(town, 'lake', lakeFrom(point(0, 0), point(5, 0)));
   assert.equal(addFreighter(town, point(-3, 0), point(3, 0)), '');
   for (const x of [-7, 7]) town.items.push({ type: 'harbor', variant: 2, x, z: 0, yaw: 0 });
   const { mesh, view } = setup(town), at = fleet(town);

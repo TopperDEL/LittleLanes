@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { batch } from './land.js';
 import { previewModel } from './models.js';
-import { categories, packs } from './packs.js';
+import { categories, packs, wayToys } from './packs.js';
 
 // Draw only when the toy, angle or size changes. The XR scene and its
 // renderer stay independent of this short-lived desktop/mobile preview.
@@ -105,8 +105,10 @@ function turntable(canvas, renderer) {
 
 export function setupShowroom() {
   const dialog = document.getElementById('showroom');
+  const groups = Object.entries(packs).map(([tool, tabs]) => [categories[tool], tabs]);
+  groups.push(['Wege', [{ title: 'Gleis und Gewässer', toys: Object.values(wayToys) }]]);
   // The builder has one runway tool. Here both aircraft can be inspected.
-  const tabs = Object.values(packs).flat().map(tab => tab.id === 'aviation' ? {
+  const tabs = groups.flatMap(([, group]) => group).map(tab => tab.id === 'aviation' ? {
     ...tab, toys: [['airfield', 0, 'Doppeldecker'], ['airfield', 1, 'Jet'], ...tab.toys.slice(1)],
   } : tab);
   let selected = 0, index = 0;
@@ -126,9 +128,9 @@ export function setupShowroom() {
       <div class="toy-list" role="group" aria-label="Spielzeug auswählen"></div>`;
     const select = dialog.querySelector('select');
     let offset = 0;
-    for (const [tool, group] of Object.entries(packs)) {
+    for (const [name, group] of groups) {
       const section = document.createElement('optgroup');
-      section.label = categories[tool];
+      section.label = name;
       for (const tab of group) section.append(new Option(tab.title, offset++));
       select.append(section);
     }

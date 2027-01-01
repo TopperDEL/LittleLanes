@@ -1,25 +1,41 @@
 import { Vector3 } from 'three';
 
+const preferenceKey = 'littlelanes-preferred-hand';
+
 export class HandInput {
-  constructor() {
-    this.bound = null;
+  constructor(storage) {
+    this.preferred = 'right';
+    try {
+      this.storage = storage ?? globalThis.localStorage;
+      if (this.storage?.getItem(preferenceKey) === 'left') this.preferred = 'left';
+    } catch { /* Storage may be disabled in an XR browser. */ }
     this.source = null;
     this.direction = new Vector3();
     this.origin = new Vector3();
     this.sampleTime = -Infinity;
   }
 
+  prefer(side) {
+    if (side !== 'left' && side !== 'right') return;
+    this.preferred = side;
+    try {
+      this.storage?.setItem(preferenceKey, side);
+    } catch { /* Keep the preference for this session. */ }
+  }
+
   select(source) {
     if (source !== this.source) this.sampleTime = -Infinity;
     this.source = source;
-    if (source) this.bound = source.handedness;
     return source;
   }
 
   pick(tracked, owner) {
     if (owner) return this.select(tracked.includes(owner) ? owner : null);
-    if (tracked.includes(this.source)) return this.source;
-    return this.select(tracked.find(s => s.handedness === (this.bound || 'right')) ?? tracked[0] ?? null);
+    // A sole hand or controller can always play. Restore the preferred
+    // pointer when it returns, without stealing an ongoing pinch.
+    const active = tracked.includes(this.source) ? this.source : null;
+    if (active?.handedness === this.preferred) return active;
+    return this.select(tracked.find(s => s.handedness === this.preferred) ?? active ?? tracked[0] ?? null);
   }
 
   // Filter slight hand tremor but snap on quick retargeting. The event frame

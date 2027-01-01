@@ -1,8 +1,9 @@
 import { CityLibrary } from './city-library.js';
-import { packs, variants } from './packs.js';
+import { HandInput } from './input.js';
+import { packs, variants, wayEnabled } from './packs.js';
 
 export function tabEnabled(tab, disabledPacks) {
-  return !!tab && (tab.id === 'base' || tab.id === 'water' || !disabledPacks?.includes(tab.id));
+  return !!tab && (tab.id === 'base' || !disabledPacks?.includes(tab.id));
 }
 
 // Keep the original indices in every XR action. A pinch can arrive between
@@ -27,8 +28,8 @@ export const confirmations = {
 };
 
 export class BuildMenu {
-  constructor(api, room, depth, exit) {
-    Object.assign(this, { api, room, depth, exit });
+  constructor(api, room, depth, exit, input = new HandInput()) {
+    Object.assign(this, { api, room, depth, exit, input });
     this.library = new CityLibrary(api, room);
     this.locked = room.locked;
     this.close();
@@ -151,6 +152,10 @@ export class BuildMenu {
       return;
     }
     if (action.startsWith('depth:')) return depth.select(Number(action.slice(6)));
+    if (action.startsWith('hand:')) {
+      if (this.page === 'settings') this.input.prefer(action.slice(5));
+      return;
+    }
 
     if (action === 'confirm') {
       const confirmed = this.pending;
@@ -184,7 +189,9 @@ export class BuildMenu {
     if (room.locked) return;
     const { tool, choices, disabledPacks } = api.state();
     if (action.startsWith('mode:') && this.page === 'road' && tool === 'road') {
-      api.roadMode(action.slice(5));
+      const mode = action.slice(5);
+      if (!wayEnabled(mode, disabledPacks)) return;
+      api.roadMode(mode);
       return this.close();
     }
     switch (action) {
@@ -216,18 +223,20 @@ export class BuildMenu {
       case 'direction':
         return api.direction();
       case 'road':
-        if (tool !== 'road') {
-          api.setTool('road');
-          this.close();
-        } else {
-          // Opening the options must not discard the first point of a road.
-          this.page = this.page === 'road' ? 'build' : 'road';
-        }
+        // Opening Wege must not discard the first point of a path.
+        if (tool !== 'road') api.setTool('road');
+        this.page = this.page === 'road' ? 'build' : 'road';
         return;
       case 'edit':
         this.close();
         if (tool !== 'edit') api.setTool('edit');
         return;
+      case 'move':
+      case 'finishMove':
+        // A duplicate pinch before the next repaint cannot toggle twice.
+        if (this.modal || action !== (tool === 'move' ? 'finishMove' : 'move')) return;
+        this.close();
+        return api.setTool(action === 'move' ? 'move' : 'road');
       case 'erase':
         this.close();
         return api.setTool(tool === 'erase' ? 'road' : 'erase');

@@ -7,7 +7,7 @@ import { addFence } from '../src/fences.js';
 import { addRail } from '../src/rail.js';
 import { addFerry } from '../src/ferry.js';
 import { addFreighter } from '../src/freight.js';
-import { addWater } from '../src/water.js';
+import { addWater, lakeFrom } from '../src/water.js';
 import { addCable } from '../src/cable.js';
 import { isAnimal } from '../src/wildlife.js';
 import { toggleSignal } from '../src/signals.js';
@@ -399,7 +399,7 @@ test('damaged tracks, duplicate identities and loose train tools cannot replace 
 
 test('saved ferries reconnect the same roads, and resizing never spawns a car in the water', () => {
   const town = { ...blank(), size: 35 };
-  assert.equal(addWater(town, 'lake', [point(0, 0), point(5, 0)]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(point(0, 0), point(5, 0))), '');
   for (const i of [-1, 1]) addPath(town, [point(i * 16, 0), point(i * 7, 0)]);
   assert.equal(addFerry(town, point(-7, 0), point(7, 0)), '');
   assert.equal(addFreighter(town, point(-2, 3), point(2, 3)), '');
@@ -481,7 +481,7 @@ test('named saves keep exact yaw and intentional overlaps on the same road, trac
   const p = point(2, 1);
   addPath(town, [point(-10, 1), point(10, 1)]);
   assert.equal(addRail(town, 4, [point(-10, 1), point(10, 1)]), '');
-  assert.equal(addWater(town, 'lake', [p, point(8, 1)]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(p, point(8, 1))), '');
   assert.equal(addFence(town, point(2, -4), point(2, 8)), '');
   town.items.push({ type: 'airfield', variant: 0, length: 8, ...p, yaw: 0, id: town.serial++ },
     { type: 'house', variant: 0, ...p, yaw: 1.25 }, { type: 'house', variant: 2, ...p, yaw: -1.32 });

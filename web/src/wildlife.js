@@ -141,7 +141,7 @@ export class Wildlife {
       // Recheck the route from the saved position after edits. Closing a pen
       // around the original plot must not leave the animal on the wrong side.
       if (old && old.home.type === item.type && old.home.variant === item.variant &&
-          !distance(old.home, item) && clear(actor, item, old.pose)) {
+          !distance(old.home, item) && old.home.yaw === item.yaw && clear(actor, item, old.pose)) {
         actor.pose = old.pose;
         actor.seed = old.seed;
         actor.wait = old.wait;

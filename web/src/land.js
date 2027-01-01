@@ -564,12 +564,13 @@ export function landscape(world, sun) {
 
   // One draw per species. Keep the instance buffers separate from the
   // static toy batch so moving a herd never rebuilds the surrounding town.
-  function showAnimals() {
+  function showAnimals(liftedId) {
     for (const mesh of herd.children) {
       mesh.userData.ids.forEach((id, i) => {
         const p = wildlife.poses.get(id);
         pose.position.set(p.x, p.y + heightAt(groundTown, p), p.z);
         pose.rotation.set(0, p.yaw, p.roll, 'YXZ');
+        pose.scale.setScalar(id === liftedId ? 0 : 1);
         pose.updateMatrix();
         mesh.setMatrixAt(i, pose.matrix);
       });
@@ -852,5 +853,5 @@ export function landscape(world, sun) {
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
     ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials, ...slopes.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
-    animals: wildlife.poses, showTraffic };
+    animals: wildlife.poses, showAnimals, showTraffic };
 }

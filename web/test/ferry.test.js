@@ -4,13 +4,13 @@ import {
   addFerry, ferryBlocks, ferryConflict, ferryRoutes, hitFerry, pierAt, planFerry, riverPath, routeWet, validFerries,
 } from '../src/ferry.js';
 import { addPath, addStructure, blank, distance, point as p } from '../src/map.js';
-import { addWater, waterConflict } from '../src/water.js';
+import { addWater, lakeFrom, waterConflict } from '../src/water.js';
 import { resized } from '../src/scale.js';
 
 const left = p(-7, 0), right = p(7, 0);
 function lake(settings) {
   const town = { ...blank(), size: 35 };
-  addWater(town, 'lake', [p(0, 0), p(5, 0)]);
+  addWater(town, 'lake', lakeFrom(p(0, 0), p(5, 0)));
   addPath(town, [p(-15, 0), left], settings);
   addPath(town, [right, p(15, 0)]);
   return town;
@@ -82,7 +82,7 @@ test('a short straight crossing fits the full hull inside a two-unit river', () 
 
 test('two water bodies and concave lakes cannot create an overland shortcut', () => {
   for (const lakes of [
-    [[p(-3, 0), p(-1, 0)], [p(3, 0), p(1, 0)]],
+    [lakeFrom(p(-3, 0), p(-1, 0)), lakeFrom(p(3, 0), p(1, 0))],
     [[p(-5, -4), p(5, -4), p(5, 4), p(1, 4), p(1, -2), p(-1, -2), p(-1, 4), p(-5, 4)]],
   ]) {
     const town = lake();

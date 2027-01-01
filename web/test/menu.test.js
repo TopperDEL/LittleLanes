@@ -6,7 +6,7 @@ import { makeToolbar } from '../src/toolbar.js';
 import { defaultChoices, packs, variants } from '../src/packs.js';
 import { demo } from '../src/map.js';
 
-const categoryX = { car: 363, service: 593, house: 823, tree: 1053, play: 1283 };
+const categoryX = { car: 311, service: 506, house: 701, tree: 896, play: 1091 };
 
 function setup() {
   const calls = [];
@@ -215,8 +215,8 @@ function canvasUI(t) {
 test('the default bar hides technical controls, consumes disabled areas and passes through clear space', (t) => {
   const { hit, tap, state, labels } = canvasUI(t);
   assert.deepEqual(labels, [
-    'Straße', 'Verkehr', 'Dienste', 'Stadt', 'Natur', 'Freizeit', 'Radierer', 'Zurück',
-    'Ziehen · Am + verlängern · Tippen für Optionen',
+    'Wege', 'Verkehr', 'Dienste', 'Stadt', 'Natur', 'Freizeit', 'Bearbeiten', 'Radierer', 'Zurück',
+    'Straße ziehen · Am + verlängern · Mehr unter Wege',
   ]);
   for (const [tool, x] of Object.entries(categoryX)) assert.equal(hit(x, 493), tool);
   assert.equal(hit(1504, 528), 'erase');
@@ -232,13 +232,66 @@ test('the default bar hides technical controls, consumes disabled areas and pass
   assert.equal(hit(1670, 181), 'model:6');
 });
 
+test('move mode is explicit, stays active on undo, and ends with Fertig or another tool', t => {
+  const { hit, tap, draw, state, labels, menu } = canvasUI(t);
+  assert.equal(state.tool, 'road');
+  assert.equal(hit(1299, 514), 'move');
+  tap(1299, 514);
+  assert.equal(state.tool, 'move');
+  assert.ok(labels.includes('Fertig'));
+  assert.match(labels.join(' '), /Bearbeiten .*Pinch/);
+  assert.equal(hit(1299, 514), 'finishMove');
+  menu.choose('move'); // duplicated select before repaint
+  assert.equal(state.tool, 'move');
+  state.undo = true;
+  state.moveTip = 'Drehknopf ziehen.';
+  draw();
+  assert.match(labels.join(' '), /Drehknopf ziehen/);
+  tap(1687, 514);
+  assert.equal(state.tool, 'move');
+  tap(1299, 514);
+  assert.equal(state.tool, 'road');
+  tap(categoryX.house, 514);
+  assert.equal(menu.page, 'models');
+  tap(1299, 514);
+  assert.equal(menu.page, 'build');
+  assert.equal(state.tool, 'move');
+  tap(categoryX.car, 514);
+  assert.equal(state.tool, 'car');
+  menu.choose('finishMove');
+  assert.equal(state.tool, 'car');
+  state.locked = true;
+  menu.sync();
+  menu.choose('move');
+  assert.equal(state.tool, 'car');
+});
+
+test('settings select the active hand immediately, including while a room is locked', t => {
+  const { hit, tap, draw, state, labels, menu } = canvasUI(t);
+  menu.choose('hand:left');
+  assert.equal(menu.input.preferred, 'right');
+  state.locked = true;
+  menu.sync();
+  draw();
+  tap(83, 248);
+  assert.ok(labels.includes('Bedienhand'));
+  assert.equal(hit(1019, 555), 'hand:left');
+  assert.equal(hit(1325, 555), 'hand:right');
+  tap(1019, 555);
+  assert.equal(menu.input.preferred, 'left');
+  assert.equal(menu.page, 'settings');
+  tap(1325, 555);
+  assert.equal(menu.input.preferred, 'right');
+  assert.equal(hit(900, 643), 'exit');
+});
+
 test('floor and live diagnostics are reachable only inside settings, even without depth access', (t) => {
   const { hit, tap, state, labels, menu } = canvasUI(t);
   state.height = 0.7;
   tap(83, 248);
   assert.ok(menu.modal);
   assert.ok(labels.includes('Verdeckung'));
-  assert.ok(!labels.includes('Hand wechseln'));
+  assert.ok(labels.includes('Bedienhand'));
   tap(732, 181);
   tap(577, 190);
   assert.equal(state.height, 0);
@@ -362,7 +415,7 @@ test('a late selection from a hidden tab cannot change the active toy', () => {
 });
 
 const packIds = [...new Set(Object.values(packs).flat().map(tab => tab.id))]
-  .filter(id => id !== 'base' && id !== 'water');
+  .filter(id => id !== 'base');
 
 test('solo mode leaves the base tools, opens each pack and preserves the global model indices', () => {
   const { state, menu } = setup();
@@ -370,7 +423,7 @@ test('solo mode leaves the base tools, opens each pack and preserves the global 
     state.disabledPacks = packIds.filter(other => other !== id);
     for (const [tool, tabs] of Object.entries(packs)) {
       for (const tab of tabs) {
-        const enabled = ['base', 'water', id].includes(tab.id);
+        const enabled = ['base', id].includes(tab.id);
         for (let i = tab.start; i < tab.start + tab.toys.length; i++) {
           assert.equal(availableChoice(tool, i, state.disabledPacks) === i, enabled);
         }
@@ -393,22 +446,27 @@ test('with no add-ons the bar has no blank slots or hidden category hit targets,
   const { tap, hit, state, labels, draw, menu } = canvasUI(t);
   state.disabledPacks = [...packIds, 'base', 'water'];
   draw();
-  assert.deepEqual(labels.slice(0, 6), ['Straße', 'Verkehr', 'Stadt', 'Natur', 'Radierer', 'Zurück']);
+  assert.deepEqual(labels.slice(0, 7), ['Wege', 'Verkehr', 'Stadt', 'Natur', 'Bearbeiten', 'Radierer', 'Zurück']);
   assert.ok(!labels.includes('Dienste') && !labels.includes('Freizeit'));
   for (const [i, tool] of ['road', 'car', 'house', 'tree'].entries()) {
-    assert.equal(hit(21 + (i + 0.5) * 345, 525), tool);
+    assert.equal(hit(21 + (i + 0.5) * 292.5, 525), tool);
   }
   assert.equal(hit(1504, 528), 'erase');
   menu.choose('service');
   menu.choose('play');
   assert.equal(state.tool, 'road');
-  tap(1228, 525);
-  assert.deepEqual(labels.slice(6, 8), ['Bäume', 'Gewässer']);
-  assert.equal(hit(680, 54), 'tab:0');
-  assert.equal(hit(1120, 54), 'tab:4');
-  tap(1120, 54);
-  tap(970, 190);
-  assert.deepEqual(variants.tree[state.choices.tree], ['water', 0, 'Fluss']);
+  tap(1042, 525);
+  assert.ok(labels.includes('Bäume') && !labels.includes('Gewässer'));
+  assert.equal(hit(900, 54), 'tab:0');
+  tap(192, 525);
+  assert.equal(menu.page, 'road');
+  assert.ok(!labels.includes('Gleis'));
+  menu.choose('mode:rail'); // delayed pinch after disabling the pack
+  assert.equal(menu.page, 'road');
+  assert.equal(hit(1345, 84), 'mode:river');
+  assert.equal(hit(1642, 84), 'mode:lake');
+  tap(1345, 84);
+  assert.equal(state.roadMode, 'river');
   state.disabledPacks = [];
   draw();
   assert.equal(hit(categoryX.service, 525), 'service');
@@ -427,17 +485,17 @@ test('switches repaint open trays and ignore stale pinches on a previously visib
   menu.choose('tab:1');
   assert.equal(menu.tab, 0);
   menu.choose('tab:2');
-  const track = packs.car[2].start;
+  const train = packs.car[2].start;
   state.disabledPacks.push('railway');
-  menu.choose('model:' + track);
+  menu.choose('model:' + train);
   assert.equal(state.choices.car, 0);
   assert.equal(menu.page, 'models');
   menu.sync();
   draw();
   assert.equal(menu.tab, 0);
-  assert.ok(labels.includes('Flitzer') && !labels.includes('Gleis'));
+  assert.ok(labels.includes('Flitzer') && !labels.includes('Personenzug'));
   assert.equal(hit(1070, 190), 'model:2');
-  menu.choose('model:' + track);
+  menu.choose('model:' + train);
   assert.equal(state.choices.car, 0);
 });
 
@@ -469,7 +527,8 @@ test('opening a multi-tab pack remembers its instrument car, but cannot interrup
   state.disabledPacks = packIds.filter(id => id !== 'music-road');
   assert.ok(menu.openPack('music-road'));
   draw();
-  assert.deepEqual(labels.slice(7, 9), ['Musikstraße', 'Musikautos']);
+  const firstTab = labels.indexOf('Zurück') + 1;
+  assert.deepEqual(labels.slice(firstTab, firstTab + 2), ['Musikstraße', 'Musikautos']);
   assert.equal(hit(680, 54), 'tab:3');
   assert.equal(hit(1120, 54), 'tab:4');
   tap(1120, 54);
@@ -730,18 +789,47 @@ test('evening lights have a dedicated button in the surface dialog and trial', t
   assert.equal(menu.page, 'trial');
 });
 
-test('street button switches between drawing, spans and signals with undo and redo visible', t => {
-  const { tap, hit, state, menu, draw } = canvasUI(t);
+test('Wege opens in one tap and switches between every path tool with undo and redo visible', t => {
+  const { tap, hit, state, menu, draw, labels } = canvasUI(t);
   state.undo = state.redo = true;
   draw();
-  for (const [mode, x] of [['bridge', 775], ['tunnel', 1050], ['signal', 1325], ['plain', 500]]) {
+  tap(categoryX.house, 525);
+  for (const [i, mode] of ['plain', 'bridge', 'tunnel', 'signal', 'rail', 'river', 'lake'].entries()) {
+    const x = 115 + i * 210;
     tap(137, 507);
+    assert.equal(state.tool, 'road');
+    assert.ok(labels.includes('Straße ändern'));
     assert.equal(hit(1640, 76), 'redo');
     assert.equal(hit(x, 84), 'mode:' + mode);
     tap(x, 84);
     assert.equal(state.roadMode, mode);
     assert.equal(menu.page, 'build');
     assert.equal(hit(x, 84), undefined);
+    assert.ok(labels.includes('Wege'));
+  }
+  assert.match(labels.join(' '), /Ufer zeichnen/);
+  state.shoreTip = 'Tippe zum Schließen auf den Startpunkt.';
+  draw();
+  assert.ok(labels.includes(state.shoreTip));
+});
+
+test('railway tray offers trains and stations and points to the common track tool', t => {
+  const { tap, labels, menu, draw, state } = canvasUI(t);
+  assert.ok(menu.openPack('railway'));
+  draw();
+  assert.deepEqual(labels.slice(-4), ['Personenzug', 'Güterzug', 'Bahnhof', 'Güterbahnhof']);
+  tap(770, 190);
+  assert.match(labels.join(' '), /Gleise zeichnest du unter Wege/);
+  tap(137, 507);
+  tap(1155, 84);
+  assert.equal(state.roadMode, 'rail');
+  state.railTip = 'Wähle das Gleisende.';
+  draw();
+  assert.ok(labels.includes(state.railTip));
+  for (const [x, hint] of [[1170, /Fahrgäste/], [1370, /Fracht/]]) {
+    tap(categoryX.car, 525);
+    tap(x, 190);
+    assert.match(labels.join(' '), hint);
   }
 });
 
@@ -776,8 +864,8 @@ test('all four previews have their own page separate from saves and destructive 
   for (const [x, y, action] of [[600, 326, 'tour'], [1190, 326, 'harborTour'],
     [600, 444, 'winterTour'], [1190, 444, 'alpineTour']]) {
     tap(83, 248);
-    assert.equal(hit(900, 513), 'tours');
-    tap(900, 513);
+    assert.equal(hit(900, 463), 'tours');
+    tap(900, 463);
     assert.equal(menu.page, 'tours');
     assert.ok(!labels.includes('Stadt leeren'));
     assert.equal(hit(x, y), action);

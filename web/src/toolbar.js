@@ -2,7 +2,7 @@ import { drawCities } from './city-dialog.js';
 import { firstServiceCar, isBuilder, buildJob } from './services.js';
 import * as T from 'three';
 import { makePreviews } from './previews.js';
-import { categories, packs, variants } from './packs.js';
+import { categories, packs, variants, wayEnabled, wayModes, wayToys } from './packs.js';
 import { availableChoice, confirmations, tabEnabled } from './menu.js';
 import { depthModes } from './occlusion.js';
 
@@ -12,14 +12,14 @@ const ink = '#203654',
   grey = '#ebf0f3',
   blue = '#dcecfb';
 const tools = [
-  ['road', 'Straße'],
+  ['road', 'Wege'],
   ...Object.entries(categories),
+  ['move', 'Bearbeiten'],
   ['erase', 'Radierer'],
   ['undo', 'Zurück'],
 ];
-const modes = { plain: 'Straße', bridge: 'Brücke', tunnel: 'Tunnel', signal: 'Ampel' };
 const hints = {
-  road: 'Ziehen · Am + verlängern · Tippen für Optionen',
+  road: 'Straße ziehen · Am + verlängern · Mehr unter Wege',
   erase: 'Was soll weg?',
   edit: 'Tippe eine Straße an.',
 };
@@ -28,6 +28,7 @@ const icons = {
     'M9.5 4 10 2h4l.5 2 2.5 1.4 2-.5 2 3.4-1.6 1.6v4.2l1.6 1.6-2 3.4-2-.5-2.5 1.4-.5 2h-4l-.5-2L7 18.6l-2 .5-2-3.4 1.6-1.6V9.9L3 8.3l2-3.4 2 .5ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
   undo: 'M9 5 3 11l6 6M4 11h9q8 0 8 8',
   redo: 'M15 5l6 6-6 6m5-6h-9q-8 0-8 8',
+  move: 'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
   check: 'M5 12l5 5L20 6',
   close: 'M5 5l14 14M19 5 5 19',
   back: 'M14 5l-7 7 7 7',
@@ -179,9 +180,11 @@ export function makeToolbar() {
   }
   function symbol(id, x, y) {
     if (id === 'undo') return icon(id, x, y, 100);
+    if (id === 'move') return icon(id, x, y, 119);
     ctx.save();
     ctx.translate(x, y);
     if (id === 'road') {
+      ctx.scale(0.78, 0.78);
       const path = new Path2D('M-65 61C-32 -19 40 34 61 -60');
       ctx.lineCap = 'butt';
       for (const [width, color] of [
@@ -208,22 +211,25 @@ export function makeToolbar() {
   }
   function bar(state) {
     const visible = tools.filter(([id]) => !packs[id] || packs[id].some(tab => tabEnabled(tab, state.disabledPacks)));
-    const count = visible.length - 2, step = 1380 / count;
+    const count = visible.length - 3, step = 1170 / count;
     visible.forEach(([id, name], i) => {
       const primary = i < count;
-      const x = primary ? 21 + i * step : 1415 + (i - count) * 184;
-      const w = primary ? step - 6 : 178;
+      const x = primary ? 21 + i * step : 1205 + (i - count) * 194;
+      const w = primary ? step - 6 : 188;
       const active = state.tool === id || (id === 'road' && state.tool === 'edit');
-      button(id, x, 402, w, 270, active ? gold : primary ? grey : paper, id !== 'undo' || state.undo, 44);
+      const finish = id === 'move' && active;
+      button(finish ? 'finishMove' : id, x, 402, w, 270, active ? gold : primary ? grey : paper,
+        id !== 'undo' || state.undo, 44);
       const cx = x + w / 2;
       if (variants[id]) preview(variants[id][availableChoice(id, state.choices[id], state.disabledPacks)], cx, 493, 155, id);
+      else if (id === 'road' && active && wayToys[state.roadMode])
+        preview(wayToys[state.roadMode], cx, 493, 155, id);
       else symbol(id, cx, primary ? 504 : 514);
-      const title = id === 'road' && active ? (state.tool === 'edit' ? 'Ändern' : modes[state.roadMode]) : name;
-      text(title ?? name, cx, 618, w - 28, primary ? 42 : 36);
+      text(finish ? 'Fertig' : name, cx, 618, w - 28, primary ? 42 : 36);
       if (active) check(x + w - 30, 431);
       ctx.globalAlpha = 1;
     });
-    box(1400, 420, 5, 226, '#d4dee8');
+    box(1190, 420, 5, 226, '#d4dee8');
   }
   function picker({ tool, choices, disabledPacks }, tab) {
     const tabs = packs[tool] ?? [];
@@ -257,7 +263,7 @@ export function makeToolbar() {
     const count = lanes + (lanes === 1 ? ' Spur' : ' Spuren') + (direction === 'both' ? ' je Richtung' : '');
     const directions = { both: '⇄ Gegenverkehr', forward: '→ Einbahn vorwärts', reverse: '← Einbahn zurück' };
     panel(360, 173, 1438, 166);
-    label(edit ? 'road' : 'edit', edit ? 'Neue Straße' : 'Straße ändern', 380, 198, 407, blue);
+    label(edit ? 'road' : 'edit', edit ? 'Wege zeichnen' : 'Straße ändern', 380, 198, 407, blue);
     label('lanes', count, 792, 198, 491, grey, enabled);
     label('direction', directions[direction], 1288, 198, 489, grey, enabled);
   }
@@ -303,19 +309,25 @@ export function makeToolbar() {
     if (options) {
       street(state);
       if (tool === 'road') {
-        const width = redo ? 1100 : 1410;
-        Object.entries(modes).forEach(([mode, name], i) => {
-          label('mode:' + mode, name, 915 + (i - 2) * width / 4, 33, width / 4,
+        const modes = Object.entries(wayModes).filter(([mode]) => wayEnabled(mode, state.disabledPacks));
+        const width = (redo ? 1470 : 1780) / modes.length;
+        modes.forEach(([mode, name], i) => {
+          label('mode:' + mode, name, 10 + i * width, 33, width,
             mode === (state.roadMode ?? 'plain') ? gold : blue);
         });
       } else message(hint || (state.selected ? 'Ändere die markierte Straße.' : hints[tool]), 43, redo ? 1100 : 1410);
     } else {
       const selected = variants[tool]?.[availableChoice(tool, state.choices[tool], state.disabledPacks)];
       let tip = hints[tool] ?? 'Zum Drehen Pinch halten und die Hand vor oder zurück bewegen.';
+      if (tool === 'move') tip = 'Bearbeiten · ' + (state.moveTip || 'Objekt oder Punkt mit Pinch verschieben.');
       if (tool === 'road') {
         if (state.roadMode === 'signal') tip = 'Tippe auf eine Kreuzung, um Ampeln ein- oder auszuschalten.';
         if (state.roadMode === 'bridge' || state.roadMode === 'tunnel')
-          tip = modes[state.roadMode] + ' gerade ziehen · ab ' + state.minSpan;
+          tip = wayModes[state.roadMode] + ' gerade ziehen · ab ' + state.minSpan;
+        if (state.roadMode === 'rail') tip = state.railTip || 'Gleis ziehen · Weichen entstehen beim Verbinden.';
+        if (state.roadMode === 'river') tip = state.lineStarted ? 'Tippe auf das Flussende.' :
+          'Fluss in Fließrichtung ziehen · Am + verlängern';
+        if (state.roadMode === 'lake') tip = state.shoreTip || 'Ufer zeichnen oder Punkte setzen und am Start schließen.';
       }
       if (selected) {
         const [type, variant] = selected;
@@ -345,12 +357,9 @@ export function makeToolbar() {
         ][variant];
         if (type === 'terrain') tip = variant ? 'Tippe oder streiche über den Berg, um ihn abzusenken.' :
           'Male einen Berg. Mehrmals über dieselbe Stelle erhöht den Hang.';
-        if (type === 'rail') tip = variant < 2 ? 'Setze den Zug auf ein Gleis. Beide Zugarten teilen sich die Strecke.' :
-          variant === 2 ? 'Setze den Bahnhof dicht neben das Gleis.' :
-          state.railTip || 'Ziehe ein Gleis oder tippe zwei Punkte an.';
-        if (type === 'water') tip = variant
-          ? (state.lineStarted ? 'Tippe auf das Ufer des Sees.' : 'Zeichne das Ufer oder tippe Mitte und Rand an.')
-          : (state.lineStarted ? 'Tippe auf das Flussende.' : 'In Fließrichtung ziehen · Am gelben + verlängern');
+        if (type === 'rail') tip = variant < 2 ? 'Setze den Zug aufs Gleis. Gleise zeichnest du unter Wege.' :
+          variant === 2 ? 'Setze den Bahnhof ans Gleis. Hier steigen Fahrgäste ein und aus.' :
+          'Verbinde zwei Güterbahnhöfe per Gleis. Güterzüge liefern die Fracht.';
         if (type === 'alpine') {
           if (variant <= 1) tip = 'Setze Gipfel und Heliport für die Bergrettung.';
           if (variant === 2) tip = 'Setze die Hütte ins Tal oder direkt auf deinen Berg.';
@@ -370,7 +379,7 @@ export function makeToolbar() {
           ][variant - firstServiceCar];
         }
       }
-      message(state.turning ? 'Hand vor oder zurück zum Drehen · Loslassen zum Setzen' :
+      message(state.turning && tool !== 'move' ? 'Hand vor oder zurück zum Drehen · Loslassen zum Setzen' :
         state.joinTip || hint || tip, 205, 1100);
     }
     if (redo) {
@@ -419,11 +428,11 @@ export function makeToolbar() {
     button('close', 1360, 27, 119, 108, grey);
     icon('close', 1420, 81, 52);
     function row(id, name, value, y, enabled = true) {
-      button(id, 323, y, 1154, 104, grey, enabled);
+      button(id, 323, y, 1154, 92, grey, enabled);
       ctx.textAlign = 'left';
-      text(name, 377, y + 54, 574);
+      text(name, 377, y + 48, 574);
       ctx.textAlign = 'right';
-      text(value, 1420, y + 54, 452, 39, '#34597c');
+      text(value, 1420, y + 48, 452, 39, '#34597c');
       ctx.textAlign = 'center';
       ctx.globalAlpha = 1;
     }
@@ -431,10 +440,19 @@ export function makeToolbar() {
     switch (menu.page) {
       case 'settings':
         row('surface', 'Spielfläche', altitude + '   ›', 141, !locked);
-        row('depth', 'Verdeckung', depth.label + '   ›', 248);
-        row('town', 'Meine Stadt', '›', 355);
-        row('tours', 'Probefahrten', '›', 462, !locked);
-        row('exit', 'Beenden', '›', 582);
+        row('depth', 'Verdeckung', depth.label + '   ›', 233);
+        row('town', 'Meine Stadt', '›', 325);
+        row('tours', 'Probefahrten', '›', 417, !locked);
+        ctx.textAlign = 'left';
+        text('Bedienhand', 377, 557, 489);
+        ctx.textAlign = 'center';
+        for (const [side, name, x] of [['left', 'Links', 866], ['right', 'Rechts', 1172]]) {
+          const active = menu.input.preferred === side;
+          button('hand:' + side, x, 509, 305, 92, active ? gold : blue);
+          text(name, x + (active ? 131 : 152), 557, 178);
+          if (active) check(x + 252, 555);
+        }
+        row('exit', 'Beenden', '›', 601);
         break;
       case 'surface': {
         label('floor', 'Boden', 323, 155, 564, height ? grey : gold);
@@ -524,6 +542,7 @@ export function makeToolbar() {
     const key = [
       menu.page,
       menu.tab,
+      menu.page === 'settings' && menu.input.preferred,
       menu.page === 'town' && state.stats,
       menu.page === 'cities' && menu.library.paintKey,
       state.trialTours,
@@ -553,6 +572,8 @@ export function makeToolbar() {
       state.cableTip,
       state.lineStarted,
       state.railTip,
+      state.shoreTip,
+      state.moveTip,
       state.joinTip,
       state.turning,
       state.evening,

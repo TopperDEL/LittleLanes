@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { packs } from '../src/packs.js';
 import { packGuide } from '../src/pack-guide.js';
 
-const tabs = Object.values(packs).flat().filter(tab => !['base', 'water'].includes(tab.id));
+const tabs = Object.values(packs).flat().filter(tab => tab.id !== 'base');
 
 test('the guide lists every expansion once in build order, excluding the base game and water tools', () => {
   const ids = [...new Set(tabs.map(tab => tab.id))];

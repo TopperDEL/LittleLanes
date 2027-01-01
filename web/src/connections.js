@@ -1,5 +1,5 @@
 import { addPath, addSpan, distance, reservedEnd, roadEnds, roadStroke, snap, SNAP_RADIUS, RELEASE_DISTANCE } from './map.js';
-import { canDrawTrack, switchSnap, trackEnds, trackSnap } from './rail.js';
+import { canDrawTrack, trackEnds, trackSnap } from './rail.js';
 import { addWater, riverEnds, riverSnap } from './water.js';
 import { validNotes } from './music.js';
 import { validParking } from './parking.js';
@@ -32,14 +32,13 @@ export function roadEdit(next, path, mode, drawing) {
   return layoutError(next);
 }
 
-const tips = { road: roadEnds, rail: trackEnds, river: riverEnds, switch: () => [] };
+const tips = { road: roadEnds, rail: trackEnds, river: riverEnds };
 
 // Use the same geometry for the marker, the first tap and the final pick.
 // The caller replaces the town on every edit, including undo and resize.
 export function connections(town, kind, mode = 'plain', drawing) {
   const ends = tips[kind](town);
   function target(p, start) {
-    if (kind === 'switch') return start ? null : switchSnap(town, p);
     const q = kind === 'road' ? snap(town, p, start, ends) :
       kind === 'rail' ? trackSnap(town, p, start) : riverSnap(town, p, start);
     if (kind === 'road' && reservedEnd(town, q)) return null;

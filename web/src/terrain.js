@@ -13,7 +13,7 @@ const validRadius = r => Number.isFinite(r) && r >= 0.4 && r <= 24;
 const alpine = o => o.type === 'alpine' && o.variant >= 1 && o.variant <= 3;
 
 const buildings = new Set(['house', 'shop', 'barn', 'neighbourhood', 'depot', 'windmill', 'stall']);
-const foundation = o => alpine(o) || buildings.has(o.type) || (o.type === 'rail' && o.variant === 2);
+const foundation = o => alpine(o) || buildings.has(o.type) || (o.type === 'rail' && (o.variant === 2 || o.variant === 5));
 
 export function validTerrain(town) {
   if (!town) return false;

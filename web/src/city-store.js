@@ -102,7 +102,7 @@ function valid(town) {
           (item.variant !== 0 && item.transferred !== undefined) ||
           (item.variant > 2 && item.progress !== undefined)) return false;
     }
-    if (item.type === 'rail' && item.variant !== 2) return false;
+    if (item.type === 'rail' && item.variant !== 2 && item.variant !== 5) return false;
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;

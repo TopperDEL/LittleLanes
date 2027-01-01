@@ -4,7 +4,7 @@ import { blank, point as p, addPath, distance, roadWidth } from '../src/map.js';
 import { access, Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 import { addFerry } from '../src/ferry.js';
-import { addWater } from '../src/water.js';
+import { addWater, lakeFrom } from '../src/water.js';
 import { addParking, parkingAt, planParking, validParking, ParkingTraffic } from '../src/parking.js';
 
 function street(settings) {
@@ -188,7 +188,7 @@ test('the outside lane turns back clear of the parking entrance', () => {
 
 test('a vehicle arriving by ferry parks at the far end of the road then crosses back', () => {
   const town = blank();
-  addWater(town, 'lake', [p(0, 0), p(5, 0)]);
+  addWater(town, 'lake', lakeFrom(p(0, 0), p(5, 0)));
   addPath(town, [p(-16, 0), p(-7, 0)]);
   addPath(town, [p(7, 0), p(16, 0)]);
   assert.equal(addFerry(town, p(-7, 0), p(7, 0)), '');
