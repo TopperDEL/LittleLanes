@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, DirectionalLight, Matrix4, Vector3 } from 'three';
-import { blank, point } from '../src/map.js';
+import { addPath, blank, point } from '../src/map.js';
 import { addMeadow } from '../src/meadow.js';
 import { landscape } from '../src/land.js';
 import { seasonAt, seasonProgress, snowCover, SEASON_SECONDS } from '../src/seasons.js';
@@ -91,10 +91,10 @@ test('the seasons pack alone runs a full year without streets or seasonal toys a
   addMeadow(town, [point(0, 0)]);
   town.items.push({ type: 'tree', variant: 0, x: 0, z: 0 }, { type: 'tree', variant: 4, x: 2, z: 0 });
   const saved = structuredClone(town);
-  const routes = new Services(() => {});
+  const routes = new Services();
   routes.setPackFilter(id => id === 'winter');
   const traffic = new Traffic(town);
-  routes.sync(town, []);
+  routes.sync(town);
   land.rebuild(town);
   const tick = dt => {
     routes.step(dt, traffic);
@@ -120,7 +120,7 @@ test('the seasons pack alone runs a full year without streets or seasonal toys a
 });
 
 test('turning seasons off gives permanent summer across edits and loads, then resumes the paused year', t => {
-  const { land, get } = scene(t), town = blank(), routes = new Services(() => {});
+  const { land, get } = scene(t), town = blank(), routes = new Services();
   addMeadow(town, [point(2, 0)]);
   town.items.push({ type: 'tree', variant: 0, x: 0, z: 0 }, { type: 'tree', variant: 1, x: 4, z: 0 },
     { type: 'winter', variant: 2, id: 1, x: 0, z: 5 });
@@ -129,7 +129,7 @@ test('turning seasons off gives permanent summer across edits and loads, then re
     routes.setPackFilter(id => id !== 'winter' || enabled);
     const layout = visibleTown(town, enabled ? [] : ['winter']);
     land.rebuild(layout, 0, routes.elapsed, routes);
-    routes.sync(layout, []);
+    routes.sync(layout);
     return layout;
   }
   function tick(dt) {
@@ -166,10 +166,33 @@ test('turning seasons off gives permanent summer across edits and loads, then re
   summer();
   routes.clear();
   land.rebuild(layout, 0, routes.elapsed, routes);
-  routes.sync(layout, []);
+  routes.sync(layout);
   tick(55);
   summer();
   toggle(true);
   assert.equal(land.season, 'autumn');
   assert.deepEqual(town, saved);
+});
+
+test('the live scene swaps only the seasonal truck and removes the whole fleet with its depot', t => {
+  const { land, get } = scene(t), town = blank(), routes = new Services();
+  addPath(town, [point(-10, 0), point(10, 0)]);
+  town.items.push({ type: 'depot', id: town.serial++, variant: 6, x: 0, z: 2.6 });
+  const traffic = new Traffic(town);
+  routes.sync(town, traffic);
+  land.showTraffic(traffic);
+  const tow = get('car/19');
+  assert.ok(tow && get('car/17') && !get('car/18'));
+  routes.step(SEASON_SECONDS, traffic);
+  land.showTraffic(traffic);
+  assert.equal(get('car/19'), tow);
+  assert.ok(!get('car/17') && get('car/18'));
+  routes.step(SEASON_SECONDS, traffic);
+  land.showTraffic(traffic);
+  assert.ok(!get('car/17') && !get('car/18'));
+  assert.equal(get('car/19'), tow);
+  town.items.length = 0;
+  routes.sync(town, traffic);
+  land.showTraffic(traffic);
+  assert.ok(!get('car/19'));
 });

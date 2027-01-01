@@ -114,11 +114,12 @@ test('removing the passenger while boarding, sailing or unloading frees the ferr
 });
 
 test('a fire engine rides the ferry to a request and back to its station', () => {
-  const { town, traffic, car } = crossing([[-14, .42, 11]]);
+  const { town, traffic } = crossing([]);
   const fire = { id: 'fire', type: 'house', x: 12, z: 2.6 };
   town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: -12, z: 2.6 });
-  const jobs = new Services(() => {}, undefined, { spontaneous: false });
-  jobs.sync(town, traffic.cars);
+  const jobs = new Services({ spontaneous: false });
+  jobs.sync(town, traffic);
+  const [car] = traffic.cars;
   const near = access(town, fire);
   const job = jobs.request({ ...fire, at: near.at, near }, 0);
   let outbound = false, inbound = false, returned = false;

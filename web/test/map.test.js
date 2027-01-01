@@ -236,6 +236,7 @@ test('the demo has a connected, editable road network and car starts on asphalt'
   assert.equal(seen.size, g.nodes.length);
   assert.ok(g.edges.length >= g.nodes.length, 'demo contains a driving loop');
   assert.ok(g.cars.every((c) => nearest(g, c).d < 0.9));
+  assert.ok(g.cars.every(c => [0, 1, 4].includes(c.variant)), 'the starter town only uses ordinary garage cars');
   const ids = [...g.nodes, ...g.cars].map((o) => o.id);
   assert.equal(ids.length, new Set(ids).size);
   assert.ok(g.serial > Math.max(...ids));

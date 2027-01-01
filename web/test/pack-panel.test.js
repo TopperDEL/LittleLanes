@@ -65,8 +65,9 @@ test('all groups expose every pack once, with separate read and toggle targets a
       const y = 228 + (j + 0.5) * 454 / ids.length;
       tap('read:' + id, 100, y); // on the raised toy
       assert.deepEqual(state.disabledPacks, visited);
-      const { title, content, how } = packGuide[id];
-      assert.ok(labels.join(' ').includes([title, content, 'So geht’s', how].join(' ')));
+      const { title, content, how, goal } = packGuide[id];
+      if (['construction', 'farm-animals', 'fairground'].includes(id)) assert.ok(goal && labels.includes('Mit Ziel'));
+      assert.ok(labels.join(' ').includes([title, content, goal ?? 'So geht’s', how].join(' ')));
       tap('toggle:' + id, 1018, y);
       visited.push(id);
       assert.deepEqual(state.disabledPacks, visited);

@@ -5,20 +5,24 @@ import { firstServiceCar, services, Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 
 function street(length = 14, options) {
-  const town = blank(), messages = [];
+  const town = blank();
   addPath(town, [point(0, 0), point(length, 0)]);
   const traffic = new Traffic(town);
-  const routes = new Services(msg => messages.push(msg), undefined, options);
-  const sync = () => routes.sync(town, traffic.cars);
+  const routes = new Services(options);
+  const sync = () => routes.sync(town, traffic);
+  function addDepot() {
+    town.items.push({ type: 'depot', id: town.serial++, variant: 6, x: 1, z: 2.6 });
+    sync();
+  }
   const job = variant => routes.streetEvents.find(j => j.variant === variant);
-  function run(seconds) {
-    for (let frame = 0; frame < seconds * 60; frame++) {
+  function run(seconds, until) {
+    for (let frame = 0; frame < seconds * 60 && !until?.(); frame++) {
       traffic.update(1 / 60);
       routes.step(1 / 60, traffic);
     }
   }
   sync();
-  return { town, messages, traffic, routes, job, sync, run };
+  return { town, traffic, routes, job, sync, run, addDepot };
 }
 
 test('autumn leaves and winter snow clear for spring and summer without modifying the saved layout', () => {
@@ -57,54 +61,52 @@ test('autumn leaves and winter snow clear for spring and summer without modifyin
 
 for (const [variant, wait] of [[6, 8], [7, 52], [8, 28]]) {
   test(services[variant][0] + ' clears its automatic job then returns to the depot', () => {
-    const { town, routes, traffic, job, messages, sync, run } = street();
+    const { town, routes, traffic, job, sync, run, addDepot } = street();
     run(wait);
     assert.ok(job(variant).amount > 0);
-    town.items.push({ type: 'depot', variant: 6, x: 11, z: 2.6 });
-    const id = town.serial++;
-    assert.ok(traffic.add({ id, variant: firstServiceCar + variant, x: 1, z: 0.42 }));
-    sync();
-    for (let i = 0; i < 300 && job(variant).car == null; i++) run(1 / 60);
+    addDepot();
+    const car = traffic.cars.find(c => c.variant === firstServiceCar + variant);
+    const { id } = car;
+    run(10, () => job(variant).car != null);
     assert.equal(job(variant).car, id);
     assert.equal(job(variant).amount, 0);
     assert.equal(routes.completed, 0);
-    assert.ok(messages[0].includes(services[variant][3]));
-    const at = traffic.cars[0].x;
+    assert.equal(routes.returns.get(id).variant, variant);
+    const at = car.x;
     run(0.25);
-    assert.equal(traffic.cars[0].x === at, variant === 8);
+    assert.equal(car.x === at, variant === 8);
     sync();
     assert.equal(job(variant).car, id);
     assert.equal(job(variant).amount, 0);
-    run(5);
-    assert.equal(routes.completed, 1);
+    const trip = routes.returns.get(id);
+    run(20, () => !routes.returns.has(id));
+    assert.ok(trip.departed && trip.depot.near(car));
+    assert.ok(routes.completed > 0);
     assert.equal(job(variant).amount, 0);
     assert.equal(job(variant).car, null);
-    assert.match(messages.at(-1), /Betriebshof erreicht/);
-    traffic.remove(id);
+    town.items.pop();
     sync();
-    run(5);
+    assert.equal(traffic.cars.length, 0);
+    run(6);
     if (variant === 8) assert.equal(job(variant).amount, 0);
     else assert.ok(job(variant).amount > 0);
   });
 }
 
-test('a snowplough cannot sweep leaves and several swept piles count as a single trip', () => {
-  const { town, routes, traffic, messages, sync, run } = street(22);
-  town.items.push({ type: 'depot', variant: 6, x: 20, z: 2.6 });
-  const id = town.serial++;
-  assert.ok(traffic.add({ id, variant: firstServiceCar + 7, x: 1, z: 0.42 }));
-  sync();
-  run(11);
+test('only the sweeper collects leaves in autumn and several swept sections count as a single trip', () => {
+  // Two work sections with time to unload before the first breakdown.
+  const { routes, traffic, addDepot, run } = street(16);
+  run(2);
   const leaves = () => routes.streetEvents.filter(j => j.variant === 6);
   assert.equal(leaves().length, 2);
   assert.ok(leaves().every(j => j.amount > 0));
-  assert.deepEqual(messages, []);
-  traffic.remove(id);
-  assert.ok(traffic.add({ id: town.serial++, variant: firstServiceCar + 6, x: 1, z: 0.42 }));
-  sync();
-  run(13);
+  addDepot();
+  assert.ok(!traffic.cars.some(c => c.variant === 18));
+  const sweeper = traffic.cars.find(c => c.variant === 17);
+  run(12);
+  assert.ok(leaves().every(j => j.amount === 0 && j.car === sweeper.id));
+  run(20, () => !routes.returns.has(sweeper.id));
   assert.equal(routes.completed, 1);
-  assert.equal(messages.length, 2);
   assert.ok(leaves().every(j => j.amount === 0 && j.car == null));
 });
 
@@ -137,31 +139,33 @@ test('crews above or below a road cannot collect its leaves and spans have no fl
   assert.equal(target.near({ ...target, height: -1.7 }), false);
 });
 
-test('switching off street maintenance clears snow and breakdowns without resetting the winter clock', () => {
-  const { job, run, routes, sync } = street();
+test('switching off street maintenance clears crews and jobs without resetting the winter clock', () => {
+  const { job, run, routes, sync, addDepot, traffic } = street();
   run(52);
   assert.ok(job(7).amount && job(8).amount);
+  addDepot();
+  assert.deepEqual(traffic.cars.map(c => c.variant).sort(), [18, 19]);
   const elapsed = routes.elapsed;
   routes.setPackFilter(id => id === 'winter');
   sync();
   assert.equal(routes.stops.size, 0);
   assert.equal(routes.streetEvents.length, 0);
+  assert.equal(traffic.cars.length, 0);
   assert.equal(routes.elapsed, elapsed);
   run(1);
   routes.setPackFilter(id => id === 'road-crew' || id === 'winter');
   sync();
   run(1);
+  assert.deepEqual(traffic.cars.map(c => c.variant).sort(), [18, 19]);
   assert.ok(job(7).amount);
   assert.equal(job(6).amount, 0);
   assert.ok([...routes.stops.values()].every(j => !j.need));
 });
 
 test('switching to permanent summer cancels seasonal dispatch and tracks but keeps breakdowns on time', () => {
-  const { town, routes, traffic, job, sync, run, messages } = street(14, { spontaneous: false });
-  town.items.push({ type: 'depot', variant: 6, x: 11, z: 2.6 });
-  const id = town.serial++;
-  assert.ok(traffic.add({ id, variant: 17, x: 1, z: 0.42 }));
-  sync();
+  const { routes, traffic, job, sync, run, addDepot } = street(14, { spontaneous: false });
+  addDepot();
+  const { id } = traffic.cars.find(c => c.variant === 17);
   run(4);
   assert.ok(routes.tracks.samples.length && routes.returns.has(id));
   routes.setPackFilter(pack => pack !== 'winter');
@@ -169,13 +173,13 @@ test('switching to permanent summer cancels seasonal dispatch and tracks but kee
   assert.equal(routes.tracks.samples.length, 0);
   assert.equal(routes.returns.size, 0);
   assert.deepEqual(routes.streetEvents.map(j => j.variant), [8]);
-  const count = messages.length;
+  assert.deepEqual(traffic.cars.map(c => c.variant), [19]);
   run(21);
   assert.equal(job(8).amount, 1);
   run(75);
   assert.equal(job(8).amount, 0);
   assert.equal(routes.tracks.samples.length, 0);
-  assert.equal(messages.length, count);
+  assert.equal(routes.completed, 1);
   routes.setPackFilter();
   sync();
   run(1);

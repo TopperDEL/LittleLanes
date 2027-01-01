@@ -7,8 +7,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { showcase } from './showcase.js';
-import { batch, landscape } from './land.js';
-import { makeModel } from './models.js';
+import { landscape } from './land.js';
 import { Traffic } from './traffic.js';
 import { Services } from './services.js';
 
@@ -54,20 +53,16 @@ function makeTour(dialog, renderer) {
     music.textContent = enabled ? 'Ton an' : 'Ton aus';
     message.textContent = soundHint();
   };
-  const land = landscape(world, sun);
-  let town, traffic;
-  const cars = [], models = new Map();
-  let routes;
+  let town, traffic, routes;
   // The game can attach XR depth uniforms to its own batch material.
   const paint = new T.MeshLambertMaterial({ vertexColors: true });
+  const land = landscape(world, sun, paint);
   function selectTown() {
-    for (const { mesh } of cars) world.remove(mesh);
-    cars.length = 0;
     const snow = tour.value === 'winter';
     const build = { harbor: harborTown, winter: winterTown, alpine: alpineTown }[tour.value] ?? showcase;
     town = build();
     music.hidden = !snow || !window.AudioContext;
-    routes = new Services(text => { message.textContent = text; });
+    routes = new Services();
     if (snow) routes.elapsed = WINTER_TOUR_START;
     town.evening = evening.getAttribute('aria-pressed') === 'true';
     message.textContent = tour.value === 'alpine' ? 'Verfolge die Gondel vom Tal bis zum Gipfel.' :
@@ -75,15 +70,9 @@ function makeTour(dialog, renderer) {
       'Beobachte, wie die Fähre die Autos zum anderen Ufer bringt.' :
       'Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.';
     traffic = new Traffic(town, town.cars);
-    routes.sync(town, traffic.cars);
+    routes.sync(town, traffic);
     land.rebuild(town, 0, routes.elapsed, routes);
     land.showTraffic(traffic);
-    for (const car of traffic.cars) {
-      if (!models.has(car.variant)) models.set(car.variant, batch(makeModel('car', car.variant)));
-      const mesh = models.get(car.variant).clone();
-      world.add(mesh);
-      cars.push({ car, mesh });
-    }
     world.traverse(obj => {
       if (obj.material === land.materials[0]) obj.material = paint;
     });
@@ -154,11 +143,6 @@ function makeTour(dialog, renderer) {
     const label = seasonNames[land.season];
     if (season.textContent !== label) season.textContent = label;
     land.showTraffic(traffic, play);
-    for (const { car, mesh } of cars) {
-      mesh.visible = !car.hidden;
-      mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
-      mesh.rotation.set(car.pitch ?? 0, car.yaw, 0, 'YXZ');
-    }
     renderer.render(scene, camera);
   }
   function animate(now) {

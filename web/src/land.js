@@ -10,6 +10,7 @@ import { railView } from './rail-view.js';
 import { waterView } from './water-view.js';
 import { eveningLight } from './evening.js';
 import { buildJob } from './services.js';
+import { resourcePile } from './build-site.js';
 import { skyTraffic } from './sky.js';
 import { snowfall } from './snowfall.js';
 import { seasonalTrees } from './seasonal-trees.js';
@@ -18,6 +19,7 @@ import { seasonAt } from './seasons.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
 import { Wildlife, isAnimal } from './wildlife.js';
+import { celebrations } from './celebrations.js';
 import { fenceModel } from './fences.js';
 import { signalDisplay } from './signals.js';
 import { groundStreets, structureJoins } from './road-joins.js';
@@ -399,7 +401,7 @@ function filterRoadPaint(shader) {
   );
 }
 
-export function landscape(world, sun) {
+export function landscape(world, sun, carPaint = paint) {
   const map = new T.CanvasTexture(document.createElement('canvas'));
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
@@ -464,6 +466,7 @@ export function landscape(world, sun) {
     // Roads include every driveable point. Include freestanding toys too,
     // leaving room for the widest lane and the shadow of a windmill.
     const points = [...town.nodes, ...town.items];
+    for (const o of town.items) if (o.supply && !(o.level >= 3)) points.push(o.supply);
     for (const { x, z, r } of town.terrain ?? [])
       points.push({ x: x - r, z: z - r }, { x: x + r, z: z + r });
     for (const fence of town.fences ?? []) points.push(fence, fence.end);
@@ -559,8 +562,8 @@ export function landscape(world, sun) {
   }
 
   // One shared mesh per storey, with its local origin at floor level.
-  const buildings = new T.Group();
-  world.add(buildings);
+  const buildings = new T.Group(), supplies = new T.Group();
+  world.add(buildings, supplies);
   let construction;
   function siteParts() {
     if (construction) return construction;
@@ -576,7 +579,9 @@ export function landscape(world, sun) {
       mesh.position.copy(origin);
       levels.add(mesh);
     }
-    construction = { plot, levels };
+    const pile = batch(resourcePile(parts));
+    pile.name = 'construction-supply';
+    construction = { plot, levels, pile };
     return construction;
   }
 
@@ -605,6 +610,7 @@ export function landscape(world, sun) {
   const wishes = needView(world, batch, parts);
   const signals = signalDisplay(world, batch);
   let groundTown;
+  const cheers = celebrations(world, batch, parts);
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
   const pose = new T.Object3D();
   world.add(herd);
@@ -612,6 +618,7 @@ export function landscape(world, sun) {
   // One draw per species. Keep the instance buffers separate from the
   // static toy batch so moving a herd never rebuilds the surrounding town.
   function showAnimals(liftedId) {
+    cheers.step(rideTime, wildlife, liftedId);
     for (const mesh of herd.children) {
       mesh.userData.ids.forEach((id, i) => {
         const p = wildlife.poses.get(id);
@@ -775,6 +782,7 @@ export function landscape(world, sun) {
     const toys = town.items.map((item, i) => isAnimal(item) && item.id == null ? { ...item, id: -1 - i } : item);
     groundTown = town;
     wildlife.sync({ ...town, items: toys });
+    cheers.sync(town, rideTime);
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
     const key = JSON.stringify([town.size, town.nodes.map(n => [n.id, n.x, n.z]), town.edges]);
@@ -803,6 +811,7 @@ export function landscape(world, sun) {
     }
     animated.clear();
     buildings.clear();
+    supplies.clear();
     fair.clear();
     const group = new T.Group();
     for (const fence of town.fences ?? []) group.add(fenceModel(fence, p => heightAt(town, p)));
@@ -812,7 +821,13 @@ export function landscape(world, sun) {
       if (item.type === 'parking' && item.variant === 0) continue;
       if (isAnimal(item) || (item.type === 'harbor' && item.variant === 2)) continue;
       if (item.type === 'depot' && item.variant === buildJob) {
-        const { plot, levels } = siteParts();
+        const { plot, levels, pile } = siteParts();
+        if (item.supply && !(item.level >= 3)) {
+          const stock = pile.clone();
+          stock.position.set(item.supply.x, heightAt(town, item.supply), item.supply.z);
+          stock.userData.id = item.id;
+          supplies.add(stock);
+        }
         const base = plot.clone();
         base.position.set(item.x, heightAt(town, item), item.z);
         base.rotation.y = item.yaw ?? 0;
@@ -878,6 +893,10 @@ export function landscape(world, sun) {
   }
 
   function step(dt, stops, sites, seconds, elapsed = seconds, routes) {
+    for (const stock of supplies.children) {
+      const site = sites?.get(stock.userData.id);
+      if (site) stock.visible = !(site.level >= 3);
+    }
     for (const frame of buildings.children) {
       const site = sites?.get(frame.userData.id);
       if (!site) continue;
@@ -904,7 +923,37 @@ export function landscape(world, sun) {
     showAnimals();
     for (const sails of animated.children) sails.rotation.z -= dt * 0.53;
   }
-  function showTraffic(traffic, play = () => {}) {
+  // The fleet can change mid-frame when a depot exit clears, a building
+  // is finished or the season turns. Both XR and the tour share this view.
+  const motorPool = new Map(), vehicles = new Map();
+  let shownTraffic, revision;
+  function showTraffic(traffic, play = () => {}, liftedCar) {
+    if (shownTraffic !== traffic || revision !== traffic.revision) {
+      shownTraffic = traffic;
+      revision = traffic.revision;
+      for (const [car, mesh] of vehicles) {
+        if (traffic.cars.includes(car)) continue;
+        world.remove(mesh);
+        vehicles.delete(car);
+      }
+      for (const car of traffic.cars) {
+        if (vehicles.has(car)) continue;
+        if (!motorPool.has(car.variant)) {
+          const model = batch(makeModel('car', car.variant));
+          model.material = carPaint;
+          model.name = 'car/' + car.variant;
+          motorPool.set(car.variant, model);
+        }
+        const mesh = motorPool.get(car.variant).clone();
+        vehicles.set(car, mesh);
+        world.add(mesh);
+      }
+    }
+    for (const [car, mesh] of vehicles) {
+      mesh.visible = !car.hidden && car.id !== liftedCar;
+      mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
+      mesh.rotation.set(car.pitch ?? 0, car.yaw, 0, 'YXZ');
+    }
     music.step(traffic.cars, traffic.time, play);
     garage.step(traffic.parking, traffic.time);
     railway.step(traffic.rail);

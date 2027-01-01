@@ -9,6 +9,7 @@ import { musicView, validNotes } from '../src/music.js';
 import { validParking } from '../src/parking.js';
 import { Traffic } from '../src/traffic.js';
 import { Services } from '../src/services.js';
+import { WINTER_TOUR_START } from '../src/seasons.js';
 
 test('the winter tour has a free entrance, fourteen keys and distinct plots', () => {
   const town = winterTown();
@@ -23,14 +24,20 @@ test('the winter tour has a free entrance, fourteen keys and distinct plots', ()
 
 test('both parking decks fill, the plough unloads and all four instruments play', () => {
   const town = winterTown(), traffic = new Traffic(town, town.cars);
-  const routes = new Services(() => {}), music = musicView(new Group(), batch, parts);
+  const routes = new Services(), music = musicView(new Group(), batch, parts);
   const players = new Set(), keys = new Set();
-  routes.elapsed = 45;
-  routes.sync(town, traffic.cars);
+  routes.elapsed = WINTER_TOUR_START;
+  assert.ok(!town.cars.some(c => c.variant === 18));
+  routes.sync(town, traffic);
+  const ploughs = traffic.cars.filter(c => c.variant === 18);
+  assert.equal(ploughs.length, 1);
+  const [plough] = ploughs;
   music.sync(town);
-  let full = false, emptied = false;
+  let full = false, emptied = false, unloaded = false;
   for (let frame = 0; frame < 600; frame++) {
     traffic.update(0.1);
+    const trip = routes.returns.get(plough.id);
+    if (trip?.departed && trip.depot.near(plough)) unloaded = true;
     routes.step(0.1, traffic);
     const slots = traffic.parking[0].slots;
     if (slots.every(Boolean)) full = true;
@@ -41,7 +48,7 @@ test('both parking decks fill, the plough unloads and all four instruments play'
     });
   }
   assert.ok(full && emptied);
-  assert.ok(routes.completed > 0);
+  assert.ok(unloaded && routes.completed > 0);
   assert.ok([26, 27, 28, 29].every(v => players.has(v)));
   assert.deepEqual(keys, new Set([0, 1, 2, 3, 4, 6]));
 });

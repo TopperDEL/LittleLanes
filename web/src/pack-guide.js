@@ -9,7 +9,7 @@ export const packGuide = {
   railway: {
     title: 'Eisenbahn',
     content: 'Personenzug, Güterzug, Bahnhof und Güterbahnhof mit Kran. Weichen und Schranken entstehen automatisch.',
-    how: 'Zeichne unter Wege → Gleis eine Strecke. Setze beide Züge darauf. Am Bahnhof steigen Fahrgäste ein und aus. Der Güterzug liefert Holz und Kisten zwischen zwei Güterbahnhöfen.',
+    how: 'Zeichne unter Wege → Gleis eine Strecke. Setze beide Züge darauf. Beim Wenden wechselt die Lok ans andere Zugende. Güterzüge liefern Fracht zwischen zwei Güterbahnhöfen.',
   },
   parking: {
     title: 'Parkhaus',
@@ -18,8 +18,8 @@ export const packGuide = {
   },
   harbor: {
     title: 'Hafen',
-    content: 'Autofähre, Frachter, Hafenkran und Leuchtturm.',
-    how: 'Zeichne unter Wege → See das Ufer. Verbinde zwei Straßen mit Gegenverkehr per Fähre. Für den Frachter tippe zwei Punkte im See an. Ein Kran am Ziel verlädt Container.',
+    content: 'Autofähre mit Fährhäusern, Frachter, Hafenkran und Leuchtturm. Ein Kran am Ziel verlädt Container.',
+    how: 'Zeichne einen See oder Fluss. Wähle die Autofähre und tippe nacheinander beide Ufer an. Schließe die Anleger unter Wege → Straße am freien Plus an.',
   },
   aviation: {
     title: 'Fliegerei',
@@ -28,23 +28,24 @@ export const packGuide = {
   },
   'city-services': {
     title: 'Stadtdienst',
-    content: 'Notruf und Alltag mit Feuerwehr, Polizeibus, Rettung, Müllauto, Postauto, Linienbus und sechs Stationen.',
-    how: 'Baue Häuser an eine Straße. Siehst du eine Flamme? Setze die Feuerwehr auf die Straße. Sie fährt zum Brand und danach zur Wache, falls du eine gebaut hast.',
+    content: 'Sechs Stationen für Notruf und Alltag mit Feuerwehr, Polizeibus, Rettung, Müllauto, Postauto und Linienbus.',
+    how: 'Baue eine Feuerwache an die Straße. Ihre Feuerwehr fährt von selbst zum Brand. Für die Müllabfuhr baust du einen Recyclinghof.',
   },
   'ice-cream': {
     title: 'Eisrunde',
-    content: 'Ein Eiswagen für alle Eiswünsche und eine Eistheke für die Rückfahrt.',
-    how: 'Zeichne eine Straße und warte auf eine Eistüte in einer Sprechblase. Setze den Eiswagen auf die Straße. Er fährt zu den Wartenden und hält zum Verteilen.',
+    content: 'Jede Eistheke am Straßenrand bekommt einen eigenen Eiswagen.',
+    how: 'Baue eine Eistheke. Eine Eistüte in einer Sprechblase zeigt dir, wo jemand wartet. Der Eiswagen fährt dorthin und verteilt Eis.',
   },
   'road-crew': {
     title: 'Straßenpflege',
-    content: 'Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Sie kümmern sich um Herbstlaub, Schnee und Pannen.',
-    how: 'Bei Pannen hilft der Abschlepper. Mit „Jahreszeiten“ räumen Kehrmaschine und Räumwagen Laub und Schnee weg. In etwa 12 Spielsekunden füllen sich die Spuren wieder.',
+    content: 'Betriebshof mit Abschlepper, Kehrmaschine und Räumwagen.',
+    how: 'Baue den Betriebshof an eine Straße. Der Abschlepper hilft bei Pannen. Mit „Jahreszeiten“ fährt im Herbst die Kehrmaschine und im Winter der Räumwagen.',
   },
   construction: {
     title: 'Baustelle',
-    content: 'Bauplatz, Kipper, Mischer, Bagger, Drehkran und Bauwagen.',
-    how: 'Setze den Bauplatz an eine Straße und den Kipper auf die Fahrbahn. Er bringt das Material für Erdgeschoss, Obergeschoss und Dach. Nach drei Lieferungen steht das Haus.',
+    goal: 'Baue einen Wolkenkratzer',
+    content: 'Bauplatz, Rohstofflager, Kipper, Drehkran und Bauwagen. Jede Lieferung lässt den Turm wachsen.',
+    how: 'Verbinde das Lager am gelben Pfeil und den Bauplatz mit einer Straße. Auch Güterzüge und Frachter liefern. Drei Ladungen genügen.',
   },
   neighbourhood: {
     title: 'Lieblingshäuser',
@@ -63,8 +64,9 @@ export const packGuide = {
   },
   'farm-animals': {
     title: 'Hoftiere',
-    content: 'Kuh, Pferd, Schaf, Schwein, Hund und Kaninchen sowie ein Zaun zum Zeichnen.',
-    how: 'Ziehe einen Zaun um eine große Wiese. Lass das letzte Ende am ersten Pfosten einrasten. Setze ein Pferd hinein. Es läuft umher und bleibt im Gehege.',
+    goal: 'Füttere deine Tiere',
+    content: 'Kuh, Pferd, Schaf, Schwein, Hund und Kaninchen, eine Futterstelle und ein Zaun zum Zeichnen.',
+    how: 'Ziehe einen Zaun um eine Wiese. Setze ein Pferd und eine Futterstelle ins Gehege. Ist der Weg frei, läuft es zum Trog und ein Herz steigt auf.',
   },
   woodland: {
     title: 'Waldgeflüster',
@@ -83,8 +85,9 @@ export const packGuide = {
   },
   fairground: {
     title: 'Jahrmarkt',
-    content: 'Riesenrad, Karussell, Tassenfahrt und vier Stände für Popcorn, Ballons, Zuckerwatte und Ringwerfen.',
-    how: 'Stelle die drei Fahrgeschäfte nebeneinander. Sie drehen sich von selbst. Beobachte die Gondeln am Riesenrad. Sie bleiben beim Fahren aufrecht.',
+    goal: 'Locke Gäste an',
+    content: 'Riesenrad, Karussell, Tassenfahrt, Festlicht und vier Stände für Popcorn, Ballons, Zuckerwatte und Ringwerfen.',
+    how: 'Stelle einen Popcornstand und ein Festlicht neben das Riesenrad. Dann kommen Gäste und jubeln. Das klappt mit jedem Fahrgeschäft und jedem Stand.',
   },
   dinosaurs: {
     title: 'Dinos',

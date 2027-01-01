@@ -16,7 +16,7 @@ import { isAnimal } from '../src/wildlife.js';
 import { toggleSignal } from '../src/signals.js';
 import { usage } from '../src/usage.js';
 import { variants } from '../src/packs.js';
-import { buildJob, firstServiceCar, Services } from '../src/services.js';
+import { buildJob, Services } from '../src/services.js';
 import { MAX_SIZE, MIN_SIZE, metres, resized, sampleOffset } from '../src/scale.js';
 import { Traffic } from '../src/traffic.js';
 import { showcase } from '../src/showcase.js';
@@ -160,9 +160,9 @@ test('every selectable toy can share one save using the same ID rules as the XR 
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
       const item = { type, variant, x: town.items.length * 12, z: 12, yaw: Math.PI / 2 };
-      if (['dig', 'balloon', 'winter', 'music', 'airfield', 'stop'].includes(type) ||
-          isAnimal(item) || (type === 'depot' && variant === buildJob))
+      if (['dig', 'balloon', 'winter', 'music', 'airfield', 'stop', 'depot'].includes(type) || isAnimal(item))
         item.id = town.serial++;
+      if (type === 'depot' && variant === buildJob) item.supply = point(8, 8);
       if (type === 'lightPost') {
         item.pair = town.serial++;
         town.items.push({ ...item, x: item.x + 8 });
@@ -260,18 +260,18 @@ test('structures, signals and fences round-trip and malformed records cannot rep
 test('live construction callbacks save all three stages as independent snapshots', () => {
   const town = blank(), store = new CityStore(new Storage());
   addPath(town, [point(0, 0), point(18, 0)]);
-  const site = { type: 'depot', variant: buildJob, id: town.serial++, x: 11, z: 2.6 };
+  const site = { type: 'depot', variant: buildJob, id: town.serial++, x: 11, z: 2.6, supply: point(1, 2.6) };
   town.items.push(site);
-  town.cars.push({ id: town.serial++, variant: firstServiceCar + buildJob, x: 1, z: 0.42 });
   const traffic = new Traffic(town, town.cars);
   const saves = [];
-  const routes = new Services(() => {}, () => saves.push(store.save('Bau ' + site.level, town)));
-  routes.sync(town, traffic.cars);
+  const routes = new Services({ saveConstruction: () => saves.push(store.save('Bau ' + site.level, town)) });
+  routes.sync(town, traffic);
   for (let frame = 0; frame < 110 * 60 && saves.length < 3; frame++) {
     traffic.update(1 / 60);
     routes.step(1 / 60, traffic);
   }
   assert.deepEqual(saves.map(entry => store.read(entry.id).items[0].level), [1, 2, 3]);
+  for (const entry of saves) assert.deepEqual(store.read(entry.id).cars, []);
 });
 
 test('named evening towns preserve spans and reject incomplete pairs or overlapping IDs', () => {
@@ -504,20 +504,28 @@ test('a queued find survives loading and can be brushed into a new museum exactl
   assert.deepEqual(store.read(store.save('Hafeninsel', harbor).id), harbor);
 });
 
-test('legacy flavours and fixed targets migrate on the working copy without overwriting a named town', () => {
-  const town = blank(), storage = new Storage(), store = new CityStore(storage);
-  addPath(town, [point(0, 0), point(18, 0)]);
-  for (let variant = 0; variant <= 12; variant++)
-    town.items.push({ type: 'stop', variant, id: town.serial++, x: variant, z: 3 });
-  for (const variant of [20, 21, 22]) town.cars.push({ id: town.serial++, variant, x: (variant - 19) * 4, z: 0.42 });
-  const entry = store.save('Gelateria', town);
-  const original = storage.getItem(storage.key(0)), loaded = store.read(entry.id);
-  assert.deepEqual(loaded.items, []);
-  assert.deepEqual(loaded.cars, town.cars.map(c => ({ ...c, variant: 20 })));
-  assert.equal(storage.getItem(storage.key(0)), original);
-  assert.deepEqual(store.read(entry.id), loaded);
-  town.items[0].variant = 13;
-  assert.throws(() => store.save('Unbekannt', town), /Ungültig/);
+test('a city stores only the buildings and its private cars, never a second copy of the fleet', () => {
+  const town = blank(), store = new CityStore(new Storage());
+  addPath(town, [point(0, 0), point(40, 0)]);
+  for (const [variant, x] of [[0, 5], [0, 16], [9, 32]]) {
+    town.items.push({ type: 'depot', variant, id: town.serial++, x, z: 2.6 });
+  }
+  town.cars.push({ id: town.serial++, variant: 0, x: 24, z: 0.42 });
+  const loaded = store.read(store.save('Neustadt', town).id);
+  const traffic = new Traffic(loaded, loaded.cars), routes = new Services();
+  routes.sync(loaded, traffic);
+  routes.sync(loaded, traffic);
+  assert.deepEqual(traffic.cars.map(c => c.variant), [0, 11, 11, 20]);
+  assert.deepEqual(loaded, town);
+  assert.deepEqual(store.read(store.save('Kopie', loaded).id), town);
+  for (const id of [0, loaded.serial, loaded.nodes[0].id, loaded.items[1].id, undefined]) {
+    const invalid = structuredClone(loaded);
+    invalid.items[0].id = id;
+    assert.throws(() => store.save('Ungültig', invalid), /Ungültig/);
+  }
+  town.cars[0].variant = 11;
+  assert.throws(() => store.save('Dienstwagen', town), /Ungültig/);
+  assert.deepEqual(playableTown(town).cars, []);
 });
 
 test('named saves keep exact yaw and intentional overlaps on the same road, track, runway, lake and meadow', () => {

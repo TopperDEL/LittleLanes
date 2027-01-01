@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { Group, Matrix4, Raycaster, Vector3 } from 'three';
 import { parts, makeModel } from '../src/models.js';
 import { batch } from '../src/land.js';
-import { addPath, blank, point } from '../src/map.js';
+import { addPath, blank, distance, point, project, roadWidth } from '../src/map.js';
 import { addWater, lakeFrom } from '../src/water.js';
-import { addFerry } from '../src/ferry.js';
+import { addFerry, ferryHousePose, ferryHousePosition, hitFerry } from '../src/ferry.js';
 import { addFreighter, fleet } from '../src/freight.js';
-import { harborView } from '../src/harbor-view.js';
+import { ferryHouse, harborView } from '../src/harbor-view.js';
 
 function setup(town) {
   const world = new Group(), view = harborView(world, batch, parts);
@@ -39,6 +39,22 @@ test('the harbor models stay within their respective hull and plot clearances', 
   }
 });
 
+test('the ferry house preview stands on the ground beside the entire approach, including wide roads', () => {
+  for (const half of [undefined, roadWidth({ lanes: 2 }) / 2, roadWidth({ lanes: 3 }) / 2]) {
+    const house = batch(ferryHouse(parts, half));
+    const center = ferryHousePosition(point(0, 0), point(0, 1), half);
+    const p = house.geometry.attributes.position;
+    let bottom = Infinity;
+    for (let i = 0; i < p.count; i++) {
+      assert.ok(p.getX(i) > (half ?? roadWidth() / 2), 'awning must clear the road');
+      assert.ok(Math.hypot(p.getX(i) - center.x, p.getZ(i) - center.z) < 0.69);
+      bottom = Math.min(bottom, p.getY(i));
+    }
+    assert.ok(Math.abs(bottom) < 1e-6);
+    assert.ok(surface(house, center.x, center.z) > 1.4);
+  }
+});
+
 test('both piers reach the ferry at deck height, including broadside river boarding', () => {
   for (const lake of [true, false]) {
     const town = blank(), a = lake ? point(-7, 0) : point(-3, -5), b = point(-a.x, -a.z);
@@ -49,11 +65,13 @@ test('both piers reach the ferry at deck height, including broadside river board
     assert.equal(addFerry(town, a, b), '');
     const { mesh, view } = setup(town);
     const docks = mesh('docks'), [first, last] = town.ferries[0].points;
-    for (const [stop, side] of [[first, -1], [last, 1]]) {
+    for (const [shore, stop, side] of [[a, first, -1], [b, last, 1]]) {
       const edge = stop.x + side * (lake ? 0.8 : 0.52);
       const h = surface(docks, edge, stop.z);
       assert.ok(h > 0.16 && h < 0.2);
       assert.equal(surface(docks, stop.x, stop.z), undefined);
+      const house = ferryHousePosition(shore, stop);
+      assert.ok(surface(docks, house.x, house.z) > 1.4);
     }
     view.step([{ ...first, yaw: lake ? Math.PI / 2 : 0, carId: 7 }], []);
     const boat = mesh('ferry');
@@ -62,9 +80,49 @@ test('both piers reach the ferry at deck height, including broadside river board
     assert.ok(Math.abs(surface(boat, first.x, first.z) - 0.18) < 1e-6);
     view.sync(structuredClone(town));
     assert.equal(mesh('docks'), docks);
+    town.edges[0].lanes = 3;
+    view.sync(town);
+    const old = ferryHousePosition(a, first);
+    const moved = ferryHousePosition(a, first, roadWidth(town.edges[0]) / 2);
+    assert.equal(surface(mesh('docks'), old.x, old.z), undefined);
+    assert.ok(surface(mesh('docks'), moved.x, moved.z) > 1.4);
     view.sync(blank());
     assert.equal(mesh('docks'), undefined);
     assert.equal(boat.count, 0);
+  }
+});
+
+test('angled approaches keep both ticket booths clear of the street and ramp, including the preview and eraser', () => {
+  const town = blank(), a = point(-7, 0), b = point(7, 0);
+  addWater(town, 'lake', lakeFrom(point(0, 0), point(5, 0)));
+  addPath(town, [point(-11, 0), a]);
+  addPath(town, [point(11, 0), b]);
+  assert.equal(addFerry(town, a, b), '');
+  const { mesh, view } = setup(town);
+  // Swing both streets, leaving the two ramp endpoints in place.
+  for (const n of town.nodes) if (Math.abs(n.x) === 11) n.z = -6;
+  view.sync(town);
+  for (const [i, shore] of [a, b].entries()) {
+    const berth = town.ferries[0].points[i];
+    const connector = point(i ? 11 : -11, -6);
+    const half = roadWidth() / 2;
+    const house = ferryHousePosition(shore, berth, half, connector);
+    assert.ok(surface(mesh('docks'), house.x, house.z) > 1.4);
+    assert.equal(hitFerry(town, house), 0);
+    assert.equal(hitFerry(town, ferryHousePosition(shore, berth)), -1);
+    const preview = batch(ferryHouse(parts, half));
+    const pose = ferryHousePose(shore, berth, half, connector);
+    preview.position.set(shore.x + pose.x, 0, shore.z + pose.z);
+    preview.rotation.y = pose.yaw;
+    preview.updateMatrixWorld();
+    assert.ok(surface(preview, house.x, house.z) > 1.4);
+    const p = preview.geometry.attributes.position;
+    const v = new Vector3();
+    for (let j = 0; j < p.count; j++) {
+      v.fromBufferAttribute(p, j).applyMatrix4(preview.matrixWorld);
+      assert.ok(distance(v, project(v, connector, shore)) > half);
+      assert.ok(distance(v, project(v, shore, berth)) > 0.68);
+    }
   }
 });
 

@@ -190,3 +190,56 @@ test('raising a hillside returns a roaming fox to safety and keeps its next walk
   }
   assert.ok(farthest > 1);
 });
+
+test('all six farm species visit nearby troughs, pause and then return to exploring', () => {
+  const town = blank(), wildlife = new Wildlife();
+  for (let i = 0; i < 8; i++) {
+    animal(town, 0, i * 12, i < 6 ? i : i === 6 ? 0 : 3, i < 6 ? 'animal' : i === 6 ? 'woodland' : 'dig');
+    town.items.push({ type: 'feeder', variant: 0, x: -3.8, z: i * 12 });
+  }
+  const original = structuredClone(town);
+  wildlife.sync(town);
+  const happy = new Set(), movedOn = new Set();
+  for (let frame = 0; frame < 300; frame++) {
+    wildlife.step(0.1);
+    for (const [id, actor] of wildlife.actors) {
+      assert.ok(distance(actor.pose, actor.home) <= 3.2);
+      if (actor.heart) {
+        happy.add(id);
+        const feeder = town.items.find(o => o.type === 'feeder' && o.z === actor.home.z);
+        const d = distance(actor.pose, feeder);
+        assert.ok(d >= radius(actor.home) + radius(feeder) && d < 1.6);
+        const { x, z, yaw } = actor.pose;
+        assert.ok(((feeder.x - x) * Math.sin(yaw) + (feeder.z - z) * Math.cos(yaw)) / d > 0.99);
+      } else if (happy.has(id) && actor.walk && !actor.walk.food) movedOn.add(id);
+    }
+  }
+  assert.deepEqual([...happy].sort(), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(movedOn, happy);
+  assert.deepEqual(town, original);
+});
+
+test('a feeder behind a fence, a removed one and a distant one never award hearts', () => {
+  const town = blank(), wildlife = new Wildlife(), rabbit = animal(town, 0, 0, 5);
+  town.items.push({ type: 'feeder', variant: 0, x: 4.5, z: 0 }, { type: 'feeder', variant: 0, x: -12, z: 0 });
+  assert.equal(addFence(town, point(4.2, -8), point(4.2, 8)), '');
+  wildlife.sync(town);
+  const actor = () => wildlife.actors.get(rabbit.id);
+  for (let frame = 0; frame < 300; frame++) {
+    wildlife.step(0.1);
+    assert.ok(!actor().heart && !actor().walk?.food);
+  }
+  town.items.push({ type: 'feeder', variant: 0, x: -4, z: 0 });
+  wildlife.sync(town);
+  for (let frame = 0; frame < 150 && !actor().walk?.food; frame++) wildlife.step(0.1);
+  assert.equal(actor().walk.food.x, -4);
+  wildlife.sync(structuredClone(town));
+  assert.equal(actor().walk.food.x, -4);
+  town.items.pop();
+  wildlife.sync(town);
+  assert.ok(!actor().walk?.food);
+  for (let frame = 0; frame < 100; frame++) {
+    wildlife.step(0.1);
+    assert.ok(!actor().heart);
+  }
+});

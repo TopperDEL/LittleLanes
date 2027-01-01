@@ -77,7 +77,12 @@ export function makePackPanel(api, menu) {
     model.position.x = 101 * unit;
     model.position.y = (height / 2 - center) * unit;
     toys.add(model);
-    text(packGuide[id].title, 182, center + 2, 560, 43, ink, 'left');
+    const { title, goal } = packGuide[id];
+    text(title, 182, center + 2, goal ? 376 : 560, 43, ink, 'left');
+    if (goal) {
+      box(580, center - 25, 136, 50, mint);
+      text('Mit Ziel', 648, center + 1, 120, 29, teal);
+    }
     text(active ? '▾' : '›', 765, center, 48, 46);
     button('toggle:' + id, '', 834, y, 242, step, on ? mint : grey);
     text(on ? 'An' : 'Aus', 905, center + 2, 95, 36, on ? teal : ink);
@@ -106,7 +111,7 @@ export function makePackPanel(api, menu) {
     box(28, 697, width - 56, 410, '#e8f4fc', 28);
     text(info.title, 56, 739, width - 112, 44, ink, 'left');
     paragraph(info.content, 771, 897);
-    text('So geht’s', 56, 923, width - 112, 34, teal, 'left');
+    text(info.goal ?? 'So geht’s', 56, 923, width - 112, 34, teal, 'left');
     paragraph(info.how, 946, 1098);
     button('solo', 'Nur dieses Pack', 24, 1119, 519, 104, mint, 41);
     button('build', disabled.includes(selected) ? 'An und zum Bauen' : 'Zum Bauen  →', 557, 1119, 519, 104, gold, 41);

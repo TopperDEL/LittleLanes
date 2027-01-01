@@ -1,11 +1,9 @@
-import { services, firstServiceCar } from './services.js';
+import { services, buildJob } from './services.js';
 
 const base = {
   car: [
     ['car', 0, 'Flitzer'],
     ['car', 1, 'Sportler'],
-    ['car', 2, 'Bus'],
-    ['car', 3, 'Polizei'],
     ['car', 4, 'Mini'],
   ],
   house: [
@@ -33,11 +31,10 @@ function pack(id, title, type, names, first = 0) {
   return { id, title, toys: names.map((name, i) => [type, first + i, name]) };
 }
 
-function team(title, first) {
-  const toys = services.slice(first, first + 3).flatMap(([car, station], i) => [
-    ['car', firstServiceCar + first + i, car], ['depot', first + i, station],
-  ]);
-  return { id: 'city-services', title, toys };
+// A station supplies its own vehicles. Only the buildings are placeable.
+function stations(id, title, first, count = 1) {
+  const names = services.slice(first, first + count).map(([, station]) => station);
+  return pack(id, title, 'depot', names, first);
 }
 
 export const categories = {
@@ -61,7 +58,7 @@ export function wayEnabled(mode, disabledPacks) {
 }
 
 const farm = pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']);
-farm.toys.push(['fence', 0, 'Zaun']);
+farm.toys.push(['fence', 0, 'Zaun'], ['feeder', 0, 'Futterstelle']);
 
 export const packs = {
   car: [
@@ -83,18 +80,14 @@ export const packs = {
     },
   ],
   service: [
-    team('Notruf', 0),
-    team('Alltag', 3),
-    { id: 'ice-cream', title: 'Eisrunde', toys: [['car', 20, 'Eiswagen'], ['depot', 9, 'Eistheke']] },
-    { id: 'road-crew', title: 'Straßenpflege', toys: [
-      ...services.slice(6, 9).map(([name], i) => ['car', firstServiceCar + 6 + i, name]),
-      ['depot', 6, 'Betriebshof'],
-    ] },
+    stations('city-services', 'Notruf', 0, 3),
+    stations('city-services', 'Alltag', 3, 3),
+    stations('ice-cream', 'Eisrunde', 9),
+    stations('road-crew', 'Straßenpflege', 6),
     {
       id: 'construction', title: 'Baustelle',
       toys: [
-        ['car', 23, 'Kipper'], ['car', 24, 'Mischer'], ['car', 25, 'Bagger'],
-        ['depot', 12, 'Bauplatz'],
+        ['depot', buildJob, 'Bauplatz'],
         ['construction', 0, 'Drehkran'], ['construction', 1, 'Bauwagen'],
       ],
     },
@@ -130,6 +123,7 @@ export const packs = {
       toys: [
         ['ride', 0, 'Riesenrad'], ['ride', 1, 'Karussell'], ['ride', 2, 'Tassenfahrt'],
         ['stall', 0, 'Popcorn'], ['stall', 1, 'Ballons'], ['stall', 2, 'Zuckerwatte'], ['stall', 3, 'Ringwerfen'],
+        ['fairLight', 0, 'Festlicht'],
       ],
     },
     pack('dinosaurs', 'Dinos', 'dig', ['Sandfeld', 'Pinsel', 'Museum', 'Triceratops', 'Stegosaurus', 'T-Rex']),

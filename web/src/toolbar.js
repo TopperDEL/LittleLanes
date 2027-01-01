@@ -1,5 +1,5 @@
 import { drawCities } from './city-dialog.js';
-import { firstServiceCar, isBuilder, buildJob } from './services.js';
+import { buildJob } from './services.js';
 import * as T from 'three';
 import { seasonalNames } from './winter.js';
 import { makePreviews } from './previews.js';
@@ -23,6 +23,17 @@ const hints = {
   road: 'Straße ziehen · Am + verlängern · Mehr unter Wege',
   erase: 'Was soll weg?',
   edit: 'Tippe eine Straße an.',
+};
+const stationTips = {
+  0: 'Die Feuerwehr rückt von selbst aus.',
+  1: 'Der Polizeibus folgt Notrufen.',
+  2: 'Der Rettungswagen fährt zu Hilferufen.',
+  3: 'Das Müllauto leert die Tonnen.',
+  4: 'Das Postauto holt Briefe ab.',
+  5: 'Der Linienbus holt Fahrgäste ab.',
+  6: 'Der Abschlepper hilft bei Pannen.',
+  9: 'Der Eiswagen fährt zu den Wartenden.',
+  [buildJob]: 'Verbinde Lager und Bauplatz. Drei Lieferungen für den Wolkenkratzer.',
 };
 const icons = {
   settings:
@@ -383,7 +394,7 @@ export function makeToolbar() {
         if (type === 'parking' && variant === 0) tip = 'Setze das Parkhaus ans Ende einer Straße mit Gegenverkehr.';
         if (type === 'winter') tip = [
           state.disabledPacks?.includes('road-crew') ? 'Der Lift läuft das ganze Jahr.' :
-            'Räume Schnee für eine schnelle Runde auf der Rodelbahn.',
+            'Baue einen Betriebshof. Der Räumwagen bringt schnelle Runden.',
           'Die Hütte verändert sich mit den Jahreszeiten.',
           'Blumenwagen, Grillstation, Kürbisstand und Schneemann wechseln sich ab.',
           'Der Baum trägt Blüten, Äpfel, buntes Laub oder Festschmuck.',
@@ -398,7 +409,8 @@ export function makeToolbar() {
           state.disabledPacks?.includes('farm-animals') ? 'Deine Dinos laufen frei durch die Stadt.' :
             'Ein Zaun hält die Dinos im Gehege.';
         if (type === 'harbor') tip = [
-          state.lineStarted ? 'Wähle die zweite Straße am Wasser.' : 'Verbinde zwei Straßenenden am Wasser.',
+          state.ferryPending ? 'Tippe auf das andere Ufer. Dann mit Wege → Straße am + anschließen.' :
+            'Zeichne einen See oder Fluss. Tippe auf das erste Ufer.',
           state.lineStarted ? 'Wähle das Ziel im selben Gewässer.' : 'Tippe zwei Stellen im Fluss oder See an.',
           'Setze den Kran ans Ufer am Ende einer Frachtroute.',
           'Setze den Leuchtturm am Ufer auf.',
@@ -414,21 +426,18 @@ export function makeToolbar() {
           if (variant === 2) tip = 'Setze die Hütte ins Tal oder direkt auf deinen Berg.';
           if (variant === 3) tip = state.cableTip || 'Tippe zwei Masten an oder ziehe eine Seilbahn.';
         }
+        if (type === 'animal') tip = 'Stelle eine Futterstelle in die Nähe. Lass den Weg dorthin frei.';
+        if (type === 'feeder') tip = 'Stelle den Trog zu den Hoftieren. Nach dem Fressen steigen Herzen auf.';
+        if (type === 'ride') tip = 'Stelle einen Stand und ein Festlicht daneben. Dann kommen Gäste.';
+        if (type === 'stall') tip = 'Stelle den Stand neben ein Fahrgeschäft mit Festlicht.';
+        if (type === 'fairLight') tip = 'Stelle das Festlicht zum Fahrgeschäft und zum Stand. Dann kommen Gäste.';
         if (type === 'fence') tip = 'Ziehe einen Zaun oder tippe zwei Pfosten an.';
         if (state.season && tool === 'tree') tip = state.season + ' · ' + tip;
         if (type === 'airfield') tip = state.runwayTip || 'Ziehe eine Landebahn.';
-        if (type === 'depot') tip = variant === buildJob
-          ? 'Drei Lieferungen bauen dein Haus. Wähle einen Platz am Straßenrand.'
-          : 'Hierher kann das Fahrzeug nach seinem Einsatz zurückkehren.';
-        if (type === 'car' && variant >= firstServiceCar && variant < 26) {
-          tip = isBuilder(variant) ? 'Bringt Material zum Bauplatz.' : [
-            'Fährt zum nächsten Brand.', 'Fährt zum Polizeiruf.', 'Fährt dorthin, wo Hilfe gebraucht wird.',
-            'Leert volle Tonnen.', 'Holt Post bei den Bewohnern ab.', 'Holt wartende Fahrgäste ab.',
-            'Kehrt Laub von der Straße.', 'Räumt im Winter den Schnee.', 'Holt liegen gebliebene Autos ab.',
-            'Bringt Eis zu allen, die sich eins wünschen.',
-          ][variant - firstServiceCar];
-          if ((variant === 17 || variant === 18) && state.disabledPacks?.includes('winter'))
-            tip = 'Für Laub und Schnee schalte unter Spielfläche die Jahreszeiten ein.';
+        if (type === 'depot') {
+          tip = (variant === buildJob ? '' : 'Baue am Straßenrand. ') + stationTips[variant];
+          if (variant === 6 && !state.disabledPacks?.includes('winter'))
+            tip = 'Am Straßenrand starten Abschlepper und je nach Saison Kehrmaschine oder Räumwagen.';
         }
       }
       if (state.tutorial?.action) tip = state.tutorial.done
@@ -654,6 +663,7 @@ export function makeToolbar() {
       state.runwayTip,
       state.cableTip,
       state.lineStarted,
+      state.ferryPending,
       state.railTip,
       state.shoreTip,
       state.moveTip,

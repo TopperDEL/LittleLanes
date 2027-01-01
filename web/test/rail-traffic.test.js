@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPath, blank, distance, point } from '../src/map.js';
-import { addRail } from '../src/rail.js';
+import { addRail, addTrain } from '../src/rail.js';
 import { Traffic } from '../src/traffic.js';
 import { access, Services } from '../src/services.js';
 
@@ -20,7 +20,7 @@ function crossing() {
   return town;
 }
 
-test('the locomotive leads out and backs up without flipping at stations or buffers', () => {
+test('the locomotive leads both ways and changes ends only while stopped at the buffers', () => {
   const town = blank();
   town.rails = [{ id: town.serial++, variant: 0, points: [point(0, 0), point(0, 24)] }];
   const traffic = new Traffic(town);
@@ -36,22 +36,50 @@ test('the locomotive leads out and backs up without flipping at stations or buff
   assert.equal(traffic.rail.time, 3);
   const [engine, middle, last] = train.cars;
   const stops = [];
-  let paused = 0;
+  let paused = 0, direction = train.direction;
+  const turns = [];
   run(traffic, 29, () => {
-    assert.ok(engine.z <= 23.25 + 1e-8 && last.z >= 0.75 - 1e-8);
-    assert.ok(Math.abs(engine.z - middle.z - 1.35) < 1e-8);
-    assert.ok(Math.abs(middle.z - last.z - 1.35) < 1e-8);
+    if (train.direction !== direction) {
+      assert.equal(train.speed, 0);
+      assert.ok(train.wait > 0);
+      turns.push(Math.round(middle.z));
+      direction = train.direction;
+      previous.reverse();
+    }
+    assert.ok(Math.abs((engine.z - middle.z) * direction - 1.35) < 1e-8);
+    assert.ok(Math.abs((middle.z - last.z) * direction - 1.35) < 1e-8);
     train.cars.forEach((car, i) => {
-      assert.equal(car.yaw, 0);
+      assert.ok(car.z <= 23.25 + 1e-8 && car.z >= 0.75 - 1e-8);
+      assert.equal(Math.cos(car.yaw), direction);
       assert.ok(distance(car, previous[i]) < 0.042);
+      if (train.speed > 0) assert.ok((car.z - previous[i].z) * direction > 0);
     });
-    if (engine.z === previous[0].z) {
+    if (middle.z === previous[1].z) {
       if (++paused === 60) stops.push(Math.round(middle.z));
     } else paused = 0;
     train.cars.forEach((car, i) => Object.assign(previous[i], car));
   });
   assert.deepEqual(stops.slice(0, 4), [12, 22, 12, 2]);
+  assert.deepEqual(turns, [22, 2]);
   assert.equal(traffic.rail.time, traffic.time);
+});
+
+test('a train placed at either buffer already faces its first trip, even after a live edit', () => {
+  for (const end of [-1, 1]) {
+    const town = blank(), drop = point(12 * end, 0);
+    assert.equal(addRail(town, 4, [point(-12, 0), point(12, 0)]), '');
+    assert.equal(addTrain(town, drop, 1), '');
+    const traffic = new Traffic(town), [train] = traffic.rail.trains;
+    const [engine, middle] = train.cars;
+    const start = engine.x;
+    assert.ok((engine.x - middle.x) * end < 0);
+    assert.ok(Math.sin(engine.yaw) * end < -0.99);
+    traffic.syncRails(structuredClone(town));
+    assert.equal(traffic.rail.trains[0], train);
+    run(traffic, 2);
+    assert.ok((engine.x - start) * end < -1);
+    assert.ok(Math.sin(engine.yaw) * end < -0.99);
+  }
 });
 
 test('a switch alternates the two termini only after the rear coach clears it', () => {
@@ -62,17 +90,22 @@ test('a switch alternates the two termini only after the rear coach clears it', 
   const [train] = traffic.rail.trains;
   assert.equal(train.variant, 1);
   const previous = structuredClone(train.cars), reached = [];
+  let direction = train.direction;
   run(traffic, 57, () => {
+    const turning = direction !== train.direction;
+    if (turning) previous.reverse();
     for (const [i, car] of train.cars.entries()) {
       const step = distance(car, previous[i]);
       assert.ok(step < 0.053);
-      assert.ok(Math.abs(car.yaw - previous[i].yaw) < 0.05);
-      assert.ok(Math.cos(car.yaw) > 0);
+      const alignment = Math.cos(car.yaw - previous[i].yaw);
+      assert.ok(alignment * (turning ? -1 : 1) > Math.cos(0.05));
+      assert.ok(Math.cos(car.yaw) * train.direction > 0);
       const dx = car.x - previous[i].x, dz = car.z - previous[i].z;
-      if (step > 0) assert.ok(Math.abs(dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw)) / step > 0.98);
+      if (step > 0 && !turning) assert.ok((dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw)) / step > 0.98);
       if (i) assert.ok(distance(train.cars[i - 1], car) > 1.33);
       Object.assign(previous[i], car);
     }
+    direction = train.direction;
     const engine = train.cars[0];
     const end = engine.z > 23 ? (engine.x > 4 ? 'branch' : 'main') : engine.z < 3.46 ? 'start' : null;
     if (end && reached.at(-1) !== end) reached.push(end);
@@ -112,7 +145,7 @@ test('traffic in both directions waits behind the lowered gates until the final 
 
 test('a vehicle inside the crossing can clear it before the train enters, including across live edits', () => {
   const town = crossing();
-  const traffic = new Traffic(town, [{ id: town.serial++, variant: 2, x: 0, z: 0.42 }]);
+  const traffic = new Traffic(town, [{ id: town.serial++, variant: 0, x: 0, z: 0.42 }]);
   const { rail, cars: [car] } = traffic;
   const [{ id, half }] = rail.crossings;
   const [train] = rail.trains;
@@ -167,12 +200,11 @@ test('a fire engine responding on the crossing and a queued car both get through
   const town = crossing();
   const fire = { type: 'house', id: 'fire', x: 1.34, z: 2.2 };
   town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: 9, z: 2.6 });
-  const traffic = new Traffic(town, [
-    { id: town.serial++, variant: 11, x: -3.48, z: 0.42 },
-    { id: town.serial++, variant: 0, x: -8.5, z: 0.42 },
-  ]);
-  const jobs = new Services(() => {}, undefined, { spontaneous: false });
-  jobs.sync(town, traffic.cars);
+  const traffic = new Traffic(town);
+  const jobs = new Services({ spontaneous: false });
+  jobs.sync(town, traffic);
+  assert.ok(traffic.relocate({ id: traffic.cars[0].id, x: -3.48, z: 0.42 }));
+  assert.ok(traffic.add({ id: town.serial++, variant: 0, x: -8.5, z: 0.42 }));
   const near = access(town, fire);
   const job = jobs.request({ ...fire, at: near.at, near }, 0);
   const { rail, cars: [truck, follower] } = traffic;

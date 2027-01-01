@@ -17,7 +17,9 @@ import { alpineTown } from './alpine-town.js';
 import { winterTown } from './winter-town.js';
 import { brushDig } from './dig.js';
 import { harborTown } from './harbor-town.js';
-import { addFerry, hitFerry, pierAt, planFerry } from './ferry.js';
+import { hitFerry } from './ferry.js';
+import { FerryTool, removeFerry } from './ferry-tool.js';
+import { ferryGuide } from './ferry-guide.js';
 import { addFreighter, cargoPath, hitFreighter, waterside } from './freight.js';
 import {
   addRail, railSegments, removeRail, validRails,
@@ -35,6 +37,7 @@ import { playableTown } from './city-store.js';
 import { addGarland, fitsGarland, removeToy } from './garlands.js';
 import { showcase } from './showcase.js';
 import { Services, access, buildJob } from './services.js';
+import { supplyLocation } from './logistics.js';
 import { usageLabel } from './usage.js';
 import * as T from 'three';
 import {
@@ -70,7 +73,7 @@ import {
   sampleOffset,
 } from './scale.js';
 import { Traffic } from './traffic.js';
-import { makeModel } from './models.js';
+import { makeModel, parts } from './models.js';
 import { landscape, batch } from './land.js';
 import { setupXR } from './xr.js';
 import { resetDepthUnpack } from './occlusion.js';
@@ -180,14 +183,11 @@ function start() {
     osc.start(t);
     osc.stop(t + 0.15);
   }
-  const routes = new Services((msg) => {
-    if (!$('toast').textContent) notify(msg, 2000);
-    tone(620);
-  }, save);
+  const routes = new Services({ saveConstruction: save });
   let disabledPacks = [], visible = town;
   const enabled = id => !disabledPacks.includes(id);
   const current = () => tool === 'road' ? wayToys[roadMode] : variants[tool]?.[models[tool]];
-  let traffic, land, drag, roadStart, stats;
+  let traffic, land, drag, roadStart, stats, statsRevision;
   let drawing = profile(),
     selected = null;
   function selection() {
@@ -225,8 +225,6 @@ function start() {
     }
     notify('Prüfe, ob die Straße an eine Rampe, ein Parkhaus oder einen Anleger anschließt.');
   }
-  const motorPool = new Map(),
-    vehicles = new Map();
   const trace = new T.Group(),
     pathMesh = new T.Mesh(
       new T.PlaneGeometry(1, 1),
@@ -250,8 +248,10 @@ function start() {
   const trainTool = () => current()?.[0] === 'rail' && current()[1] < 2;
   const shipTool = () => current()?.[0] === 'harbor' && current()[1] < 2;
   const lineTool = () => trackTool() || shipTool() || waterKind();
-  let lineStart, ferryGuide;
+  const ferryTool = () => shipTool() && current()[1] === 0;
+  let lineStart;
   const joins = joinGuide(world), turning = turnGuide(world);
+  const ferry = new FerryTool(), docks = ferryGuide(world, batch, parts, joins);
   const joinKind = () => trackTool() ? 'rail' : waterKind() === 'river' ? 'river' :
     tool === 'road' && !waterKind() && roadMode !== 'signal' ? 'road' : null;
   let targets, joinTip;
@@ -307,19 +307,18 @@ function start() {
     released = null;
     showConnections(null);
     cancelPosts();
-    ferryGuide = null;
     mountainBrush.hide();
     grassBrush.hide();
     surface.hide();
     shore.clear();
+    ferry.clear();
+    docks.hide();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     if (sample) {
       sample = null;
       if (trial || cityPreview) {
         traffic = cityPreview ?? trial.traffic;
         trial = cityPreview = null;
-        for (const obj of vehicles.values()) world.remove(obj);
-        vehicles.clear();
         world.visible = true;
         land.setRoadsVisible(roadsVisible);
         rebuild(false);
@@ -348,30 +347,21 @@ function start() {
       land.rebuild(layout, resetCars ? 0 : traffic.time, active?.elapsed ?? start, active);
       markSelection();
     }
-    if (resetCars) {
-      traffic = new Traffic(layout, layout.cars);
-      for (const obj of vehicles.values()) world.remove(obj);
-      vehicles.clear();
-    }
-    if (!resetCars && terrain) traffic.syncRails(layout);
+    if (resetCars) traffic = new Traffic(layout, layout.cars);
+    else if (terrain) traffic.syncRails(layout);
     if (!sample) {
-      routes.sync(layout, traffic.cars);
+      routes.sync(layout, traffic);
       if (tool === 'move') editor.sync(town, visible, land, traffic);
+    } else {
+      const preview = trial?.routes ?? new Services();
+      if (!trial) preview.setPackFilter(enabled);
+      preview.sync(layout, traffic);
     }
-    stats = usageLabel(source, traffic.cars.length);
-    for (const [id, obj] of vehicles) {
-      if (!traffic.cars.some((c) => c.id === id)) {
-        world.remove(obj);
-        vehicles.delete(id);
-      }
-    }
-    for (const car of traffic.cars) {
-      if (vehicles.has(car.id)) continue;
-      if (!motorPool.has(car.variant)) motorPool.set(car.variant, batch(makeModel('car', car.variant)));
-      const obj = motorPool.get(car.variant).clone();
-      vehicles.set(car.id, obj);
-      world.add(obj);
-    }
+    updateStats(source);
+  }
+  function updateStats(source) {
+    statsRevision = traffic.revision;
+    stats = usageLabel(source, traffic.cars.length, traffic.cars.filter(c => c.id < 0).length);
   }
   function edit(next, resetCars = true, terrain = true) {
     const error = terrain && layoutError(next);
@@ -392,7 +382,7 @@ function start() {
       notify('');
       return;
     }
-    if (roadStart || drag || lightStart || runwayStart || fenceStart || cableStart || lineStart) {
+    if (roadStart || drag || lightStart || runwayStart || fenceStart || cableStart || lineStart || ferry.pending) {
       cancel();
       return;
     }
@@ -457,6 +447,8 @@ function start() {
     mountainBrush.hide();
     grassBrush.hide();
     shore.clear();
+    ferry.clear();
+    docks.hide();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     released = null;
     models[tool] = i;
@@ -587,18 +579,17 @@ function start() {
     if (error) return notify(error);
     edit(next, false);
   }
+  function showFerry(p, start) {
+    const plan = ferry.preview(town, p, start);
+    docks.show(plan);
+    if (plan.points) preview([plan.first.shore, ...plan.points, plan.second.shore], 0.54);
+    else if (plan.first) preview([plan.first.shore, plan.first.berth], 1.18);
+    else trace.clear();
+    handle(plan.second?.shore ?? (plan.first && !ferry.pending ? plan.first.shore : p));
+  }
   function showLine(points, p) {
+    if (ferryTool()) return showFerry(p, points[0]);
     if (shipTool()) {
-      if (!current()[1]) {
-        const a = pierAt(town, points[0]), b = pierAt(town, p);
-        if (!a || !b || a === b) return preview([a ?? points[0], b ?? p], 0.54);
-        // Only re-plan when the cursor switches to a different road end.
-        if (ferryGuide?.town !== town || ferryGuide.a !== a || ferryGuide.b !== b) {
-          const route = planFerry(town, a, b);
-          ferryGuide = { town, a, b, path: typeof route === 'string' ? null : [a, ...route.points, b] };
-        }
-        return preview(ferryGuide.path ?? [a, b], 0.54);
-      }
       const path = cargoPath(town, points[0], p);
       return preview(path || [points[0], p], 0.54);
     }
@@ -610,6 +601,16 @@ function start() {
   }
   function placeLine({ start, points }, p) {
     surface.hide();
+    if (ferryTool()) {
+      const { next, error } = ferry.finish(town, start, p);
+      if (next) {
+        docks.hide();
+        return edit(next);
+      }
+      showFerry(null);
+      if (error) return notify(error);
+      return tone(335);
+    }
     const kind = waterKind();
     if (kind === 'lake') {
       const path = shore.finish(points, p);
@@ -631,11 +632,7 @@ function start() {
     if (!lineStart && points.length === 1 && distance(start, p) < 0.36) {
       if (shipTool()) {
         if (!town.water?.length) return notify('Zeichne zuerst einen Fluss oder See.');
-        if (current()[1] === 0) {
-          const dock = pierAt(town, start);
-          if (!dock) return notify('Beginne am Ende einer Straße mit Verkehr in beide Richtungen.');
-          start = point(dock.x, dock.z);
-        } else if (hitWater(town, start) < 0) return notify('Beginne im Fluss oder See.');
+        if (hitWater(town, start) < 0) return notify('Beginne im Fluss oder See.');
       }
       lineStart = lineOrigin(start);
       handle(lineStart);
@@ -645,7 +642,7 @@ function start() {
     const path = [...points, p];
     const next = structuredClone(town);
     let error;
-    if (shipTool()) error = current()[1] === 0 ? addFerry(next, points[0], p) : addFreighter(next, points[0], p);
+    if (shipTool()) error = addFreighter(next, points[0], p);
     else if (kind) error = addWater(next, kind, path);
     else error = addRail(next, current()[1], path);
     if (error) {
@@ -653,7 +650,7 @@ function start() {
       return notify(error);
     }
     lineStart = null;
-    edit(next, trackTool() || (shipTool() && current()[1] === 0));
+    edit(next, trackTool());
     if (shipTool() && current()[1] === 1 && town === next) {
       const route = town.freighters.at(-1).points;
       if (!town.items.some(o => o.type === 'harbor' && o.variant === 2 &&
@@ -708,6 +705,7 @@ function start() {
       else mountainBrush.hide();
       return;
     }
+    if (ferryTool()) return showFerry(p);
     if (lineTool()) {
       if (p && waterKind() === 'lake') return showLine([], p);
       if (p && lineStart) return showLine([lineStart], p);
@@ -813,6 +811,7 @@ function start() {
     if (tool === 'erase') {
       const car = traffic.cars.find((c) => !c.hidden && distance(c, p) < 0.64);
       if (car) {
+        if (routes.fleet.home(car.id)) return notify('Entferne das zugehörige Gebäude, um dieses Fahrzeug zu entfernen.');
         traffic.remove(car.id);
         next.cars = next.cars.filter((c) => c.id !== car.id);
         return edit(next, false, false);
@@ -831,9 +830,9 @@ function start() {
         next.notes.splice(note, 1);
         return edit(next, false);
       }
-      const ferry = hitFerry(visible, p);
-      if (ferry >= 0) {
-        next.ferries.splice(ferry, 1);
+      const ferryIndex = hitFerry(visible, p);
+      if (ferryIndex >= 0) {
+        removeFerry(next, ferryIndex);
         return edit(next);
       }
       const ship = hitFreighter(visible, p);
@@ -900,7 +899,7 @@ function start() {
     }
     if (type === 'car') {
       if (!onRoad(hit, 0.31)) return notify('Setze dein Auto auf eine Straße.');
-      if (next.cars.length >= 32) return notify('Es sind schon 32 Autos unterwegs.');
+      if (next.cars.length >= 32 || traffic.cars.length >= 32) return notify('Es sind schon 32 Autos unterwegs.');
       const car = { id: next.serial++, variant, ...p, deck: hit.edge.structure ?? 'ground' };
       next.cars.push(car);
       if (!traffic.add(car)) return notify('Hier ist es voll. Wähle eine andere Stelle.');
@@ -928,11 +927,13 @@ function start() {
       if (type === 'rail' && trackside(p).d >= 3.5) notify('Für einen Halt braucht der Bahnhof ein Gleis in der Nähe.');
       else if (type === 'rail' && variant === 5 && !town.items.some(o => o.type === 'rail' && o.variant === 5))
         notify('Baue einen zweiten Güterbahnhof am selben Netz als Lieferziel.');
-      if (type === 'depot') {
-        if (!access(town, obj)) notify('An einer Straße können Fahrzeuge hier halten.');
+      if (type === 'depot' && variant === buildJob) {
+        obj.supply = supplyLocation(town, obj);
+        notify('Verbinde das markierte Lager mit dem Bauplatz. Drei Lieferungen bauen den Wolkenkratzer.', 5000);
+      } else if (type === 'depot' && !access(town, obj)) {
+        notify('Baue eine Straße in der Nähe, damit das Fahrzeug losfahren kann.');
       }
-      if (isAnimal(obj) || ['dig', 'balloon', 'alpine', 'winter', 'music'].includes(type) ||
-          (type === 'depot' && variant === buildJob)) obj.id = next.serial++;
+      if (isAnimal(obj) || ['dig', 'balloon', 'alpine', 'winter', 'music', 'depot'].includes(type)) obj.id = next.serial++;
       next.items.push(obj);
       if (type === 'alpine' && variant === 1) {
         const error = addSummit(next, obj);
@@ -941,7 +942,7 @@ function start() {
       edit(next, false);
       if (town !== next) return;
       if (type === 'winter' && variant === 0)
-        notify(enabled('road-crew') ? 'Der Räumwagen unter Dienste → Straßenpflege bringt schnelle Runden.' :
+        notify(enabled('road-crew') ? 'Baue einen Betriebshof unter Dienste → Straßenpflege. Sein Räumwagen bringt im Winter schnelle Runden.' :
           'Die Rodelbahn läuft das ganze Jahr.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
       if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))
@@ -991,7 +992,8 @@ function start() {
       const { points } = drag;
       if (!lineStart && !shipTool() && distance(points.at(-1), p) > 0.25 && points.length < 170) points.push(p);
       showLine(points, p);
-      return showConnections(p, points);
+      if (!ferryTool()) showConnections(p, points);
+      return;
     }
     if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
     if (drag && (isCable() || sculpting() || paintingGrass())) {
@@ -1157,7 +1159,7 @@ function start() {
       if (testPacks) {
         // Only the renderer is shared. Never replace the player's layout,
         // driver positions, pause state, history, route progress or save.
-        trial = { traffic, routes: new Services(() => {}), paused: false, running: false };
+        trial = { traffic, routes: new Services(), paused: false, running: false };
         const build = { harbor: harborTown, winter: winterTown, alpine: alpineTown }[testPacks] ?? showcase;
         // Tours still demonstrate the other packs, but always respect
         // the player's choice of year-round summer.
@@ -1172,7 +1174,6 @@ function start() {
       land.setRoadsVisible(true);
       world.visible = false;
       rebuild(true, true, sample);
-      if (trial) trial.routes.sync(sample, traffic.cars);
     },
     moveSample(target) {
       if (!sample) return;
@@ -1285,12 +1286,13 @@ function start() {
         ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
       cableTip: isCable() && (cableTip || (cableStart ? 'Setze den nächsten Mast.' :
         'Seilbahn ziehen oder Endmast verlängern · ab ' + cm(MIN_CABLE))),
-      lineStarted: !!lineStart || shore.started,
+      lineStarted: !!lineStart || shore.started || ferry.pending,
+      ferryPending: ferry.pending,
       shoreTip: shore.tip,
       railTip: trackTool() && (lineStart ? 'Wähle das Ziel. Gelbes + verbindet Gleise.' :
         'Gleis ab ' + cm(MIN_TRACK) + ' · Am gelben + verlängern oder abzweigen.'),
       lightStarted: !!lightStart,
-      undo: !!(history.length || shore.started || roadStart || lightStart || runwayStart || fenceStart || cableStart || lineStart),
+      undo: !!(history.length || shore.started || roadStart || lightStart || runwayStart || fenceStart || cableStart || lineStart || ferry.pending),
       redo: !!future.length,
     }),
   };
@@ -1306,7 +1308,7 @@ function start() {
     camera,
     button: $('xr'),
     api,
-    materials: [...land.materials, pathMesh.material, ghostPaint, surface.material, mountainBrush.material, grassBrush.material],
+    materials: [...land.materials, ...docks.materials, pathMesh.material, ghostPaint, surface.material, mountainBrush.material, grassBrush.material],
   });
   let last = 0;
   renderer.setAnimationLoop((time) => {
@@ -1321,13 +1323,8 @@ function start() {
       currentRoutes.step(dt, traffic);
       land.step(dt, currentRoutes.stops, currentRoutes.sites, traffic.time, currentRoutes.elapsed, currentRoutes);
     }
-    land.showTraffic(traffic, play);
-    for (const car of traffic.cars) {
-      const obj = vehicles.get(car.id);
-      obj.visible = !car.hidden && car.id !== editor.liftedCar;
-      obj.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
-      obj.rotation.set(car.pitch ?? 0, car.yaw, 0, 'YXZ');
-    }
+    if (traffic.revision !== statsRevision) updateStats(sample ?? town);
+    land.showTraffic(traffic, play, editor.liftedCar);
     renderer.render(scene, camera);
     resetDepthUnpack(renderer.getContext());
   });

@@ -1,36 +1,20 @@
-import { SUMMER_TIME } from './seasons.js';
+import { seasonAt, SUMMER_TIME } from './seasons.js';
 import { sizeOf } from './scale.js';
 import { heightAt } from './terrain.js';
 import { Neighbourhood, successDuration } from './needs.js';
-import { nearest, radius, roadWidth } from './map.js';
+import { distance, nearest, radius, roadWidth } from './map.js';
 import { accumulate, streetEvents, StreetTracks } from './street-events.js';
 
-// Save format: stop i uses vehicle 11+i. Some vehicles share a depot.
-const iceCream = ['Eiswagen', 'Eistheke', 'Eiswunsch', 'Eis verteilt!', 9];
-export const services = [
-  ['Feuerwehr', 'Feuerwache', 'Lagerfeuer', 'Feuer gelöscht!'],
-  ['Polizeibus', 'Polizeiwache', 'Absperrung', 'Straße gesichert!'],
-  ['Rettung', 'Klinik', 'Erste Hilfe', 'Hilfe ist da!'],
-  ['Müllauto', 'Recyclinghof', 'Tonnen', 'Tonnen geleert!'],
-  ['Postauto', 'Postamt', 'Briefkasten', 'Post abgeholt!'],
-  ['Linienbus', 'Busbahnhof', 'Haltestelle', 'Fahrgäste eingestiegen!'],
-  ['Kehrmaschine', 'Betriebshof', 'Herbstlaub', 'Laub aufgekehrt!', 6],
-  ['Räumwagen', 'Betriebshof', 'Schnee', 'Schnee geräumt!', 6],
-  ['Abschlepper', 'Betriebshof', 'Pannenauto', 'Pannenauto abgeholt!', 6],
-  // Saved vehicle IDs 21 and 22 are now the same ice cream van.
-  iceCream, iceCream, iceCream,
-  ['Baufahrzeug', 'Baustelle', 'Baustoffe', 'Material geliefert!'],
-];
-export const buildJob = 12;
-export const isBuilder = v => v >= 23 && v <= 25;
+import { CargoDeliveries } from './cargo-deliveries.js';
+import { buildHeight } from './build-site.js';
+import { CARGO_REACH } from './logistics.js';
+import { ServiceFleet, buildJob, firstServiceCar, isBuilder, services } from './service-fleet.js';
+export { buildJob, firstServiceCar, isBuilder, services, stationFor, depotForCar, isServiceCar } from './service-fleet.js';
+
 const onLane = car => !car.hidden && car.ferry == null && car.parking == null;
 function serves(variant, job) {
-  if (job === buildJob) return isBuilder(variant);
-  if (job === 9) return variant >= 20 && variant <= 22;
-  return variant === firstServiceCar + job || (variant === 2 && job === 5) || (variant === 3 && job === 1);
+  return job === buildJob ? isBuilder(variant) : variant === firstServiceCar + job;
 }
-export const stationFor = i => services[i][4] ?? i;
-export const firstServiceCar = 11;
 
 // A stop works in either direction. On a multi-lane road watch a narrow
 // cross-section at the closest point, not the entire area around the toy.
@@ -47,24 +31,23 @@ export function access(town, item) {
     return Math.abs(dx * x + dz * z) < 0.85 && Math.abs(dx * z - dz * x) <= half;
   };
   near.at = at;
+  near.edge = edge;
   return near;
 }
 
 // Requests live only in the running simulation. The only permanent change
 // is a delivered floor on a construction site.
 export class Services {
-  constructor(announce, saveConstruction = () => {}, { roadCrew = true, spontaneous = true, random = Math.random } = {}) {
+  constructor({ saveConstruction = () => {}, roadCrew = true, spontaneous = true, random = Math.random } = {}) {
     this.roadCrew = roadCrew;
     this.spontaneous = spontaneous;
     this.random = random;
     this.saveConstruction = saveConstruction;
-    this.announce = announce;
     this.setPackFilter();
     this.clear();
   }
 
-  // Apply on the next sync, including after loading a city. Base vehicles
-  // (bus, police) must not spawn requests from a disabled service pack.
+  // Apply on the next sync, including after loading a city.
   setPackFilter(enabled = () => true) {
     this.seasonsEnabled = enabled('winter');
     this.available = services.map((_, variant) => {
@@ -88,6 +71,8 @@ export class Services {
     this.tracks = new StreetTracks();
     this.stops = new Map();
     this.depots = [];
+    this.fleet = new ServiceFleet();
+    this.cargo = this.layout = null;
     this.sites = new Map();
     this.buildAfter = new Map();
     this.returns = new Map();
@@ -105,7 +90,7 @@ export class Services {
     this.traffic = null;
   }
 
-  sync(town, cars) {
+  sync(town, traffic) {
     // A changed street can make a previously valid turn impossible. Match
     // requests to the new scenery, then plan again from the current poses.
     this.cancelTrips();
@@ -117,15 +102,32 @@ export class Services {
     for (const item of town.items) {
       if (item.type !== 'depot' || !this.available[item.variant]) continue;
       const near = access(town, item);
-      if (item.variant === buildJob) this.sites.set(item.id, item);
-      if (near) this.depots.push({ variant: item.variant, near, at: near.at, item, y: heightAt(town, item) });
+      if (!near && item.variant !== buildJob) continue;
+      const depot = { variant: item.variant, near, at: near?.at, item, y: heightAt(town, item) };
+      if (item.variant === buildJob) {
+        this.sites.set(item.id, item);
+        if (item.supply && !(item.level >= 3)) {
+          // A load already unloaded onto a truck survives unrelated edits.
+          const job = old.get('build:' + item.id);
+          const handoff = job?.handoff && !job.served && !distance(item.supply, job.site.supply) && !distance(item, job.site)
+            ? job.handoff : null;
+          depot.pickup = (handoff && this.pickup(town, handoff, depot, traffic)) ||
+            this.pickup(town, item.supply, depot, traffic);
+          if (job && depot.pickup?.item !== handoff) delete job.handoff;
+        }
+      }
+      this.depots.push(depot);
     }
+    this.cargo = this.available[buildJob] && this.depots.some(d => d.item.supply && !(d.item.level >= 3))
+      ? new CargoDeliveries(town) : null;
+    if (traffic) this.cargo?.step(traffic);
+    this.layout = town;
     for (const id of this.buildAfter.keys()) if (!this.sites.has(id)) this.buildAfter.delete(id);
+    this.syncFleet(traffic);
+    const cars = traffic?.cars ?? [];
     for (const [id, trip] of this.returns) {
-      const { item } = trip.depot;
-      const depot = this.depots.find(d => d.variant === item.variant && d.item.x === item.x && d.item.z === item.z);
-      const cancelled = !this.seasonsEnabled && (trip.variant === 6 || trip.variant === 7);
-      if (cancelled || !depot || !cars.some(c => c.id === id)) this.returns.delete(id);
+      const depot = this.fleet.home(id);
+      if (!depot || !cars.some(c => c.id === id)) this.returns.delete(id);
       else Object.assign(trip, { depot, replan: true });
     }
     this.tracks.size = sizeOf(town);
@@ -154,15 +156,32 @@ export class Services {
       if (depot.variant !== buildJob) continue;
       const job = old.get('build:' + depot.item.id);
       if (job && (job.served || !(depot.item.level >= 3))) {
-        Object.assign(job, { site: depot.item, near: depot.near, at: depot.at, y: depot.y + 1 + (depot.item.level ?? 0) * 0.8 });
+        Object.assign(job, { site: depot.item, x: depot.item.x, z: depot.item.z, near: depot.near,
+          at: depot.at, y: depot.y + buildHeight(depot.item.level) });
         this.stops.set(job.id, job);
       }
     }
   }
 
+  pickup(town, item, depot, traffic) {
+    const near = depot.near && access(town, item);
+    if (!near || distance(near.at, depot.at) < 2 || !traffic?.connects?.(near, depot.at)) return;
+    return { item, near, at: near.at };
+  }
+
+  syncFleet(traffic) {
+    this.fleet.sync(this.depots, seasonAt(this.seasonTime()), traffic, this.elapsed, this.buildAfter);
+    // Retiring a seasonal vehicle releases both the outbound job and
+    // any loads assigned to its return journey.
+    for (const id of this.returns.keys()) if (!this.fleet.home(id)) this.returns.delete(id);
+    for (const job of this.stops.values()) {
+      if (job.driver != null && !this.fleet.home(job.driver)) job.driver = null;
+    }
+  }
+
   request(place, variant) {
     if (!this.available[variant]) return;
-    const job = { ...place, variant, need: true, age: 0, lifetime: place.site ? Infinity : 34, served: false, servedFor: 0 };
+    const job = { ...place, variant, driver: null, need: true, age: 0, lifetime: place.site ? Infinity : 34, served: false, servedFor: 0 };
     this.stops.set(job.id, job);
     this.retry = 0;
     return job;
@@ -174,6 +193,8 @@ export class Services {
     let best = Infinity, driver;
     for (const car of traffic.cars) {
       if (busy.has(car.id) || !serves(car.variant, job.variant)) continue;
+      const home = this.fleet.home(car.id);
+      if (!home || (job.site && home.item !== job.site)) continue;
       const cost = job.near(car) ? 0 : traffic.travelDistance(car.id, job.at ?? job);
       if (cost < best) {
         best = cost;
@@ -188,16 +209,7 @@ export class Services {
   }
 
   returnHome(car, variant, traffic) {
-    const base = stationFor(variant);
-    let best = Infinity, depot;
-    for (const d of this.depots) {
-      if (d.variant !== base) continue;
-      const cost = traffic.travelDistance(car.id, d.at);
-      if (cost < best) {
-        best = cost;
-        depot = d;
-      }
-    }
+    const depot = this.fleet.home(car.id);
     if (!depot || !traffic.target(car.id, depot.at)) return;
     this.returns.set(car.id, { depot, variant, until: this.elapsed + 75, departed: !depot.near(car) });
   }
@@ -217,28 +229,60 @@ export class Services {
       traffic.target(id, null);
       if (!arrived) continue;
       traffic.hold(id, 0.7);
-      if (depot.variant === 6) {
-        this.completed++;
-        this.announce('Betriebshof erreicht!');
-      }
+      if (depot.variant === 6) this.completed++;
     }
   }
 
   serve(job, car, traffic) {
-    traffic.target(car.id, null);
+    if (job.driver != null) traffic.target(job.driver, null);
     job.driver = null;
     job.served = true;
-    traffic.hold(car.id, 1.25);
+    if (car) traffic.hold(car.id, 1.25);
     this.completed++;
-    if (job.site) {
-      const site = job.site;
-      site.level = (site.level ?? 0) + 1;
-      this.buildAfter.set(site.id, this.elapsed + 6);
-      this.saveConstruction();
-      this.announce(['Erdgeschoss gebaut!', 'Obergeschoss gebaut!', 'Das Haus ist fertig!'][site.level - 1]);
-    } else {
-      this.announce(services[job.variant][3]);
-      this.returnHome(car, job.variant, traffic);
+    if (!job.site) return this.returnHome(car, job.variant, traffic);
+    const site = job.site;
+    site.level = (site.level ?? 0) + 1;
+    const depot = this.depots.find(d => d.item === site);
+    // A transfer supplies one truck. The next one must wait for another
+    // train or ship, unlike a road leading straight to the stockpile.
+    if (job.handoff) {
+      depot.pickup = null;
+      delete job.handoff;
+    }
+    this.buildAfter.set(site.id, this.elapsed + 6);
+    this.fleet.wakeAt(this.elapsed + 1.25);
+    job.y = heightAt(this.layout, site) + buildHeight(site.level);
+    this.saveConstruction();
+  }
+
+  construction(traffic) {
+    for (const depot of this.depots) {
+      const { variant, item, near, at, y } = depot;
+      if (variant !== buildJob || item.level >= 3 || this.buildAfter.get(item.id) > this.elapsed) continue;
+      const id = 'build:' + item.id;
+      if (!this.stops.has(id)) this.request({ ...item, id, near, at, site: item, y: y + buildHeight(item.level) }, buildJob);
+    }
+    if (!this.cargo) return;
+    // A real unloading can finish one stage at one site, or hand the load
+    // to a truck if the terminal is connected to the site by road.
+    for (const { from, to } of this.cargo.step(traffic)) {
+      for (const depot of this.depots) {
+        const { item } = depot;
+        if (!item.supply || distance(from, item.supply) > CARGO_REACH) continue;
+        const job = this.stops.get('build:' + item.id);
+        if (!job || job.served) continue;
+        if (distance(to, item) <= CARGO_REACH) {
+          this.serve(job, null, traffic);
+        } else {
+          if (depot.pickup) continue;
+          depot.pickup = this.pickup(this.layout, to, depot, traffic);
+          if (!depot.pickup) continue;
+          job.handoff = to;
+          this.syncFleet(traffic);
+          this.retry = 0;
+        }
+        break;
+      }
     }
   }
 
@@ -248,15 +292,12 @@ export class Services {
     this.elapsed += dt;
     if (!this.seasonsEnabled) this.summerSeconds += dt;
     const seasonTime = this.seasonTime();
+    if (this.fleet.due(traffic, seasonAt(seasonTime), this.elapsed)) this.syncFleet(traffic);
     if (this.seasonsEnabled) this.tracks.update(seasonTime, this.roadCrew && this.available[6] ? traffic.cars : []);
     this.stepReturns(traffic);
     const next = this.neighbourhood.step(dt, this.stops, traffic.cars, serves);
     if (next) this.request(next.place, next.variant);
-    for (const { variant, item, near, at, y } of this.depots) {
-      if (variant !== buildJob || item.level >= 3 || this.buildAfter.get(item.id) > this.elapsed) continue;
-      const id = 'build:' + item.id;
-      if (!this.stops.has(id)) this.request({ ...item, id, near, at, site: item, y: y + 1 + (item.level ?? 0) * 0.8 }, buildJob);
-    }
+    if (this.sites.size) this.construction(traffic);
 
     this.retry -= dt;
     const busy = this.retry <= 0 ? new Set(this.returns.keys()) : null;
@@ -302,7 +343,7 @@ export class Services {
         continue;
       }
       if (job.driver == null && busy) this.assign(job, traffic, busy);
-      const car = traffic.cars.find(c => onLane(c) && serves(c.variant, job.variant) && job.near(c));
+      const car = traffic.cars.find(c => this.fleet.home(c.id) && onLane(c) && serves(c.variant, job.variant) && job.near(c));
       if (!car) continue;
       if (job.driver != null) traffic.target(job.driver, null);
       job.driver = null;
@@ -317,7 +358,6 @@ export class Services {
         traffic.target(car.id, null);
       }
       if (job.variant === 8) traffic.hold(car.id, 1.25);
-      this.announce(services[job.variant][3]);
       this.returnHome(car, job.variant, traffic);
       if (!this.returns.has(car.id)) this.completed++;
     }

@@ -20,9 +20,11 @@ test('the showcase is a fresh town with a single loop, clear plots and distinct 
   assert.equal(edges.length, nodes.length);
   assert.equal(new Set(edges.map(e => e.a)).size, nodes.length);
   edges.forEach(({ b }, i) => assert.equal(b, edges[(i + 1) % edges.length].a));
-  const ids = [...nodes, ...cars, ...items.filter(o => o.type === 'airfield' || o.type === 'stop')]
-    .map(o => o.id);
-  assert.ok(ids.every(id => Number.isInteger(id) && id < town.serial));
+  const depots = items.filter(o => o.type === 'depot');
+  assert.equal(depots.length, 8);
+  assert.ok(depots.every(o => o.id > 0));
+  const ids = [...nodes, ...cars, ...items.filter(o => o.id != null)].map(o => o.id);
+  assert.ok(ids.every(id => Number.isInteger(id) && id > 0 && id < town.serial));
   assert.equal(new Set(ids).size, ids.length);
   for (const [i, item] of items.entries()) {
     const name = item.type + '/' + item.variant;
@@ -56,15 +58,15 @@ test('the market and woodland displays fit on the board, with one string of ligh
 test('all eight showcase services respond to spontaneous events and return without collisions', () => {
   const town = showcase();
   const traffic = new Traffic(town, town.cars);
-  assert.equal(traffic.cars.length, town.cars.length);
-  const jobs = new Services(() => {}, undefined, { random: () => 0 });
+  assert.deepEqual(town.cars.map(c => c.variant), [5, 6, 8, 10]);
+  const jobs = new Services({ random: () => 0 });
   assert.ok(!town.items.some(o => o.type === 'stop'));
-  jobs.sync(town, traffic.cars);
+  jobs.sync(town, traffic);
   const pickedUp = new Set(), returned = new Set();
-  const cars = traffic.cars;
-  const previous = structuredClone(cars);
-  const bounds = cars.map(car => new Box3().setFromObject(makeModel('car', car.variant), true));
-  const bodies = cars.map(() => new OBB());
+  // Seasonal vehicles enter and leave the loop. Compare each car to its
+  // own previous pose and always use the footprint of its current model.
+  const previous = new Map(traffic.cars.map(c => [c.id, { ...c }]));
+  const bounds = new Map(), bodies = [];
   const rotation = new Matrix4();
   for (let frame = 0; frame < 135 * 60; frame++) {
     traffic.update(1 / 60);
@@ -72,17 +74,22 @@ test('all eight showcase services respond to spontaneous events and return witho
       if (job.car != null || job.served) pickedUp.add(job.variant);
     }
     for (const [id, trip] of jobs.returns) {
-      const car = cars.find(c => c.id === id);
+      const car = traffic.cars.find(c => c.id === id);
       if (trip.departed && trip.depot.near(car)) returned.add(trip.depot.variant);
     }
     jobs.step(1 / 60, traffic);
+    const cars = traffic.cars;
     for (let i = 0; i < cars.length; i++) {
       const car = cars[i];
-      assert.ok(distance(car, previous[i]) <= traffic.drivers[i].cruise * 1.045 / 60 + 1e-8);
-      Object.assign(previous[i], car);
+      const last = previous.get(car.id);
+      if (last && last.variant === car.variant)
+        assert.ok(distance(car, last) <= traffic.drivers[i].cruise * 1.045 / 60 + 1e-8);
+      previous.set(car.id, Object.assign(last ?? {}, car));
       // Measure the actual model, including off-centre utility vehicles.
       // Touching bumpers are allowed, overlapping corners are not.
-      const body = bodies[i].fromBox3(bounds[i]);
+      if (!bounds.has(car.variant))
+        bounds.set(car.variant, new Box3().setFromObject(makeModel('car', car.variant), true));
+      const body = (bodies[i] ??= new OBB()).fromBox3(bounds.get(car.variant));
       body.halfSize.addScalar(-1e-7);
       body.rotation.setFromMatrix4(rotation.makeRotationY(car.yaw));
       body.center.applyMatrix3(body.rotation);
@@ -95,7 +102,7 @@ test('all eight showcase services respond to spontaneous events and return witho
   }
   const expected = new Set([0, 1, 2, 3, 4, 5, 6, 9]);
   assert.deepEqual(new Set(jobs.depots.map(d => d.variant)), expected);
-  assert.deepEqual(pickedUp, expected);
+  assert.deepEqual(pickedUp, new Set([...expected, 7, 8]), 'the street depot also clears snow and tows cars');
   assert.deepEqual(returned, expected);
   assert.ok(jobs.completed >= expected.size);
 });

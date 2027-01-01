@@ -60,11 +60,18 @@ test('shuttles serve opposite-facing turnouts from the right direction after a s
   assert.ok(playableTown(loaded));
   assert.equal(getTurnouts(loaded).length, 2);
   const sim = new RailTraffic(loaded), [train] = sim.trains, visits = new Set();
-  let prev = structuredClone(train.cars), last, drop;
+  const prev = structuredClone(train.cars);
+  let direction = train.direction, last, drop;
   simulate(sim, 165, t => {
+    const turning = direction !== t.direction;
+    if (turning) {
+      assert.equal(t.speed, 0);
+      prev.reverse();
+      direction = t.direction;
+    }
     for (const [i, car] of t.cars.entries()) {
       assert.ok(distance(prev[i], car) < .053);
-      assert.ok(Math.abs(prev[i].yaw - car.yaw) < .1);
+      assert.ok(Math.cos(prev[i].yaw - car.yaw) * (turning ? -1 : 1) > Math.cos(.1));
       Object.assign(prev[i], car);
     }
     if (t.visit) {
