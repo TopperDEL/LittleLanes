@@ -8,8 +8,8 @@ export const packGuide = {
   },
   railway: {
     title: 'Eisenbahn',
-    content: 'Gleise, Personen- und Güterzug, Bahnhof, Weiche und automatische Schranken.',
-    how: 'Ziehe ein langes Gleis und setze beide Züge darauf. Sie pendeln gemeinsam. Stelle einen Bahnhof ans Gleis und beobachte den Halt.',
+    content: 'Personenzug, Güterzug, Bahnhof und Güterbahnhof mit Kran. Weichen und Schranken entstehen automatisch.',
+    how: 'Zeichne unter Wege → Gleis eine Strecke. Setze beide Züge darauf. Am Bahnhof steigen Fahrgäste ein und aus. Der Güterzug liefert Holz und Kisten zwischen zwei Güterbahnhöfen.',
   },
   parking: {
     title: 'Parkhaus',
@@ -19,7 +19,7 @@ export const packGuide = {
   harbor: {
     title: 'Hafen',
     content: 'Autofähre, Frachter, Hafenkran und Leuchtturm.',
-    how: 'Zeichne einen See. Verbinde zwei Straßen mit Gegenverkehr am Ufer per Fähre. Für den Frachter tippe zwei Punkte im See an. Ein Kran am Ziel verlädt Container.',
+    how: 'Zeichne unter Wege → See das Ufer. Verbinde zwei Straßen mit Gegenverkehr per Fähre. Für den Frachter tippe zwei Punkte im See an. Ein Kran am Ziel verlädt Container.',
   },
   aviation: {
     title: 'Fliegerei',

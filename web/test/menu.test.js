@@ -215,8 +215,8 @@ function canvasUI(t) {
 test('the default bar hides technical controls, consumes disabled areas and passes through clear space', (t) => {
   const { hit, tap, state, labels } = canvasUI(t);
   assert.deepEqual(labels, [
-    'Straße', 'Verkehr', 'Dienste', 'Stadt', 'Natur', 'Freizeit', 'Radierer', 'Zurück',
-    'Ziehen · Am + verlängern · Tippen für Optionen',
+    'Wege', 'Verkehr', 'Dienste', 'Stadt', 'Natur', 'Freizeit', 'Radierer', 'Zurück',
+    'Straße ziehen · Am + verlängern · Mehr unter Wege',
   ]);
   for (const [tool, x] of Object.entries(categoryX)) assert.equal(hit(x, 493), tool);
   assert.equal(hit(1504, 528), 'erase');
@@ -362,7 +362,7 @@ test('a late selection from a hidden tab cannot change the active toy', () => {
 });
 
 const packIds = [...new Set(Object.values(packs).flat().map(tab => tab.id))]
-  .filter(id => id !== 'base' && id !== 'water');
+  .filter(id => id !== 'base');
 
 test('solo mode leaves the base tools, opens each pack and preserves the global model indices', () => {
   const { state, menu } = setup();
@@ -370,7 +370,7 @@ test('solo mode leaves the base tools, opens each pack and preserves the global 
     state.disabledPacks = packIds.filter(other => other !== id);
     for (const [tool, tabs] of Object.entries(packs)) {
       for (const tab of tabs) {
-        const enabled = ['base', 'water', id].includes(tab.id);
+        const enabled = ['base', id].includes(tab.id);
         for (let i = tab.start; i < tab.start + tab.toys.length; i++) {
           assert.equal(availableChoice(tool, i, state.disabledPacks) === i, enabled);
         }
@@ -393,7 +393,7 @@ test('with no add-ons the bar has no blank slots or hidden category hit targets,
   const { tap, hit, state, labels, draw, menu } = canvasUI(t);
   state.disabledPacks = [...packIds, 'base', 'water'];
   draw();
-  assert.deepEqual(labels.slice(0, 6), ['Straße', 'Verkehr', 'Stadt', 'Natur', 'Radierer', 'Zurück']);
+  assert.deepEqual(labels.slice(0, 6), ['Wege', 'Verkehr', 'Stadt', 'Natur', 'Radierer', 'Zurück']);
   assert.ok(!labels.includes('Dienste') && !labels.includes('Freizeit'));
   for (const [i, tool] of ['road', 'car', 'house', 'tree'].entries()) {
     assert.equal(hit(21 + (i + 0.5) * 345, 525), tool);
@@ -403,12 +403,17 @@ test('with no add-ons the bar has no blank slots or hidden category hit targets,
   menu.choose('play');
   assert.equal(state.tool, 'road');
   tap(1228, 525);
-  assert.deepEqual(labels.slice(6, 8), ['Bäume', 'Gewässer']);
-  assert.equal(hit(680, 54), 'tab:0');
-  assert.equal(hit(1120, 54), 'tab:4');
-  tap(1120, 54);
-  tap(970, 190);
-  assert.deepEqual(variants.tree[state.choices.tree], ['water', 0, 'Fluss']);
+  assert.ok(labels.includes('Bäume') && !labels.includes('Gewässer'));
+  assert.equal(hit(900, 54), 'tab:0');
+  tap(192, 525);
+  assert.equal(menu.page, 'road');
+  assert.ok(!labels.includes('Gleis'));
+  menu.choose('mode:rail'); // delayed pinch after disabling the pack
+  assert.equal(menu.page, 'road');
+  assert.equal(hit(1345, 84), 'mode:river');
+  assert.equal(hit(1642, 84), 'mode:lake');
+  tap(1345, 84);
+  assert.equal(state.roadMode, 'river');
   state.disabledPacks = [];
   draw();
   assert.equal(hit(categoryX.service, 525), 'service');
@@ -427,17 +432,17 @@ test('switches repaint open trays and ignore stale pinches on a previously visib
   menu.choose('tab:1');
   assert.equal(menu.tab, 0);
   menu.choose('tab:2');
-  const track = packs.car[2].start;
+  const train = packs.car[2].start;
   state.disabledPacks.push('railway');
-  menu.choose('model:' + track);
+  menu.choose('model:' + train);
   assert.equal(state.choices.car, 0);
   assert.equal(menu.page, 'models');
   menu.sync();
   draw();
   assert.equal(menu.tab, 0);
-  assert.ok(labels.includes('Flitzer') && !labels.includes('Gleis'));
+  assert.ok(labels.includes('Flitzer') && !labels.includes('Personenzug'));
   assert.equal(hit(1070, 190), 'model:2');
-  menu.choose('model:' + track);
+  menu.choose('model:' + train);
   assert.equal(state.choices.car, 0);
 });
 
@@ -730,18 +735,47 @@ test('evening lights have a dedicated button in the surface dialog and trial', t
   assert.equal(menu.page, 'trial');
 });
 
-test('street button switches between drawing, spans and signals with undo and redo visible', t => {
-  const { tap, hit, state, menu, draw } = canvasUI(t);
+test('Wege opens in one tap and switches between every path tool with undo and redo visible', t => {
+  const { tap, hit, state, menu, draw, labels } = canvasUI(t);
   state.undo = state.redo = true;
   draw();
-  for (const [mode, x] of [['bridge', 775], ['tunnel', 1050], ['signal', 1325], ['plain', 500]]) {
+  tap(categoryX.house, 525);
+  for (const [i, mode] of ['plain', 'bridge', 'tunnel', 'signal', 'rail', 'river', 'lake'].entries()) {
+    const x = 115 + i * 210;
     tap(137, 507);
+    assert.equal(state.tool, 'road');
+    assert.ok(labels.includes('Straße ändern'));
     assert.equal(hit(1640, 76), 'redo');
     assert.equal(hit(x, 84), 'mode:' + mode);
     tap(x, 84);
     assert.equal(state.roadMode, mode);
     assert.equal(menu.page, 'build');
     assert.equal(hit(x, 84), undefined);
+    assert.ok(labels.includes('Wege'));
+  }
+  assert.match(labels.join(' '), /Ufer zeichnen/);
+  state.shoreTip = 'Tippe zum Schließen auf den Startpunkt.';
+  draw();
+  assert.ok(labels.includes(state.shoreTip));
+});
+
+test('railway tray offers trains and stations and points to the common track tool', t => {
+  const { tap, labels, menu, draw, state } = canvasUI(t);
+  assert.ok(menu.openPack('railway'));
+  draw();
+  assert.deepEqual(labels.slice(-4), ['Personenzug', 'Güterzug', 'Bahnhof', 'Güterbahnhof']);
+  tap(770, 190);
+  assert.match(labels.join(' '), /Gleise zeichnest du unter Wege/);
+  tap(137, 507);
+  tap(1155, 84);
+  assert.equal(state.roadMode, 'rail');
+  state.railTip = 'Wähle das Gleisende.';
+  draw();
+  assert.ok(labels.includes(state.railTip));
+  for (const [x, hint] of [[1170, /Fahrgäste/], [1370, /Fracht/]]) {
+    tap(categoryX.car, 525);
+    tap(x, 190);
+    assert.match(labels.join(' '), hint);
   }
 });
 

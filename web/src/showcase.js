@@ -121,12 +121,19 @@ export function showcase() {
   put('alpine', 2, -8.45, -12.3, 0.35);
   addCable(town, point(-3.1, -13.14), point(6.8, -13.16));
   // The river flows down the eastern side of the board into a second lake.
-  addWater(town, 'lake', [point(15.55, -11.8), point(17, -11.8)]);
+  addWater(town, 'lake', [
+    point(14.1, -11.8), point(14.62, -12.64), point(15.52, -13.1), point(16.2, -12.58),
+    point(16.89, -12.31), point(17, -11.8), point(16.36, -10.71), point(15.31, -10.36),
+    point(14.43, -10.95),
+  ]);
   addWater(town, 'river', [
     point(15.52, -11.54), point(15.65, -9.6), point(15.98, -8.6), point(15.87, -7.57),
     point(15.15, -5.7), point(15.96, -3.76), point(15.97, -1.62),
   ]);
-  addWater(town, 'lake', [point(15.88, -1.3), point(17.04, -1.3)]);
+  addWater(town, 'lake', [
+    point(14.72, -1.3), point(15.37, -2.04), point(16.23, -2.32), point(17.04, -1.3),
+    point(16.82, -0.65), point(16.06, -0.16), point(15.65, -0.51), point(15.02, -0.58),
+  ]);
   addRail(town, 0, [point(-16.42, -8.05), point(-16.42, 7.22)]);
   addFreighter(town, point(15.52, -11.54), point(15.97, -1.62));
   return town;

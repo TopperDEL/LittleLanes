@@ -8,7 +8,7 @@ const ink = '#203654', paper = '#fff9ec', gold = '#ffcf38', mint = '#7eefcf';
 const blue = '#dcecfb', teal = '#006853', grey = '#e9edf0';
 const width = 1100, height = 1250, unit = 1 / 1200;
 const tabs = Object.values(packs).flat();
-const icons = { railway: 1, 'mountain-rescue': 1, dinosaurs: 3, 'night-market': 2, 'music-road': 5 };
+const icons = { 'mountain-rescue': 1, dinosaurs: 3, 'night-market': 2, 'music-road': 5 };
 
 // Hinged at the right edge of the sign. Use one texture for the text and all
 // buttons. Both the label and the whole surrounding button are valid targets.

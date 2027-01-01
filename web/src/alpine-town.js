@@ -25,7 +25,7 @@ export function alpineTown() {
   addTerrain(town, 0, [point(4.22, -6.55)]);
   addTerrain(town, 0, [point(0.82, -4.75)], 2.75);
   put('alpine', 2, 0.62, -7.47, 0.38);
-  put('alpine', 0, 9.71, 4.18, -0.64);
+  put('alpine', 0, 9.29, 4.18, -0.64);
   addWater(town, 'lake', [
     point(-14.63, -8.63), point(-12.72, -10.19), point(-9.45, -10.46), point(-7.65, -9.19),
     point(-7.02, -7.1), point(-8.04, -5.23), point(-10.49, -4.46), point(-11.49, -5.75),
@@ -40,7 +40,12 @@ export function alpineTown() {
   addRail(town, 4, [...loop, loop[0]]);
   addTrain(town, point(3, -1), 0);
   addTrain(town, point(-6.8, 11.46), 1);
-  put('rail', 2, -6.82, 8.97);
+  // Passengers ride from the village to the lift. The two freight yards
+  // face the long sides of the loop, with space for their loading cranes.
+  put('rail', 2, -6.82, 9.5);
+  put('rail', 2, -4.32, 0.48, 3);
+  put('rail', 5, -12.18, 3.79, -1.65);
+  put('rail', 5, 12.32, 4.77, 1.49);
   addCablePath(town, [point(-10.81, 5.43), point(-6.96, 0.21), point(0.82, -3.43), point(4.22, -6.55)]);
 
   // The grazing area sits entirely inside the railway loop.
@@ -65,7 +70,7 @@ export function alpineTown() {
     [-16.34, 9.05], [-14.64, 10.96], [-13.12, 12.63], [-11.16, 12.96], [-9.48, 13.11],
     [-12.22, 1.37], [-10.37, 0.71], [-8.97, 0.59], [-11.26, 7.59], [-9.3, 8.17],
     [-6.67, 5.46], [-5.32, 4.81], [-4.3, 3.67], [-4.46, 6.3], [6, 2.06], [6.54, 4.72],
-    [10.21, 1.09], [11.91, 2.24], [12.42, 4.8], [11.32, 7.28], [9.37, 8.53],
+    [10.21, 1.09], [11.91, 2.24], [11.32, 7.28], [9.37, 8.53],
     [16.12, 1.73], [15.98, 3.62], [16.52, 5.28], [16.17, 7.76], [14.96, 9.58],
     [14.21, 11.57], [12.17, 11.77], [11.04, 13.24], [8.43, 13.03], [6.21, 13.19],
   ];

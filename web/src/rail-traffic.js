@@ -1,14 +1,31 @@
 import { clamp, distance, project } from './map.js';
 import { railCrossings, railTrains } from './rail.js';
-import { roundTrip } from './rail-stroke.js';
+import { runningLines } from './rail-network.js';
+import { closest, roundTrip } from './rail-stroke.js';
 
 const spacing = 1.35, buffer = 0.75, brake = 3.2;
 const wrap = (s, length) => s - Math.floor(s / length) * length;
 const stopLine = 1.65 + 0.57; // Longest road vehicle's front overhang.
 const epsilon = 1e-7;
 
-function route(points, stations, crossings, tail, split) {
-  const loop = roundTrip(points), home = buffer + tail;
+const tail = spacing * 2;
+const dwell = [3, 4];
+const platform = o => [o.variant, o.x, o.z].join('/');
+
+function along(segments, p) {
+  let gap = Infinity, at;
+  for (const { a, b, start } of segments) {
+    const q = project(p, a, b), d = distance(p, q);
+    if (d < gap) {
+      at = start + distance(a, q);
+      gap = d;
+    }
+  }
+  return { gap, at };
+}
+
+function route(points, stations, crossings, loop = false) {
+  const home = buffer + tail;
   const segments = [];
   let length = 0;
   for (let i = 1; i < points.length; i++) {
@@ -19,24 +36,19 @@ function route(points, stations, crossings, tail, split) {
   }
   const end = length - buffer;
   const stops = [];
-  for (const station of stations) {
-    let best = 3.5, at;
-    for (const { a, b, start } of segments) {
-      const p = project(station, a, b), gap = distance(station, p);
-      if (gap < best) {
-        best = gap;
-        // Put the middle carriage alongside the platform in both directions.
-        at = start + distance(a, p) + tail / 2;
-      }
-    }
-    if (loop && at != null) stops.push(wrap(at, length));
-    else if (at > home + 0.75 && at < end - 0.75) stops.push(at);
+  for (const { station, foot } of stations) {
+    const hit = along(segments, foot);
+    if (hit.gap > epsilon) continue;
+    // Put the middle carriage alongside the platform in both directions.
+    const centre = hit.at + tail / 2;
+    const at = loop ? wrap(centre, length) : clamp(centre, home, end);
+    stops.push({ station, at, id: platform(station) });
   }
   const gates = [];
   for (const crossing of crossings) {
-    const { dx, dz, rx, rz, half, branch, id } = crossing;
-    if (branch ? split == null : split != null && crossing.distance > split) continue;
-    const at = crossing.distance + (branch ? split : 0);
+    const { dx, dz, rx, rz, half, id } = crossing;
+    const { gap, at } = along(segments, crossing);
+    if (gap > epsilon) continue;
     // Offset from the crossing to the nearest and furthest positions of the
     // locomotive while any carriage, including its corners, uses the road.
     const reach = 0.61 + (half + 0.22) / Math.abs(dx * rz - dz * rx);
@@ -64,16 +76,13 @@ function position(train) {
   const path = train.paths[train.path];
   const front = {}, rear = {};
   for (let i = 0; i < train.cars.length; i++) {
-    const car = train.cars[i], s = train.at - spacing * i;
+    const car = train.cars[i], s = train.at - spacing * (train.flipped ? train.cars.length - 1 - i : i);
     // The line between the wheelsets keeps the nose turning smoothly over
     // joins in a drawn curve. Backing up never flips the locomotive.
     sample(path, s, car);
     sample(path, s + 0.52, front);
     sample(path, s - 0.52, rear);
-    // Coupled sets have an engine at either end. Neither turns in place
-    // when the shuttle changes direction.
-    const reverse = train.coupled && i >= train.cars.length / 2;
-    const yaw = Math.atan2(front.x - rear.x, front.z - rear.z) + (reverse ? Math.PI : 0);
+    const yaw = Math.atan2(front.x - rear.x, front.z - rear.z) + (train.flipped ? Math.PI : 0);
     const delta = yaw - (car.yaw ?? yaw);
     car.yaw = (car.yaw ?? yaw) + Math.atan2(Math.sin(delta), Math.cos(delta));
   }
@@ -94,17 +103,44 @@ function overRoad(train, gate) {
   return offset > epsilon && offset < gate.high - gate.low - epsilon;
 }
 
+function serves(train, stop) {
+  return train.variant === 0 ? stop.station.variant === 2 :
+    stop.station.variant === 5 && train.cargoFrom !== stop.id;
+}
+
+function arrive(train, stop) {
+  train.wait = dwell[train.variant];
+  train.visit = { station: stop.station, progress: 0, loading: !train.loaded };
+}
+
 function advance(train, dt, barriers, ahead) {
   if (train.wait > 0) {
     train.wait = Math.max(0, train.wait - dt);
+    const visit = train.visit;
+    if (visit) {
+      visit.progress = 1 - train.wait / dwell[train.variant];
+      if (!train.wait) {
+        if (train.variant === 0) train.passengers = 3;
+        else {
+          train.loaded = visit.loading;
+          train.cargoFrom = train.loaded ? platform(visit.station) : null;
+          if (!train.loaded) train.deliveries++;
+        }
+        train.visit = null;
+      }
+    }
     return;
   }
   const path = train.paths[train.path], dir = train.direction;
   const end = path.loop ? Infinity : dir > 0 ? path.end - train.at : train.at - path.home;
-  let target = end;
-  for (const station of path.stops) {
-    const gap = path.loop ? wrap(station - train.at, path.length) : (station - train.at) * dir;
-    if (gap > epsilon && gap < target) target = gap;
+  let target = end, stop;
+  for (const candidate of path.stops) {
+    if (!serves(train, candidate)) continue;
+    const gap = path.loop ? wrap(candidate.at - train.at, path.length) : (candidate.at - train.at) * dir;
+    if (gap > epsilon && gap <= target) {
+      stop = candidate;
+      target = gap;
+    }
   }
   let remaining = target;
   for (const gate of path.gates) {
@@ -124,11 +160,13 @@ function advance(train, dt, barriers, ahead) {
   if (path.loop) train.at = wrap(train.at, path.length);
   if (target - step < epsilon) {
     train.speed = 0;
-    train.wait = 1.8;
+    if (stop) arrive(train, stop);
+    else train.wait = 1.8;
     if (target === end) {
       train.direction *= -1;
-      // The switch is ahead of the entire train only at the home buffer.
-      if (dir < 0) train.path = (train.path + 1) % train.paths.length;
+      train.path = dir > 0 ? path.atEnd : path.atHome;
+      const next = train.paths[train.path];
+      train.at = dir > 0 ? next.end : next.home;
     }
   }
   position(train);
@@ -141,6 +179,45 @@ function within(gate, p) {
     Math.abs(x * gate.dz - z * gate.dx) <= gate.half + 0.1;
 }
 
+// A saved drop fraction belongs to the original stroke. Locate that
+// physical point on the new itinerary, whichever direction it runs.
+function departure(rail, paths) {
+  if (rail.start == null) return { path: 0, at: paths[0].home };
+  const points = rail.onSpur ? [
+    ...rail.points.slice(0, rail.points.findIndex(p => distance(p, rail.branch[0]) < epsilon)), ...rail.branch,
+  ] : rail.points;
+  const original = route(points, [], []), drop = {};
+  sample(original, rail.start * original.length, drop);
+  let best = { gap: Infinity };
+  for (const [path, { segments }] of paths.entries()) {
+    const hit = along(segments, drop);
+    if (hit.gap < best.gap) best = { gap: hit.gap, path, at: hit.at + tail / 2 };
+  }
+  return best;
+}
+
+// Cycling through incident routes at each terminal traverses the whole
+// shuttle tree in both directions. A circuit has no reversing points.
+function linkBuffers(paths) {
+  // Multiple excursions around a mesh can also end at the same
+  // junction. Alternate them only at their shared departure point.
+  const commonHome = paths.every(path => path.segments[0].a === paths[0].segments[0].a);
+  const terminals = new Map();
+  for (const [i, path] of paths.entries()) {
+    const { segments } = path;
+    path.atHome = path.atEnd = i;
+    for (const [node, side] of [[segments[0].a, 'atHome'], [segments.at(-1).b, 'atEnd']]) {
+      if (side === 'atEnd' && commonHome) continue;
+      const prev = terminals.get(node);
+      if (prev?.side === side) {
+        path[side] = paths[prev.i][side];
+        paths[prev.i][side] = i;
+      }
+      terminals.set(node, { i, side });
+    }
+  }
+}
+
 export class RailTraffic {
   constructor(town) {
     this.time = 0;
@@ -151,62 +228,69 @@ export class RailTraffic {
   }
 
   sync(town) {
-    const previous = new Map(this.runs?.map(t => [t.id, t]));
+    const previous = new Map(this.trains.map(t => [t.id, t]));
     this.trains = [];
-    this.runs = [];
     this.crossings = town.rails?.length ? railCrossings(town) : [];
     this.barriers = new Map(this.crossings.map(c => [c.id, this.barriers.get(c.id) ?? 0]));
     this.closed.clear();
-    if (!town.rails?.length) return;
-    const stations = (town.items ?? []).filter(i => i.type === 'rail' && i.variant === 2);
+    if (!town.rails?.some(r => railTrains(r).length)) return this.step(0);
+    const stations = [];
+    for (const station of town.items ?? []) {
+      if (station.type !== 'rail' || ![2, 5].includes(station.variant)) continue;
+      const hit = closest(town, station);
+      if (hit.d < 3.5) stations.push({ station, foot: hit.at });
+    }
+    const lines = runningLines(town), plans = new Map();
     for (const rail of town.rails) {
       const types = railTrains(rail);
       if (!types.length) continue;
-      const { id, points, branch } = rail;
-      const crossings = this.crossings.filter(c => c.railId === id);
-      const loop = roundTrip(points);
-      const fork = branch ? points.findIndex(p => distance(p, branch[0]) < epsilon) : -1;
-      const trunk = fork < 0 ? Infinity : points.slice(1, fork + 1)
-        .reduce((sum, p, i) => sum + distance(points[i], p), 0);
-      // A single open line has no passing siding. Couple the two sets for
-      // push-pull operation, shortening each by one wagon at a close switch.
-      const coupled = !loop && types.length === 2;
-      const size = coupled && (trunk < 8.15 || crossings.length) ? 2 : 3;
-      const count = coupled ? size * 2 : size, tail = spacing * (count - 1);
-      const paths = [route(points, stations, crossings, tail)];
-      if (fork > 0) paths.push(route([...points.slice(0, fork), ...branch], stations, crossings, tail, trunk));
-      const key = JSON.stringify([points, branch, types, size, rail.start, rail.onSpur]);
-      const runs = [];
-      for (let i = 0; i < (coupled ? 1 : types.length); i++) {
+      const { id } = rail, routes = lines.get(rail);
+      if (!plans.has(routes)) {
+        const paths = routes.map(points => route(points, stations, this.crossings,
+          routes.length === 1 && roundTrip(points))).filter(path => path.length > path.home + buffer);
+        linkBuffers(paths);
+        plans.set(routes, { paths, key: JSON.stringify(routes) });
+      }
+      const { paths, key: geometry } = plans.get(routes);
+      if (!paths.length) continue;
+      const key = JSON.stringify([types, rail.start, rail.onSpur]) + geometry;
+      const { path, at } = departure(rail, paths);
+      const { length, home, end, loop } = paths[path];
+      for (const [i, variant] of types.entries()) {
         const runId = i ? id + ':' + i : id;
         const old = previous.get(runId);
-        const path = rail.onSpur && paths.length > 1 ? 1 : 0;
-        const { length, home, end } = paths[path];
-        const start = rail.start == null ? home : length * rail.start + tail / 2;
+        // The last train uses the selected drop point. Start its sibling
+        // towards it from the more distant buffer.
+        const first = types.length === 2 && !i;
+        const flipped = !loop && types.length === 2 && (first ? at < (home + end) / 2 : at >= (home + end) / 2);
+        const start = first ? (flipped ? end : home) : at;
         const train = old?.key === key ? old : {
-          id: runId, railId: id, variant: types[i], key, cars: Array.from({ length: count }, () => ({})),
-          at: loop ? wrap(start + (types.length - 1 - i) * length / 2, length) : clamp(start, home, end),
-          speed: 0, direction: 1, path, wait: 1,
-          cruise: !coupled && types[i] === 1 ? 3.1 : 2.45, tail, coupled,
+          id: runId, railId: id, variant, key, cars: [{}, {}, {}],
+          at: loop ? wrap(at + (types.length - 1 - i) * length / 2, length) :
+            clamp(start, home, end),
+          speed: 0, direction: flipped ? -1 : 1, flipped, path, wait: 1,
+          cruise: variant ? 3.1 : 2.45, tail, passengers: 0, loaded: false, deliveries: 0,
         };
         train.paths = paths;
+        const active = paths[train.path];
+        if (train.visit) {
+          const stop = active.stops.find(s => s.id === platform(train.visit.station));
+          if (stop) train.visit.station = stop.station;
+          else { train.visit = null; train.wait = 0; }
+        } else if (old !== train) {
+          const stop = active.stops.find(s => Math.abs(s.at - train.at) < epsilon && serves(train, s));
+          if (stop) arrive(train, stop);
+        }
         position(train);
-        runs.push(train);
-        this.runs.push(train);
-        if (coupled) {
-          for (const [j, variant] of types.entries()) {
-            const cars = train.cars.slice(j * size, (j + 1) * size);
-            this.trains.push({ id: j ? id + ':' + j : id, railId: id, variant, cars: j ? cars.reverse() : cars });
-          }
-        } else this.trains.push(train);
-        // A loop may start over a road. Reserve that crossing before road
-        // vehicles are spawned, never lowering an arm through a moving car.
-        for (const gate of paths[train.path].gates)
-          if (overRoad(train, gate)) this.barriers.set(gate.id, 1);
+        this.trains.push(train);
+        // Reserve an occupied crossing before road vehicles are spawned.
+        for (const gate of active.gates) if (overRoad(train, gate)) this.barriers.set(gate.id, 1);
       }
-      if (runs.length === 2) {
-        runs[0].ahead = this.runs.length - 1;
-        runs[1].ahead = this.runs.length - 2;
+      // Only a continuous circuit queues trains. Shuttles run independently
+      // and can pass each other, including on a single-track branch.
+      if (loop && types.length === 2) {
+        this.trains.at(-2).ahead = this.trains.length - 1;
+        this.trains.at(-1).ahead = this.trains.length - 2;
       }
     }
     this.step(0, [], this.time);
@@ -218,11 +302,11 @@ export class RailTraffic {
     if (!(dt >= 0) || !Number.isFinite(dt)) return;
     this.time = time;
     this.closed.clear();
-    if (!this.runs.length) {
+    if (!this.trains.length) {
       for (const c of this.crossings) this.barriers.set(c.id, 0);
       return;
     }
-    for (const train of this.runs) {
+    for (const train of this.trains) {
       for (const gate of train.paths[train.path].gates) {
         const approach = gateDistance(train, gate);
         if (overRoad(train, gate) || (!train.wait && approach >= -epsilon && approach < 3.7))
@@ -236,7 +320,7 @@ export class RailTraffic {
       this.barriers.set(id, arm);
       if (arm > 0) this.closed.add(id);
     }
-    if (dt > 0) for (const train of this.runs) advance(train, dt, this.barriers, this.runs[train.ahead]);
+    if (dt > 0) for (const train of this.trains) advance(train, dt, this.barriers, this.trains[train.ahead]);
   }
 
   gate(id) {

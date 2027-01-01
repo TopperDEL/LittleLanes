@@ -18,10 +18,10 @@ import { addFerry, hitFerry, pierAt, planFerry } from './ferry.js';
 import { addFreighter, cargoPath, hitFreighter, waterside } from './freight.js';
 import {
   addRail, railSegments, removeRail, validRails,
-  MIN_BRANCH, MIN_TRACK, RAIL_WIDTH, addTrain, planTrain, removeTrain, railPath,
+  MIN_TRACK, RAIL_WIDTH, addTrain, planTrain, removeTrain, railPath,
 } from './rail.js';
 import { addWater, hitWater, riverPath } from './water.js';
-import { waterGuide, waterStroke } from './water-tools.js';
+import { Shoreline, waterGuide } from './water-tools.js';
 import { addCablePath, cableConflict, MIN_CABLE, snapCable, cablePath, removeCablePost } from './cable.js';
 import { isAnimal } from './wildlife.js';
 import { addFence, hitFence, snapFence } from './fences.js';
@@ -71,7 +71,7 @@ import { makeModel } from './models.js';
 import { landscape, batch } from './land.js';
 import { setupXR } from './xr.js';
 import { resetDepthUnpack } from './occlusion.js';
-import { defaultChoices, variants } from './packs.js';
+import { defaultChoices, variants, wayEnabled, wayToys } from './packs.js';
 import { welcome, unsupported, $ } from './ui.js';
 
 welcome();
@@ -183,7 +183,7 @@ function start() {
   }, save);
   let disabledPacks = [], visible = town;
   const enabled = id => !disabledPacks.includes(id);
-  const current = () => variants[tool]?.[models[tool]];
+  const current = () => tool === 'road' ? wayToys[roadMode] : variants[tool]?.[models[tool]];
   let traffic, land, drag, roadStart, stats;
   let drawing = profile(),
     selected = null;
@@ -238,18 +238,18 @@ function start() {
   ring.renderOrder = 8;
   ring.visible = false;
   world.add(trace, ring);
-  const surface = waterGuide(world);
+  const surface = waterGuide(world), shore = new Shoreline();
   const waterKind = () => current()?.[0] === 'water' ? (current()[1] ? 'lake' : 'river') : null;
   const mountainBrush = terrainGuide(world);
   const sculpting = () => current()?.[0] === 'terrain';
-  const trackTool = () => current()?.[0] === 'rail' && current()[1] >= 3;
+  const trackTool = () => current()?.[0] === 'rail' && current()[1] === 4;
   const trainTool = () => current()?.[0] === 'rail' && current()[1] < 2;
   const shipTool = () => current()?.[0] === 'harbor' && current()[1] < 2;
   const lineTool = () => trackTool() || shipTool() || waterKind();
   let lineStart, ferryGuide;
   const joins = joinGuide(world), turning = turnGuide(world);
-  const joinKind = () => tool === 'road' && roadMode !== 'signal' ? 'road' :
-    trackTool() ? (current()[1] === 3 ? 'switch' : 'rail') : waterKind() === 'river' ? 'river' : null;
+  const joinKind = () => trackTool() ? 'rail' : waterKind() === 'river' ? 'river' :
+    tool === 'road' && !waterKind() && roadMode !== 'signal' ? 'road' : null;
   let targets, joinTip;
   function showConnections(p, samples = []) {
     const kind = joinKind();
@@ -258,11 +258,11 @@ function start() {
     if (targets?.town !== town || targets.kind !== kind || targets.mode !== roadMode || targets.drawing !== drawing)
       targets = { town, kind, mode: roadMode, drawing, ...connections(town, kind, roadMode, drawing) };
     const { nearby, active, start } = targets.markers(p, samples);
-    joins.show(kind === 'switch' ? 'rail' : kind, nearby, active, start);
+    joins.show(kind, nearby, active, start);
     if (active) {
       ring.visible = false;
       joinTip = samples.length ? 'Anschluss gefunden · Hier verbinden' :
-        kind === 'switch' ? 'Hier die Weiche beginnen' : 'Hier ansetzen · Antippen oder weiterziehen';
+        'Hier ansetzen · Antippen oder weiterziehen';
     } else if (nearby.length) joinTip = 'Ziele auf das Plus, bis es gelb wird.';
   }
   function lineOrigin(p) {
@@ -305,6 +305,7 @@ function start() {
     ferryGuide = null;
     mountainBrush.hide();
     surface.hide();
+    shore.clear();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     if (sample) {
       sample = null;
@@ -373,6 +374,13 @@ function start() {
     tone();
   }
   function undo() {
+    if (shore.started && !drag) {
+      shore.undo();
+      surface.show('lake', shore.points);
+      handle(shore.points.at(-1));
+      notify('');
+      return;
+    }
     if (roadStart || drag || lightStart || runwayStart || fenceStart || cableStart || lineStart) {
       cancel();
       return;
@@ -401,6 +409,7 @@ function start() {
     if (next.length === disabledPacks.length && next.every(id => !enabled(id))) return;
     cancel();
     disabledPacks = next;
+    if (!wayEnabled(roadMode, next)) roadMode = 'plain';
     for (const id of Object.keys(models)) {
       const index = availableChoice(id, models[id], disabledPacks);
       if (index !== undefined) models[id] = index;
@@ -433,6 +442,7 @@ function start() {
     handle(null);
     surface.hide();
     mountainBrush.hide();
+    shore.clear();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     released = null;
     models[tool] = i;
@@ -578,13 +588,30 @@ function start() {
     }
     if (trackTool()) return preview(railPath(town, current()[1], [...points, p]), RAIL_WIDTH);
     const kind = waterKind();
-    const path = kind === 'river' ? riverPath(town, [...points, p]) : waterStroke(kind, [...points, p]);
-    surface.show(kind, path);
+    const path = kind === 'river' ? riverPath(town, [...points, p]) : shore.preview(points, p);
+    surface.show(kind, path, shore.points.length >= 3 || points.length >= 3);
     handle(kind === 'river' ? path.at(-1) : p);
   }
   function placeLine({ start, points }, p) {
     surface.hide();
     const kind = waterKind();
+    if (kind === 'lake') {
+      const path = shore.finish(points, p);
+      if (!path) {
+        surface.show(kind, shore.points);
+        handle(shore.points.at(-1));
+        return tone(335);
+      }
+      const next = structuredClone(town);
+      const error = addWater(next, kind, path);
+      if (error) {
+        surface.show(kind, shore.points);
+        return notify(error);
+      }
+      shore.clear();
+      handle(null);
+      return edit(next, false);
+    }
     if (!lineStart && points.length === 1 && distance(start, p) < 0.36) {
       if (shipTool()) {
         if (!town.water?.length) return notify('Zeichne zuerst einen Fluss oder See.');
@@ -594,8 +621,6 @@ function start() {
           start = point(dock.x, dock.z);
         } else if (hitWater(town, start) < 0) return notify('Beginne im Fluss oder See.');
       }
-      if (trackTool() && current()[1] === 3 && !connections(town, 'switch').target(start))
-        return notify('Wähle ein freies Gleisstück für die Weiche.');
       lineStart = lineOrigin(start);
       handle(lineStart);
       tone(335);
@@ -605,7 +630,7 @@ function start() {
     const next = structuredClone(town);
     let error;
     if (shipTool()) error = current()[1] === 0 ? addFerry(next, points[0], p) : addFreighter(next, points[0], p);
-    else if (kind) error = addWater(next, kind, kind === 'river' ? path : waterStroke(kind, path));
+    else if (kind) error = addWater(next, kind, path);
     else error = addRail(next, current()[1], path);
     if (error) {
       handle(lineStart);
@@ -666,6 +691,7 @@ function start() {
       return;
     }
     if (lineTool()) {
+      if (p && waterKind() === 'lake') return showLine([], p);
       if (p && lineStart) return showLine([lineStart], p);
       surface.hide();
       trace.clear();
@@ -874,6 +900,8 @@ function start() {
         return edit(next, false);
       }
       if (type === 'rail' && trackside(p).d >= 3.5) notify('Für einen Halt braucht der Bahnhof ein Gleis in der Nähe.');
+      else if (type === 'rail' && variant === 5 && !town.items.some(o => o.type === 'rail' && o.variant === 5))
+        notify('Baue einen zweiten Güterbahnhof am selben Netz als Lieferziel.');
       if (type === 'depot') {
         if (!access(town, obj)) notify('An einer Straße können Fahrzeuge hier halten.');
       }
@@ -1021,7 +1049,7 @@ function start() {
       edit(next);
     },
     roadMode(mode) {
-      if (tool !== 'road' || !['plain', 'bridge', 'tunnel', 'signal'].includes(mode)) return;
+      if (tool !== 'road' || !wayEnabled(mode, disabledPacks)) return;
       cancel();
       roadMode = mode;
       tone(395);
@@ -1199,12 +1227,12 @@ function start() {
         ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
       cableTip: isCable() && (cableTip || (cableStart ? 'Setze den nächsten Mast.' :
         'Seilbahn ziehen oder Endmast verlängern · ab ' + cm(MIN_CABLE))),
-      lineStarted: !!lineStart,
-      railTip: trackTool() && (lineStart ? 'Wähle das Gleisende.' :
-        current()[1] === 3 ? 'Vom Gleis abzweigen · ab ' + cm(MIN_BRANCH) :
-          'Gleis ab ' + cm(MIN_TRACK) + ' · Zum Verlängern am gelben + ansetzen.'),
+      lineStarted: !!lineStart || shore.started,
+      shoreTip: shore.tip,
+      railTip: trackTool() && (lineStart ? 'Wähle das Ziel. Gelbes + verbindet Gleise.' :
+        'Gleis ab ' + cm(MIN_TRACK) + ' · Am gelben + verlängern oder abzweigen.'),
       lightStarted: !!lightStart,
-      undo: !!(history.length || roadStart || lightStart || runwayStart || fenceStart || cableStart || lineStart),
+      undo: !!(history.length || shore.started || roadStart || lightStart || runwayStart || fenceStart || cableStart || lineStart),
       redo: !!future.length,
     }),
   };

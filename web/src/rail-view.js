@@ -1,11 +1,13 @@
 import * as T from 'three';
 import { distance } from './map.js';
 import { RAIL_WIDTH, railCrossings, railTrains } from './rail.js';
+import { freightStation, stationView, timberLoad } from './station-view.js';
+import { getTurnouts, network } from './rail-network.js';
 import { roundTrip } from './rail-stroke.js';
 
 const cream = 0xfff3d9, snowWhite = 0xfffced, red = 0xe83930, gold = 0xffbc22,
   ink = 0x202c44, navy = 0x2d5076, glass = 0x237799,
-  steel = 0xc3d4de, teal = 0x109687, orange = 0xf5772e;
+  steel = 0xc3d4de, teal = 0x109687;
 const sides = [-1, 1], railTop = 0.091, gauge = 0.56;
 
 // Wheel flanges sit over the two rails. The axle and buffers all fit
@@ -50,10 +52,13 @@ function coach(g, { box }) {
   box(g, red, 0, 0.372, 0, 0.694, 0.196, 1.108, 0.039);
   box(g, cream, 0, 0.597, 0, 0.685, 0.305, 1.099);
   for (const s of sides) {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 1; i < 4; i++) {
       box(g, glass, s * 0.344, 0.607, (i - 1.5) * 0.251, 0.03, 0.207, 0.192);
     }
-    box(g, gold, s * 0.346, 0.444, 0, 0.028, 0.042, 1.032);
+    box(g, gold, s * 0.346, 0.444, 0.151, 0.028, 0.042, 0.731);
+    box(g, navy, s * 0.346, 0.512, -0.377, 0.036, 0.447, 0.239);
+    box(g, glass, s * 0.365, 0.607, -0.377, 0.016, 0.197, 0.167);
+    box(g, gold, s * 0.373, 0.277, -0.377, 0.073, 0.039, 0.264);
     box(g, navy, 0, 0.511, s * 0.554, 0.278, 0.457, 0.036);
     box(g, glass, 0, 0.613, s * 0.574, 0.188, 0.168, 0.025);
     box(g, steel, 0, 0.858, s * 0.268, 0.199, 0.037, 0.136);
@@ -77,21 +82,16 @@ function diesel(g, { box, round }) {
   }
 }
 
-function timber(g, { round, box }) {
+function timber(g, { box }) {
   for (const s of sides) {
     for (const end of sides) box(g, gold, s * 0.33, 0.482, end * 0.287, 0.054, 0.41, 0.08);
-  }
-  for (const [x, y] of [[-0.207, 0.394], [0, 0.394], [0.207, 0.394], [-0.104, 0.573], [0.104, 0.573]]) {
-    round(g, 0x9c5030, x, y, 0, 0.107, 1.127, 1, 8).rotation.x = Math.PI / 2;
-    round(g, 0xf3c077, x, y, 0, 0.084, 1.135, 1, 8).rotation.x = Math.PI / 2;
   }
 }
 
 function crates(g, { box }) {
   for (const s of sides) {
-    box(g, s < 0 ? orange : teal, 0, 0.475, s * 0.273, 0.654, 0.377, 0.522, 0.024);
-    for (const x of [-0.224, 0.224]) box(g, cream, x, 0.473, s * 0.273, 0.052, 0.39, 0.535);
-    box(g, gold, 0, 0.671, s * 0.273, 0.195, 0.019, 0.209);
+    box(g, teal, 0, 0.337, s * 0.554, 0.721, 0.105, 0.039);
+    box(g, gold, s * 0.352, 0.243, 0, 0.031, 0.052, 0.814);
   }
 }
 
@@ -108,7 +108,8 @@ function wagon(index, parts) {
 
 function station(g, { box, round, leaves }) {
   // A clock tower above the ticket office and a sheltered platform.
-  box(g, steel, 0, 0.054, 0, 2.034, 0.108, 1.472, 0.044);
+  box(g, steel, 0, 0.054, 0.035, 1.97, 0.108, 1.548, 0.044);
+  box(g, gold, 0, 0.109, 0.761, 1.887, 0.012, 0.049);
   box(g, 0xf1af5e, 0, 0.476, -0.161, 1.788, 0.744, 0.898);
   box(g, cream, 0, 0.249, -0.161, 1.815, 0.088, 0.926);
   const gable = round(g, 0xf1af5e, 0, 0.925, -0.157, 0.52, 1.784, 1, 3);
@@ -142,7 +143,9 @@ function station(g, { box, round, leaves }) {
 
 // A mitred strip keeps the railheads continuous at each bend. One pair
 // of normals per vertex serves the ballast, the steel and the sleepers.
-function track(g, points, parts, crossings = [], spur = false, buffers = true) {
+function track(g, points, parts, crossings = [], graph) {
+  const first = points[0], last = points.at(-1), loop = roundTrip(points);
+  const head = graph?.at(first).links.size, tail = graph?.at(last).links.size;
   const edges = [];
   let length = 0;
   for (let i = 1; i < points.length; i++) {
@@ -153,7 +156,6 @@ function track(g, points, parts, crossings = [], spur = false, buffers = true) {
     length += d;
   }
   if (!edges.length) return;
-  const loop = roundTrip(points);
   const strips = new Map();
   function quad(color, a, b, c, d) {
     if (!strips.has(color)) strips.set(color, []);
@@ -189,6 +191,8 @@ function track(g, points, parts, crossings = [], spur = false, buffers = true) {
   let index = 0;
   for (let i = 0; i < count; i++) {
     const s = length * (i + 0.5) / count;
+    // The through line already has sleepers under the turnout blades.
+    if (!loop && ((head > 2 && s < 0.9) || (tail > 2 && length - s < 0.9))) continue;
     while (s > edges[index].end) index++;
     const { a, dx, dz, start, yaw } = edges[index];
     const x = a.x + dx * (s - start), z = a.z + dz * (s - start);
@@ -196,14 +200,9 @@ function track(g, points, parts, crossings = [], spur = false, buffers = true) {
         Math.abs((x - c.x) * c.dx + (z - c.z) * c.dz) < 1)) continue;
     parts.box(g, 0x864532, x, 0.034, z, 0.969, 0.042, 0.152).rotation.y = yaw;
   }
-  if (!buffers || loop) return;
-  const first = edges[0], last = edges.at(-1);
-  if (!spur) buffer(g, first.a, first.yaw, parts);
-  buffer(g, last.b, last.yaw + Math.PI, parts);
-  if (spur) {
-    const side = (last.b.x - first.a.x) * first.dz - (last.b.z - first.a.z) * first.dx;
-    lever(g, first.a, first.yaw + (side > 0 ? Math.PI : 0), parts);
-  }
+  if (!graph || loop) return;
+  if (head === 1) buffer(g, first, edges[0].yaw, parts);
+  if (tail === 1) buffer(g, last, edges.at(-1).yaw + Math.PI, parts);
 }
 
 function buffer(g, p, yaw, { box, group }) {
@@ -219,33 +218,35 @@ function buffer(g, p, yaw, { box, group }) {
 function lever(g, p, yaw, { box, group, leaves }) {
   const handle = group(g, p.x, 0, p.z);
   handle.rotation.y = yaw;
-  box(handle, gold, 0.472, 0.087, 0, 0.167, 0.139, 0.297);
-  box(handle, ink, 0.483, 0.289, 0.07, 0.043, 0.374, 0.044).rotation.x = 0.448;
-  leaves(handle, red, 0.483, 0.452, 0.15, 0.151, 0.151, 0.151, 1);
+  box(handle, gold, 0.623, 0.087, 0, 0.167, 0.139, 0.297);
+  box(handle, ink, 0.634, 0.289, 0.07, 0.043, 0.374, 0.044).rotation.x = 0.448;
+  leaves(handle, red, 0.634, 0.452, 0.15, 0.151, 0.151, 0.151, 1);
 }
 
 export function railBadge(g, variant, parts) {
   if (variant === 2) return station(g, parts);
+  if (variant === 5) return freightStation(g, parts);
   if (variant === 4) {
     const arc = Array.from({ length: 13 }, (_, i) => {
       const a = (i - 6) * 0.121;
       return { x: 1.84 * Math.sin(a), z: 1.84 * Math.cos(a) - 1.53 };
     });
-    track(g, arc, parts, [], false, false);
+    track(g, arc, parts);
     return;
   }
   if (variant === 3) {
     const joint = { x: 0, z: 0 };
-    track(g, [{ x: 0, z: 1.44 }, joint, { x: -1.02, z: -1.35 }], parts, [], false, false);
-    track(g, [joint, { x: 1.02, z: -1.35 }], parts, [], true, false);
+    track(g, [{ x: 0, z: 1.44 }, joint, { x: -1.02, z: -1.35 }], parts);
+    track(g, [joint, { x: 1.02, z: -1.35 }], parts);
     lever(g, joint, 0, parts);
     return;
   }
   if (!order[variant]) throw new RangeError('Unknown railway toy: ' + variant);
   const preview = parts.group(g, 0, 0, 0);
-  track(preview, [{ x: 0, z: -1.361 }, { x: 0, z: 1.361 }], parts, [], false, false);
+  track(preview, [{ x: 0, z: -1.361 }, { x: 0, z: 1.361 }], parts);
   for (let i = 0; i < 2; i++) {
     const car = wagon(order[variant][i], parts);
+    if (variant === 1 && i === 1) timberLoad(parts.group(car, 0, 0.288, 0), parts);
     car.position.set(0, railTop, i ? -0.671 : 0.671);
     preview.add(car);
   }
@@ -291,6 +292,7 @@ export function railView(world, batch, parts) {
   root.name = 'railway';
   world.add(root);
   const models = new Map(), stock = new Map();
+  const stations = stationView(world, batch, parts, railTop);
   const light = new T.MeshBasicMaterial({ toneMapped: false });
   const lens = new T.CylinderGeometry(0.094, 0.094, 0.121, 10);
   const off = new T.Color(0x402034), warning = new T.Color(0xff291c), dim = new T.Color(0xc42219);
@@ -323,6 +325,7 @@ export function railView(world, batch, parts) {
       });
     }
     for (const mesh of stock.values()) mesh.instanceMatrix.needsUpdate = true;
+    stations.step(rail);
     if (!gates) return;
     gates.count = 0;
     for (const c of crossings) {
@@ -353,6 +356,7 @@ export function railView(world, batch, parts) {
   }
 
   function sync(town) {
+    stations.sync(town);
     const rails = town.rails ?? [];
     const next = rails.length ? JSON.stringify([rails, town.nodes, town.edges]) : '';
     if (key === next) return;
@@ -368,12 +372,22 @@ export function railView(world, batch, parts) {
     if (!rails.length) return;
     crossings = railCrossings(town);
     const scenery = new T.Group(), counts = new Map();
+    const graph = network(town);
     for (const rail of rails) {
       const local = crossings.filter(c => c.railId === rail.id);
-      track(scenery, rail.points, parts, local);
-      if (rail.branch) track(scenery, rail.branch, parts, local, true);
+      track(scenery, rail.points, parts, local, graph);
+      if (rail.branch) track(scenery, rail.branch, parts, local, graph);
       for (const type of railTrains(rail))
         for (const index of order[type]) counts.set(index, (counts.get(index) ?? 0) + 1);
+    }
+    for (const p of getTurnouts(town)) {
+      // Keep the handle on the clear side of a fork. At a diamond
+      // crossing, put it in the corner between the two lines.
+      const { links } = graph.at(p);
+      const side = Array.from(links, n => Math.sin(Math.atan2(n.at.x - p.x, n.at.z - p.z) - p.yaw));
+      const yaw = p.yaw + (side.reduce((a, b) => a + b, 0) > 0 ? Math.PI : 0);
+      const along = links.size > 3 ? 0.694 : 0;
+      lever(scenery, { x: p.x + Math.sin(yaw) * along, z: p.z + Math.cos(yaw) * along }, yaw, parts);
     }
     for (const c of crossings) crossing(scenery, c, parts);
     fixed = batch(scenery);

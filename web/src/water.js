@@ -4,11 +4,12 @@ import { runwayEnds, RUNWAY_WIDTH } from './runway.js';
 
 export const RIVER_WIDTH = 2;
 export const WATER_BANK = 0.17;
-const maxShapes = 64, maxPoints = 128, epsilon = 1e-6;
+export const MAX_WATER_POINTS = 128;
+const maxShapes = 64, epsilon = 1e-6;
 const valid = p => [p?.x, p?.z].every(n => Number.isFinite(n) && Math.abs(n) < 1e6);
 
-// Lakes use an implicitly closed perimeter. Put the first vertex exactly
-// at the second tap, even when the radius was drawn at an angle.
+// Explicit fixture for the 32-vertex perimeters used in older saves.
+// The editor only submits a traced shore.
 export function lakeFrom(center, edge) {
   if (!valid(center) || !valid(edge) || distance(center, edge) <= epsilon) return [];
   const dx = edge.x - center.x, dz = edge.z - center.z;
@@ -41,7 +42,7 @@ function simpleLake(points) {
 function validShape(shape) {
   const { kind, points } = shape ?? {};
   if (kind !== 'lake' && kind !== 'river') return false;
-  if (!Array.isArray(points) || points.length < (kind === 'lake' ? 3 : 2) || points.length > maxPoints)
+  if (!Array.isArray(points) || points.length < (kind === 'lake' ? 3 : 2) || points.length > MAX_WATER_POINTS)
     return false;
   for (let i = 0; i < points.length; i++) {
     if (!valid(points[i]) || (i && distance(points[i - 1], points[i]) <= epsilon)) return false;
@@ -165,7 +166,9 @@ function shoreline(samples, lake) {
   if (lake && path.length) {
     if (distance(path[0], path.at(-1)) <= epsilon) path.pop();
     if (path.length < 3) return [];
-    if (path.length === 3) return path;
+    // Keep individual taps and imported perimeters exactly where they were
+    // placed. validShape checks intersections before anything is saved.
+    if (path.length <= MAX_WATER_POINTS) return path;
     if (!simpleLake(path)) return [];
     path.push(path[0]);
   }
@@ -174,7 +177,7 @@ function shoreline(samples, lake) {
     points = simplify(path, tolerance);
     if (lake) points.pop();
     tolerance *= 1.5;
-  } while (points.length > maxPoints);
+  } while (points.length > MAX_WATER_POINTS);
   return points;
 }
 
@@ -230,13 +233,15 @@ function join({ from, to, points }) {
 }
 
 export function addWater(town, kind, samples) {
-  if ((kind !== 'lake' && kind !== 'river') || !Array.isArray(samples) ||
-      samples.length < 2 || !samples.every(valid)) return 'Wähle zwei Punkte auf der Spielfläche.';
-  const lake = kind === 'lake', stroke = lake ? null : draft(town, samples);
+  const lake = kind === 'lake';
+  if ((!lake && kind !== 'river') || !Array.isArray(samples) ||
+      samples.length < (lake ? 3 : 2) || !samples.every(valid))
+    return lake ? 'Zeichne den Seerand mit mindestens drei Uferpunkten.' : 'Wähle zwei Punkte auf der Spielfläche.';
+  const stroke = lake ? null : draft(town, samples);
   if (!lake && stroke.points.length < 2) return 'Ziehe einen längeren Fluss.';
-  const points = lake ? (samples.length === 2 ? lakeFrom(...samples) : shoreline(samples, true)) : join(stroke);
+  const points = lake ? shoreline(samples, true) : join(stroke);
   const shape = { kind, points };
-  if (points.length > maxPoints) return 'Dieser Fluss hat zu viele Bögen. Beginne einen neuen Fluss.';
+  if (points.length > MAX_WATER_POINTS) return 'Dieser Fluss hat zu viele Bögen. Beginne einen neuen Fluss.';
   if (!validShape(shape)) return lake ? 'Ziehe ein Ufer, das sich nicht selbst kreuzt.' : 'Ziehe einen längeren Fluss.';
   const water = (town.water ?? []).filter(w => w !== stroke?.from?.shape && w !== stroke?.to?.shape);
   if (water.length >= maxShapes) return '64 Gewässer erreicht. Entferne zuerst ein Gewässer.';

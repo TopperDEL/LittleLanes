@@ -1,7 +1,8 @@
 import { clamp, distance, pinStroke, point, project, radius, roadWidth, simplify } from './map.js';
 import { segmentGap } from './fences.js';
 import { runwayRoadOverlap } from './runway.js';
-import { draftTrack, roundTrip } from './rail-stroke.js';
+export { getTurnouts } from './rail-network.js';
+import { closest, draftTrack, roundTrip } from './rail-stroke.js';
 export { trackEnds, trackSnap } from './rail-stroke.js';
 
 export const RAIL_WIDTH = 1.12, MIN_RAIL = 10, MIN_BRANCH = 5, MIN_TRACK = 2;
@@ -59,20 +60,6 @@ function touches(item, { a, b }) {
 
 export function railBlocks(town, item) {
   return railSegments(town).some(part => touches(item, part));
-}
-
-function closest(town, p) {
-  let best = { index: -1, d: Infinity };
-  for (const [index, rail] of (town.rails ?? []).entries()) {
-    for (const points of [rail.points, rail.branch]) {
-      if (!points) continue;
-      for (let i = 1; i < points.length; i++) {
-        const at = project(p, points[i - 1], points[i]), d = distance(p, at);
-        if (d < best.d) best = { index, d, at, i, points, branch: points === rail.branch };
-      }
-    }
-  }
-  return best;
 }
 
 export function hitRail(town, p) {
@@ -223,18 +210,11 @@ function roadMap(town) {
 
 const lineError = 'Zeichne das Gleis länger und mit sanften Bögen.';
 
-// A coupled pair must be able to clear a crossing at one of the buffers.
-function trapsPair(gate, length) {
-  const det = Math.abs(gate.dx * gate.rz - gate.dz * gate.rx);
-  return !gate.branch && Math.max(gate.distance, length - gate.distance) <=
-    0.75 + 3 * 1.35 + 0.61 + (gate.half + 0.22) / det;
-}
-
 // A visual overlap is always fine. Only install working barriers where
 // cars and trains can stop and clear them. Check each intersection on its
 // own so drawing across the far end of a route never disables other gates.
 function crossings(route, graph, all) {
-  const { railId, branch, segments, length, fork, loop, coupled } = route;
+  const { railId, branch, segments, length, fork, loop } = route;
   for (const s of segments) for (const r of graph.roads) {
     if (r.structure || s.left > r.right + epsilon || s.right < r.left - epsilon ||
         s.near > r.far + epsilon || s.far < r.near - epsilon) continue;
@@ -252,7 +232,7 @@ function crossings(route, graph, all) {
       id: railId + '/' + (branch ? 1 : 0) + '/' + (at / length).toFixed(12),
       railId, branch, distance: at, ...p, dx: r.dx, dz: r.dz, half: r.half, rx: s.dx, rz: s.dz,
     };
-    if (!coupled || !trapsPair(gate, length)) all.push(gate);
+    all.push(gate);
   }
 }
 
@@ -266,8 +246,8 @@ export function railCrossings(town) {
   for (const rail of town.rails) {
     const main = path(rail.points);
     const fork = rail.branch ? main.segments[switchIndex(rail)].start : Infinity;
-    const loop = roundTrip(rail.points), coupled = !loop && railTrains(rail).length === 2;
-    crossings({ ...main, railId: rail.id, branch: false, fork, loop, coupled }, graph, all);
+    const loop = roundTrip(rail.points);
+    crossings({ ...main, railId: rail.id, branch: false, fork, loop }, graph, all);
     if (rail.branch) crossings({ ...path(rail.branch), railId: rail.id, branch: true, fork: 0 }, graph, all);
   }
   return all;

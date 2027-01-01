@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPath, blank, distance, point as p } from '../src/map.js';
 import { addFerry } from '../src/ferry.js';
-import { addWater } from '../src/water.js';
+import { addWater, lakeFrom } from '../src/water.js';
 import { Traffic } from '../src/traffic.js';
 
 function junction(signal = false) {
@@ -106,7 +106,7 @@ test('a stop behind the car needs a legal U-turn, a separate network is unreacha
 
 test('a ferry connects only its boarding lane and the destination survives unloading', () => {
   const town = blank();
-  assert.equal(addWater(town, 'lake', [p(0, 0), p(5, 0)]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(p(0, 0), p(5, 0))), '');
   addPath(town, [p(-16, 0), p(-8, 0)], { lanes: 2 });
   addPath(town, [p(7, 0), p(16, 0)]);
   addPath(town, [p(16, 0), p(16, 10)]);

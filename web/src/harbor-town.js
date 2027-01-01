@@ -13,7 +13,13 @@ export function harborTown() {
     if (type === 'dig' || type === 'balloon') item.id = town.serial++;
     town.items.push(item);
   }
-  addWater(town, 'lake', [point(0, 0), point(5, 0)]);
+  addWater(town, 'lake', [
+    point(-5, 0), point(-4.84, -1.42), point(-3.55, -2.25), point(-2.87, -4.13),
+    point(-1.32, -4.96), point(0.35, -4.8), point(1.85, -3.4), point(3.82, -2.87),
+    point(4.86, -1.56), point(5, 0), point(4.64, 1.65), point(3.04, 2.74),
+    point(2.57, 4.13), point(0.83, 4.78), point(-0.49, 4.56), point(-1.54, 3.38),
+    point(-3.57, 3.08), point(-4.65, 1.83),
+  ]);
   addWater(town, 'river', [
     point(-7.3, -9.5), point(-5.4, -10.2), point(-3.3, -10.1), point(-0.2, -8.7),
     point(2.4, -8.9), point(5.1, -10.4), point(8.7, -10.4),
@@ -31,11 +37,12 @@ export function harborTown() {
     { id: town.serial++, variant: 8, x: 13.7, z: -0.42 },
   );
   addRail(town, 1, [point(-11.6, -12.9), point(-11.6, 12.9)]);
-  addRail(town, 3, [point(-11.6, 5.9), point(-16.1, 12.1)]);
-  put('rail', 2, -14.1, -4.8, Math.PI / 2);
+  addRail(town, 4, [point(-11.6, 5.9), point(-16.1, 12.1)]);
+  put('rail', 5, -13.55, -4.8, Math.PI / 2);
+  put('rail', 5, -9.65, 9.6, -Math.PI / 2);
   put('balloon', 2, -14.65, -10.94, 0.3);
   put('balloon', 0, 13.9, 9.95, -0.6);
-  put('balloon', 3, -7.55, 9.18);
+  put('balloon', 3, -6.95, 9.18);
   put('balloon', 3, 13.45, -9.61);
   put('balloon', 4, 0.5, -12.35);
 

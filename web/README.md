@@ -21,25 +21,25 @@ Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen.
 3. **Verkehr → Garage** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Wähle **Stadt → Dorf** für ein Haus am Straßenrand oder **Natur → Bäume** für eine Eiche. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
 4. Mit dem **Radierer** einzelne Spielzeuge oder Straßen entfernen. **Zurück** macht die letzte Änderung rückgängig. Dann erscheint **Vor** zum Wiederholen. Über das Pausensymbol neben dem Zahnrad kannst du den Verkehr anhalten und fortsetzen.
 
-Die Spielzeuge am Menüständer und unter **Spielzeug ansehen** auf der Startseite sind gleich sortiert. Wähle erst den Bereich und dann das Register.
+Tippe am Menüständer auf **Wege**, um zwischen **Straße**, **Brücke**, **Tunnel**, **Ampel**, **Gleis**, **Fluss** und **See** zu wechseln. Die Spielzeuge am Menüständer und unter **Spielzeug ansehen** auf der Startseite sind gleich sortiert. Wähle erst den Bereich und dann das Register.
 
 | Bereich | Register |
 | --- | --- |
 | Verkehr | Garage, Stadtflitzer, Eisenbahn, Parkhaus, Hafen, Fliegerei |
 | Dienste | Notruf, Alltag, Eisrunde, Straßenpflege, Baustelle |
 | Stadt | Dorf, Lieblingshäuser, Stadtpark, Nachtmarkt |
-| Natur | Bäume, Hoftiere, Waldgeflüster, Bergrettung, Gewässer, Winter |
+| Natur | Bäume, Hoftiere, Waldgeflüster, Bergrettung, Winter |
 | Freizeit | Jahrmarkt, Dinos, Ballonpost, Musikstraße, Musikautos |
 
 Sportwagen holen langsamere Busse ein. Auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
 
 ## Straßen, Gleise und Flüsse verlängern
 
-1. Wähle **Straße**, **Verkehr → Eisenbahn → Gleis** oder **Natur → Gewässer → Fluss**. Richte den Zielstrahl auf ein offenes Ende. Das runde **Plus** erscheint, sobald du einem passenden Anschluss nahekommst.
+1. Wähle unter **Wege** das Werkzeug **Straße**, **Gleis** oder **Fluss**. Richte den Zielstrahl auf ein offenes Ende. Das runde **Plus** erscheint, sobald du einem passenden Anschluss nahekommst.
 2. Wird das Plus größer und gelb, rastet der Zielpunkt ein. Tippe darauf. Ein **grüner Haken** markiert den gewählten Anfang. Tippe ein zweites Mal dorthin, wo das neue Stück enden soll.
 3. Für eine Kurve kannst du auch direkt am gelben Plus drücken, gedrückt halten und weiterzeichnen. Lasse am Ziel los. Zum Verbinden zweier Enden ziehst du vom ersten Plus bis zum zweiten.
 
-Für eine Einmündung funktioniert das auch mitten auf einer Straße. Ziele auf die Straßenmitte und ziehe vom gelben Plus seitlich weg. Enden mit einem Parkhaus oder Fähranleger sind bereits belegt.
+Für eine Einmündung oder eine Weiche kannst du auch mitten auf einer Straße oder einem Gleis ansetzen. Ziehe vom gelben Plus seitlich weg. Straßenenden mit einem Parkhaus oder Fähranleger sind bereits belegt.
 
 ## Spielzeuge setzen und drehen
 
@@ -103,12 +103,11 @@ Der Menüständer steht beim Start etwas links vor dir auf dem Boden. Er dreht s
 - Mit Handstrahl oder Controller auf eine Taste zeigen und mit Daumen und Zeigefinger oder dem Auslöser auswählen. Das geht auch aus der Entfernung. Beide Hände funktionieren. Während eines Strichs bleibt die beginnende Hand zuständig.
 - Den gelben Griff **Menü verschieben** direkt oder per Strahl greifen, gedrückt halten, zur Seite ziehen oder damit gehen und loslassen.
 - Für einen weiter entfernten Platz den Griff kurz antippen. Auf den Boden zielen und den gelben Ring mit einem zweiten Tippen bestätigen. Ein weiterer Tipp auf den Griff bricht ab. Die Stadt bleibt an ihrem Platz.
-- Die gelb markierte **Straße** erneut antippen, um die Optionen ein- oder auszublenden. Über die Spurentaste eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
-- Über der Spurentaste kannst du **Straße**, **Brücke**, **Tunnel** oder **Ampel** auswählen. Tippe erneut auf das gelbe Werkzeug, um zurückzuwechseln.
+- Tippe auf **Wege**, um die Zeichenwerkzeuge und Straßenoptionen einzublenden. Über die Spurentaste kannst du eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
 - **Brücke** und **Tunnel** ziehst du gerade oder setzt zwei Endpunkte. Bei 35 % brauchst du gut 61 cm Platz. Die Enden schließen an Straßen an. Eine quer verlaufende Straße in der Mitte bleibt unabhängig. Lass die Rampen frei. Beim Ausblenden des Straßenbelags bleiben die Bauwerke sichtbar.
 - Wähle **Ampel** und tippe auf eine Kreuzung oder eine T-Einmündung. Die Fahrzeuge warten an der Haltelinie und fahren bei Grün an. Erneutes Antippen schaltet die Anlage ab.
 - Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.
-- Für bestehende Straßen **Straße ändern** wählen und auf den Abschnitt zeigen. Der markierte Abschnitt lässt sich mit denselben Tasten sofort ändern. **Neue Straße** wechselt zurück zum Zeichnen. Die Änderung endet an Kreuzungen oder am Ende des gezeichneten Strichs. In älteren Spielständen ohne gespeicherten Strich bearbeitet man jeweils das angetippte Teilstück.
+- Für bestehende Straßen **Straße ändern** wählen und auf den Abschnitt zeigen. Der markierte Abschnitt lässt sich mit denselben Tasten sofort ändern. **Wege zeichnen** öffnet wieder die Werkzeugauswahl. Die Änderung endet an Kreuzungen oder am Ende des gezeichneten Strichs. In älteren Spielständen ohne gespeicherten Strich bearbeitet man jeweils das angetippte Teilstück.
 - **Zurück** und **Vor** nehmen Änderungen zurück oder wenden sie erneut an.
 
 ## Städte speichern und in anderen Räumen laden
@@ -166,7 +165,7 @@ Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am 
 
 ### Einzelne Packs in XR testen
 
-Auf den Testseiten unter `/test/pr-N/` und auf `localhost` findest du rechts neben dem Menü das Testpanel. Im regulären Spiel gibt es dieses Panel nicht. Jede XR-Sitzung startet mit allen 20 Zusatzpacks. Das Grundspiel samt Flüssen und Seen bleibt immer verfügbar.
+Auf den Testseiten unter `/test/pr-N/` und auf `localhost` findest du rechts neben dem Menü das Testpanel. Im regulären Spiel gibt es dieses Panel nicht. Jede XR-Sitzung startet mit allen 20 Zusatzpacks. Das Grundspiel samt Flüssen und Seen bleibt immer verfügbar. Das Werkzeug **Wege → Gleis** gehört zum Pack **Eisenbahn**.
 
 Auf der Teststartseite öffnet **Pack-Infos** dieselben Beschreibungen ohne Headset. Mit dem Linkzusatz `#packs` öffnet sich die Übersicht direkt. Im Headset kannst du die Packs so testen.
 
@@ -244,10 +243,10 @@ Unter **Probefahrt → Alpenbahn** oder im Headset unter **Zahnrad → Probefahr
 
 ## Flüsse und Seen
 
-Unter **Natur → Gewässer** findest du zwei Zeichenwerkzeuge.
+Unter **Wege** findest du zwei Zeichenwerkzeuge für Wasser.
 
 - **Fluss** folgt deiner Hand. Ziehe in Fließrichtung oder tippe zwei Punkte für ein gerades Stück an. Die Wasseroberfläche ist bei 35 % knapp 9 cm breit. Helle Wellen zeigen die Strömung an. Ziehe vom gelben Plus an der Quelle oder Mündung weiter. Der Fluss behält seine Richtung. Wenn du zwei Flüsse verbindest, bestimmt der zuerst gewählte Fluss die Strömung.
-- **See** schließt dein frei gezeichnetes Ufer beim Loslassen. Für einen runden See tippst du auf den Mittelpunkt und danach auf den Rand. Eine gerade Bewegung von der Mitte zum Ufer geht auch.
+- **See** folgt deiner Uferlinie. Zeichne den Umriss in einem Zug. Beim Loslassen verbindet sich das Ende mit dem Anfang. Du kannst auch nacheinander mindestens drei Uferpunkte antippen und die Fläche mit einem Tipp auf den grünen Startpunkt schließen. **Zurück** entfernt jeweils den letzten Punkt. Achte darauf, dass sich die Uferlinie nicht selbst kreuzt.
 
 Ziehe einen Fluss bis in einen See, um ihn dort münden zu lassen. Gewässer können sich überschneiden. Der Radierer entfernt einen ganzen See oder Fluss einschließlich seiner Verlängerungen. Mit **Zurück** kannst du auch nur den letzten Zeichenstrich zurücknehmen.
 
@@ -257,20 +256,22 @@ Beim **Stadtfest** siehst du rechts neben der Klinik zwei Seen, die ein Fluss ve
 
 ## Kleine Eisenbahn
 
-Wähle **Verkehr → Eisenbahn → Gleis**. Ziehe die Strecke frei wie einen Fluss. Für ein gerades Stück tippe Anfang und Ende an. Ziehe vom gelben Plus an einem der beiden Enden weiter. Auch den Abzweig einer Weiche kannst du so verlängern. Verbinde zwei Gleise oder schließe bei einer Strecke ohne Weiche den Kreis. Weite Bögen lassen den Wagen Platz. Bei 35 % Größe reichen etwa 9 cm für das erste Gleisstück.
+Wähle **Wege → Gleis**. Ziehe die Strecke frei wie einen Fluss. Für ein gerades Stück tippe Anfang und Ende an. Am gelben Plus kannst du die Strecke verlängern oder sie mit einem anderen Gleis verbinden. Für einen Abzweig ziehe vom Plus mitten auf dem Gleis seitlich weg. Die **Weiche** entsteht automatisch. Auch zwei einander kreuzende Gleise werden verbunden. Weite Bögen lassen den Wagen Platz. Bei 35 % Größe reichen etwa 9 cm für das erste Gleisstück.
 
-Wähle jetzt **Personenzug** oder **Güterzug** und tippe auf das Gleis. Pro Strecke fährt je ein Zug jeder Art. Ein Zug braucht bei 35 % rund 29 cm, beide zusammen oder ein Rundkurs rund 44 cm. Auf einem Rundkurs sind die Züge unabhängig unterwegs. Auf offenen Strecken fahren sie zusammen als Wendezug zwischen den Prellböcken.
+Wähle unter **Verkehr → Eisenbahn** einen **Personenzug** oder **Güterzug** und tippe auf das Gleis. Für einen Zug brauchst du bei 35 % Größe rund 29 cm, für beide zusammen oder einen Rundkurs rund 44 cm. Beide fahren unabhängig voneinander und wenden an offenen Enden. Begegnen sich die Züge auf demselben Gleis, fahren sie einfach durcheinander hindurch.
 
-- **Bahnhof** neben die Strecke setzen, bei 35 % rund 9 bis 15 cm von der Gleismitte entfernt. Lass etwas Platz zu den Gleisenden. Der Zug bremst und hält in beiden Richtungen kurz am Bahnsteig.
-- **Weiche** auf dem Hauptgleis beginnen und schräg zur gewünschten Seite abzweigen. Bei 35 % jeweils rund 22 cm bis zu beiden Enden freihalten und den Abzweig mindestens 22 cm lang machen. Pro offener Strecke ist eine Weiche möglich. Du kannst jedes ihrer drei Enden mit einem Gleis ohne Weiche verbinden. Nach der Rückkehr zum Start steuert der Zug das jeweils andere Ziel an.
+Stelle beide Bahnhofsarten dicht neben das Gleis, bei 35 % Größe etwa 9 bis 15 cm von der Gleismitte entfernt. Lass an beiden Seiten Platz für den Zug.
+
+- Am **Bahnhof** warten Fahrgäste auf dem Bahnsteig. Der Personenzug hält drei Spielsekunden, während sie aus- und einsteigen.
+- Baue zwei **Güterbahnhöfe** an verschiedenen Stellen derselben Strecke. Der Güterzug bringt Holz und Kisten von einem Bahnhof zum anderen. Bei jedem Halt hat der Kran vier Spielsekunden zum Be- oder Entladen.
 - Für einen **Bahnübergang mit Schranken** kreuze eine gerade Straße möglichst rechtwinklig, mit Abstand zu Enden, Kreuzungen und Weichen. Die Warnlichter blinken, Autos halten und die Schranken senken sich, sobald der Übergang frei ist. An schrägen oder engen Stellen kannst du die Strecke trotzdem ziehen. Dort fahren Autos und Züge unabhängig voneinander weiter.
-- Mit dem Radierer auf einen Wagen tippen, um nur diesen Zug zu entfernen. Auf einem freien Stück des Abzweigs entfernst du die Weiche. Auf dem freien Hauptgleis entfernst du die Strecke samt Zügen. Den Bahnhof kannst du separat versetzen, indem du ihn entfernst und neu aufstellst.
+- Mit dem Radierer auf einen Wagen tippen, um nur diesen Zug zu entfernen. Beide Bahnhofsarten kannst du einzeln entfernen und neu aufstellen.
 
-In der Probefahrt **Alpenbahn** teilen sich Personen- und Güterzug einen Rundkurs. Beim Laden deiner Stadt starten die Züge neu. Ältere Gleise samt Zügen lassen sich weiterverwenden.
+In der **Probefahrt → Alpenbahn** teilen sich Personen- und Güterzug einen Rundkurs. Beobachte die Fahrgäste an den beiden Bahnhöfen und die Kräne an den beiden Güterbahnhöfen. Beim Laden deiner Stadt starten die Züge neu. Ältere Gleise samt Zügen lassen sich weiterverwenden.
 
 ## Hafen und Fähre
 
-Zeichne unter **Natur → Gewässer** zuerst einen See oder einen Fluss. Die vier Werkzeuge findest du unter **Verkehr → Hafen**.
+Zeichne unter **Wege** zuerst einen See oder einen Fluss. Die vier Werkzeuge für Schiffe und Gebäude findest du unter **Verkehr → Hafen**.
 
 - Für die **Autofähre** baust du zwei normale Straßen mit Gegenverkehr. Lass sie zum Wasser zeigen und kurz vor dem Ufer enden. Bei 35 % Größe sind rund 9 cm zwischen Straßenende und Ufer ein guter Anfang. Tippe mit der Fähre nacheinander auf beide Straßenenden oder ziehe eine Verbindung. Die Anleger entstehen automatisch. Ein Auto fährt an Bord, setzt über und fährt auf der anderen Seite weiter. Wartet dort ein Auto, nimmt die Fähre es auf der Rückfahrt mit. Ohne Fahrgäste wartet sie, bis sie gebraucht wird. Auf Straßen mit mehreren Spuren fährt die innerste Spur zur Fähre.
 - Für einen **Frachter** wählst du zwei Punkte auf demselben Gewässer. Auf einem See fährt er geradeaus. Tippe mit etwas Abstand zum Ufer ins Wasser. Auf einem Fluss folgt er den Kurven. Mit einem **Hafenkran** am Ende der Route bekommt der Frachter Container. Bei 35 % darf der Kran höchstens knapp 20 cm vom Haltepunkt entfernt sein. Jeder Kran bedient den nächsten freien Haltepunkt. Mit zwei Kränen kannst du das Be- und Entladen beobachten.
@@ -285,7 +286,7 @@ Unter **Freizeit → Ballonpost** den Postballon, den Karoballon oder die Honigb
 
 Unter **Freizeit → Dinos** ein Sandfeld und ein Museum setzen. Mit dem Pinsel dreimal auf das Feld tippen. Mit jedem Fund wächst das T-Rex-Skelett im nächstgelegenen Museum mit freiem Platz. Ohne Museum bleiben die Funde im Sand. Sobald das Museum steht, die Funde mit dem Pinsel einzeln dorthin schicken. Die Stadt speichert den Fortschritt im Sandfeld und im Museum. Triceratops, Stegosaurus und T-Rex erkunden ihre Umgebung. Mit dem Zaun aus **Natur → Hoftiere** kannst du ein Gehege bauen.
 
-Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Hafeninsel**, **Winterdorf** und **Alpenbahn** wechseln. Auf der Hafeninsel siehst du die Fähre, zwei Kräne am Fluss, einen Bahnübergang mit Schranken, einen Güterzug mit Weiche, die Ballonpost und die Dinosaurier. Im Headset erreichst du die zweite Vorführung über **Zahnrad → Probefahrten → Hafeninsel**. Die Probefahrten lassen deine Stadt unverändert.
+Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Hafeninsel**, **Winterdorf** und **Alpenbahn** wechseln. Auf der Hafeninsel siehst du die Fähre, zwei Kräne am Fluss, einen Bahnübergang mit Schranken, einen Güterzug mit Weiche und zwei Güterbahnhöfen, die Ballonpost und die Dinosaurier. Im Headset erreichst du die zweite Vorführung über **Zahnrad → Probefahrten → Hafeninsel**. Die Probefahrten lassen deine Stadt unverändert.
 
 ## Winterdorf, Parkhaus und Musikstraße
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { blank, point as p, addPath, roadStroke } from '../src/map.js';
 import { connections, roadEdit } from '../src/connections.js';
 import { addParking } from '../src/parking.js';
-import { addWater } from '../src/water.js';
+import { addWater, lakeFrom } from '../src/water.js';
 import { addRail, addTrain } from '../src/rail.js';
 
 const xy = ({ x, z }) => p(x, z);
@@ -12,7 +12,7 @@ test('only the current tool advertises nearby compatible ends and highlights the
   addPath(town, [p(-10, 0), p(0, 0)]);
   assert.equal(addRail(town, 4, [p(-10, 10), p(0, 10)]), '');
   assert.equal(addWater(town, 'river', [p(-10, 20), p(0, 20)]), '');
-  assert.equal(addWater(town, 'lake', [p(0, 30), p(5, 30)]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(p(0, 30), p(5, 30))), '');
   for (const [kind, z] of [['road', 0], ['rail', 10], ['river', 20]]) {
     const { markers } = connections(town, kind);
     for (const other of [0, 10, 20, 30, 40]) {
@@ -70,20 +70,20 @@ test('no false plus for duplicate roads, short spans, occupied caps or a cut thr
   assert.deepEqual(town, before);
 });
 
-test('a switch is offered on a usable main line and incompatible trains cannot be joined', () => {
+test('normal track markers offer branches and connect lines even when each has a passenger train', () => {
   const town = blank();
   for (const x of [-25, 5]) {
     assert.equal(addRail(town, 4, [p(x, 0), p(x + 20, 0)]), '');
     assert.equal(addTrain(town, p(x + 8, 0), 0), '');
   }
-  const turnout = connections(town, 'switch');
-  assert.equal(turnout.markers(p(-6, 0)).active, null);
-  assert.deepEqual(turnout.markers(p(-15, 0.6)).active, p(-15, 0));
   const { markers } = connections(town, 'rail');
+  assert.deepEqual(markers(p(-15, 0.6)).active, p(-15, 0));
   assert.ok(markers(p(5, 0)).active);
   const before = structuredClone(town);
-  assert.deepEqual(markers(p(5, 0), [p(-5, 0)]), { nearby: [], start: p(-5, 0), active: null });
+  assert.deepEqual(markers(p(5, 0), [p(-5, 0)]), { nearby: [], start: p(-5, 0), active: p(5, 0) });
   assert.deepEqual(town, before);
+  assert.equal(addRail(town, 4, [p(-5, 0), p(5, 0)]), '');
+  assert.deepEqual(town.rails.flatMap(r => r.trains), [0, 0]);
 });
 
 test('river endpoints can meet but loops no longer advertise a free end', () => {

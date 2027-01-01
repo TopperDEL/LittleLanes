@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, point as p, addPath, distance } from '../src/map.js';
-import { addWater } from '../src/water.js';
+import { addWater, lakeFrom } from '../src/water.js';
 import { addFerry } from '../src/ferry.js';
 import { Traffic } from '../src/traffic.js';
 import { access, Services } from '../src/services.js';
 
 function crossing(cars, bank = 7, lanes = 1) {
   const town = blank();
-  assert.equal(addWater(town, 'lake', [p(0, 0), p(5, 0)]), '');
+  assert.equal(addWater(town, 'lake', lakeFrom(p(0, 0), p(5, 0))), '');
   addPath(town, [p(-16, 0), p(-bank, 0)], { lanes });
   addPath(town, [p(bank, 0), p(16, 0)], { lanes });
   assert.equal(addFerry(town, p(-bank, 0), p(bank, 0)), '');

@@ -12,6 +12,9 @@ for (const tab of Object.values(packs).flat()) {
 }
 
 export function packOf({ type = 'car', variant = 0 }) {
+  // Drawing tools and legacy switches no longer occupy model tabs.
+  if (type === 'rail') return 'railway';
+  if (type === 'water') return 'water';
   // Both runway sizes are drawn with a single tool. Older saves also
   // used distinct ice vans before they were combined into variant 20.
   if (type === 'airfield') return 'aviation';

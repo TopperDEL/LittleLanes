@@ -2,7 +2,7 @@ import { drawCities } from './city-dialog.js';
 import { firstServiceCar, isBuilder, buildJob } from './services.js';
 import * as T from 'three';
 import { makePreviews } from './previews.js';
-import { categories, packs, variants } from './packs.js';
+import { categories, packs, variants, wayEnabled, wayModes, wayToys } from './packs.js';
 import { availableChoice, confirmations, tabEnabled } from './menu.js';
 import { depthModes } from './occlusion.js';
 
@@ -12,14 +12,13 @@ const ink = '#203654',
   grey = '#ebf0f3',
   blue = '#dcecfb';
 const tools = [
-  ['road', 'Straße'],
+  ['road', 'Wege'],
   ...Object.entries(categories),
   ['erase', 'Radierer'],
   ['undo', 'Zurück'],
 ];
-const modes = { plain: 'Straße', bridge: 'Brücke', tunnel: 'Tunnel', signal: 'Ampel' };
 const hints = {
-  road: 'Ziehen · Am + verlängern · Tippen für Optionen',
+  road: 'Straße ziehen · Am + verlängern · Mehr unter Wege',
   erase: 'Was soll weg?',
   edit: 'Tippe eine Straße an.',
 };
@@ -217,9 +216,10 @@ export function makeToolbar() {
       button(id, x, 402, w, 270, active ? gold : primary ? grey : paper, id !== 'undo' || state.undo, 44);
       const cx = x + w / 2;
       if (variants[id]) preview(variants[id][availableChoice(id, state.choices[id], state.disabledPacks)], cx, 493, 155, id);
+      else if (id === 'road' && active && wayToys[state.roadMode])
+        preview(wayToys[state.roadMode], cx, 493, 155, id);
       else symbol(id, cx, primary ? 504 : 514);
-      const title = id === 'road' && active ? (state.tool === 'edit' ? 'Ändern' : modes[state.roadMode]) : name;
-      text(title ?? name, cx, 618, w - 28, primary ? 42 : 36);
+      text(name, cx, 618, w - 28, primary ? 42 : 36);
       if (active) check(x + w - 30, 431);
       ctx.globalAlpha = 1;
     });
@@ -257,7 +257,7 @@ export function makeToolbar() {
     const count = lanes + (lanes === 1 ? ' Spur' : ' Spuren') + (direction === 'both' ? ' je Richtung' : '');
     const directions = { both: '⇄ Gegenverkehr', forward: '→ Einbahn vorwärts', reverse: '← Einbahn zurück' };
     panel(360, 173, 1438, 166);
-    label(edit ? 'road' : 'edit', edit ? 'Neue Straße' : 'Straße ändern', 380, 198, 407, blue);
+    label(edit ? 'road' : 'edit', edit ? 'Wege zeichnen' : 'Straße ändern', 380, 198, 407, blue);
     label('lanes', count, 792, 198, 491, grey, enabled);
     label('direction', directions[direction], 1288, 198, 489, grey, enabled);
   }
@@ -303,9 +303,10 @@ export function makeToolbar() {
     if (options) {
       street(state);
       if (tool === 'road') {
-        const width = redo ? 1100 : 1410;
-        Object.entries(modes).forEach(([mode, name], i) => {
-          label('mode:' + mode, name, 915 + (i - 2) * width / 4, 33, width / 4,
+        const modes = Object.entries(wayModes).filter(([mode]) => wayEnabled(mode, state.disabledPacks));
+        const width = (redo ? 1470 : 1780) / modes.length;
+        modes.forEach(([mode, name], i) => {
+          label('mode:' + mode, name, 10 + i * width, 33, width,
             mode === (state.roadMode ?? 'plain') ? gold : blue);
         });
       } else message(hint || (state.selected ? 'Ändere die markierte Straße.' : hints[tool]), 43, redo ? 1100 : 1410);
@@ -315,7 +316,11 @@ export function makeToolbar() {
       if (tool === 'road') {
         if (state.roadMode === 'signal') tip = 'Tippe auf eine Kreuzung, um Ampeln ein- oder auszuschalten.';
         if (state.roadMode === 'bridge' || state.roadMode === 'tunnel')
-          tip = modes[state.roadMode] + ' gerade ziehen · ab ' + state.minSpan;
+          tip = wayModes[state.roadMode] + ' gerade ziehen · ab ' + state.minSpan;
+        if (state.roadMode === 'rail') tip = state.railTip || 'Gleis ziehen · Weichen entstehen beim Verbinden.';
+        if (state.roadMode === 'river') tip = state.lineStarted ? 'Tippe auf das Flussende.' :
+          'Fluss in Fließrichtung ziehen · Am + verlängern';
+        if (state.roadMode === 'lake') tip = state.shoreTip || 'Ufer zeichnen oder Punkte setzen und am Start schließen.';
       }
       if (selected) {
         const [type, variant] = selected;
@@ -345,12 +350,9 @@ export function makeToolbar() {
         ][variant];
         if (type === 'terrain') tip = variant ? 'Tippe oder streiche über den Berg, um ihn abzusenken.' :
           'Male einen Berg. Mehrmals über dieselbe Stelle erhöht den Hang.';
-        if (type === 'rail') tip = variant < 2 ? 'Setze den Zug auf ein Gleis. Beide Zugarten teilen sich die Strecke.' :
-          variant === 2 ? 'Setze den Bahnhof dicht neben das Gleis.' :
-          state.railTip || 'Ziehe ein Gleis oder tippe zwei Punkte an.';
-        if (type === 'water') tip = variant
-          ? (state.lineStarted ? 'Tippe auf das Ufer des Sees.' : 'Zeichne das Ufer oder tippe Mitte und Rand an.')
-          : (state.lineStarted ? 'Tippe auf das Flussende.' : 'In Fließrichtung ziehen · Am gelben + verlängern');
+        if (type === 'rail') tip = variant < 2 ? 'Setze den Zug aufs Gleis. Gleise zeichnest du unter Wege.' :
+          variant === 2 ? 'Setze den Bahnhof ans Gleis. Hier steigen Fahrgäste ein und aus.' :
+          'Verbinde zwei Güterbahnhöfe per Gleis. Güterzüge liefern die Fracht.';
         if (type === 'alpine') {
           if (variant <= 1) tip = 'Setze Gipfel und Heliport für die Bergrettung.';
           if (variant === 2) tip = 'Setze die Hütte ins Tal oder direkt auf deinen Berg.';
@@ -553,6 +555,7 @@ export function makeToolbar() {
       state.cableTip,
       state.lineStarted,
       state.railTip,
+      state.shoreTip,
       state.joinTip,
       state.turning,
       state.evening,

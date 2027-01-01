@@ -13,7 +13,7 @@ export function rotatable(choice) {
     case 'parking': return variant !== 0;
     case 'dig': return variant !== 1;
     case 'music': return variant === 5;
-    case 'rail': return variant === 2;
+    case 'rail': return variant === 2 || variant === 5;
     default: return true;
   }
 }

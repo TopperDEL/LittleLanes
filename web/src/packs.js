@@ -43,6 +43,22 @@ export const categories = {
   car: 'Verkehr', service: 'Dienste', house: 'Stadt', tree: 'Natur', play: 'Freizeit',
 };
 
+// These drawing tools keep their original type/variant for previews and saves.
+export const wayToys = {
+  rail: ['rail', 4, 'Gleis'],
+  river: ['water', 0, 'Fluss'],
+  lake: ['water', 1, 'See'],
+};
+
+export const wayModes = {
+  plain: 'Straße', bridge: 'Brücke', tunnel: 'Tunnel', signal: 'Ampel',
+  rail: wayToys.rail[2], river: wayToys.river[2], lake: wayToys.lake[2],
+};
+
+export function wayEnabled(mode, disabledPacks) {
+  return Object.hasOwn(wayModes, mode) && (mode !== 'rail' || !disabledPacks?.includes('railway'));
+}
+
 const farm = pack('farm-animals', 'Hoftiere', 'animal', ['Kuh', 'Pferd', 'Schaf', 'Schwein', 'Hund', 'Kaninchen']);
 farm.toys.push(['fence', 0, 'Zaun']);
 
@@ -51,8 +67,8 @@ export const packs = {
     { id: 'base', title: 'Garage', toys: base.car },
     pack('city-cars', 'Stadtflitzer', 'car', ['Retro', 'Cabrio', 'Kombi', 'Taxi', 'Lieferwagen', 'Pick-up'], 5),
     { id: 'railway', title: 'Eisenbahn', toys: [
-      ['rail', 4, 'Gleis'], ['rail', 0, 'Personenzug'], ['rail', 1, 'Güterzug'],
-      ['rail', 2, 'Bahnhof'], ['rail', 3, 'Weiche'],
+      ['rail', 0, 'Personenzug'], ['rail', 1, 'Güterzug'],
+      ['rail', 2, 'Bahnhof'], ['rail', 5, 'Güterbahnhof'],
     ] },
     pack('parking', 'Parkhaus', 'parking', ['Parkhaus', 'Ladesäule', 'Parkuhr']),
     pack('harbor', 'Hafen', 'harbor', ['Autofähre', 'Frachter', 'Hafenkran', 'Leuchtturm']),
@@ -105,7 +121,6 @@ export const packs = {
       ['alpine', 0, 'Heliport'], ['alpine', 1, 'Gipfel'], ['alpine', 2, 'Berghütte'], ['alpine', 3, 'Seilbahn'],
       ['terrain', 0, 'Anheben'], ['terrain', 1, 'Absenken'],
     ] },
-    pack('water', 'Gewässer', 'water', ['Fluss', 'See']),
     pack('winter', 'Winter', 'winter', ['Rodelberg', 'Winterhütte', 'Schneemann', 'Festbaum']),
   ],
   play: [
