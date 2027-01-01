@@ -1,3 +1,4 @@
+import { addMeadow } from './meadow.js';
 import { addPath, blank, point } from './map.js';
 import { planNote } from './music.js';
 import { addParking } from './parking.js';
@@ -51,6 +52,7 @@ export function winterTown() {
   drive(29, 9.8, -1.58);
   drive(18, 1, -2.42);
   put('depot', 6, -8.95, 0.68, Math.PI);
+  addMeadow(town, [point(-9.2, 6), point(-4.4, 4), point(1.6, 5.6), point(9.8, 4.3)]);
   put('winter', 0, -2.6, 4.6, -0.35);
   put('winter', 1, -8.48, 4.96, 0.51);
   put('winter', 2, -6.8, 8.5);

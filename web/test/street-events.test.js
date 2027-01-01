@@ -21,7 +21,7 @@ function street(length = 14, options) {
   return { town, messages, traffic, routes, job, sync, run };
 }
 
-test('leaves accumulate on empty streets, alternate with snow and never modify the saved layout', () => {
+test('autumn leaves and winter snow clear for spring and summer without modifying the saved layout', () => {
   const { town, routes, job, sync, run } = street();
   const saved = structuredClone(town);
   run(2);
@@ -40,10 +40,17 @@ test('leaves accumulate on empty streets, alternate with snow and never modify t
   assert.equal(nearest(town, job(7)).d, 0);
   assert.equal(job(8).amount, 1);
   assert.ok(!onRoad(nearest(town, job(8))));
-  run(41);
-  assert.ok(job(6).amount > 0);
+  run(41); // spring
+  assert.equal(job(6).amount, 0);
   assert.equal(job(7).amount, 0);
   assert.equal(job(8).amount, 0);
+  run(45); // summer
+  assert.equal(job(6).amount, 0);
+  assert.equal(job(7).amount, 0);
+  assert.equal(job(8).amount, 1); // breakdowns are independent of the season
+  run(45); // next autumn
+  assert.ok(job(6).amount > 0);
+  assert.equal(job(7).amount, 0);
   assert.deepEqual(town, saved);
   assert.equal(routes.completed, 0);
 });

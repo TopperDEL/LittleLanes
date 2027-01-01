@@ -11,6 +11,9 @@ import { waterView } from './water-view.js';
 import { eveningLight } from './evening.js';
 import { buildJob } from './services.js';
 import { skyTraffic } from './sky.js';
+import { snowfall } from './snowfall.js';
+import { seasonalTrees } from './seasonal-trees.js';
+import { meadowView } from './meadow.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
 import { Wildlife, isAnimal } from './wildlife.js';
@@ -435,8 +438,8 @@ export function landscape(world, sun) {
     for (const fence of town.fences ?? []) points.push(fence, fence.end);
     for (const shape of town.water ?? []) points.push(...shape.points);
     for (const rail of town.rails ?? []) points.push(...rail.points, ...(rail.branch ?? []));
-    shadows.visible = points.length > 0;
-    if (!points.length) points.push({ x: 0, z: 0 });
+    shadows.visible = points.length > 0 || !!town.meadows?.length;
+    if (!shadows.visible) points.push({ x: 0, z: 0 });
     // Cover the airborne part of both mirrored turns as well as the strip.
     for (const { type, x, z, yaw = 0 } of town.items) {
       if (type !== 'airfield') continue;
@@ -449,10 +452,14 @@ export function landscape(world, sun) {
     }
     const xs = points.map((p) => p.x),
       zs = points.map((p) => p.z);
-    const x0 = Math.min(...xs),
-      x1 = Math.max(...xs);
-    const z0 = Math.min(...zs),
-      z1 = Math.max(...zs);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs);
+    let z0 = Math.min(...zs), z1 = Math.max(...zs);
+    for (const { points, r } of town.meadows ?? []) for (const { x, z } of points) {
+      x0 = Math.min(x0, x - r);
+      x1 = Math.max(x1, x + r);
+      z0 = Math.min(z0, z - r);
+      z1 = Math.max(z1, z + r);
+    }
     shadows.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
     shadows.scale.set(x1 - x0 + 9, 1, z1 - z0 + 9);
     resizeShadows();
@@ -543,7 +550,17 @@ export function landscape(world, sun) {
   }
 
   const flights = skyTraffic(world, batch);
-  const slopes = terrainView(world, batch, parts);
+  const snow = snowfall(world);
+  const slopes = terrainView(world, batch, parts, snow.surface);
+  const trees = seasonalTrees(world, batch, parts);
+  const meadows = meadowView(world);
+  let seasonClock = 0;
+  function showSeason(elapsed) {
+    seasonClock = elapsed;
+    snow.step(elapsed);
+    trees.step(elapsed);
+    meadows.step(elapsed);
+  }
   const mountain = alpineLife(world, batch, parts);
   const water = waterView(world, batch, parts);
   const balloons = balloonView(world, batch, parts);
@@ -702,7 +719,7 @@ export function landscape(world, sun) {
     highlight(selected);
   }
 
-  function rebuild(town, seconds = 0) {
+  function rebuild(town, seconds = 0, seasonTime = seasonClock) {
     setEvening(town.evening);
     flights.sync(town.items);
     slopes.sync(town);
@@ -734,7 +751,12 @@ export function landscape(world, sun) {
       setRoadsVisible(roadsVisible);
     }
     fitShadows(town);
-    const items = JSON.stringify([toys, town.fences, town.terrain]);
+    snow.sync(shadows, town.terrain);
+    trees.sync(town);
+    meadows.sync(town);
+    // Also refresh while the simulation is paused or previewing a town.
+    showSeason(seasonTime);
+    const items = JSON.stringify([toys.filter(o => o.type !== 'tree'), town.fences, town.terrain]);
     if (items === toyKey) return showAnimals();
     toyKey = items;
     rebuildAnimals(toys);
@@ -749,6 +771,7 @@ export function landscape(world, sun) {
     const group = new T.Group();
     for (const fence of town.fences ?? []) group.add(fenceModel(fence, p => heightAt(town, p)));
     for (const item of town.items) {
+      if (item.type === 'tree') continue;
       if (item.type === 'winter' || item.type === 'music' || item.type === 'balloon' || item.type === 'dig') continue;
       if (item.type === 'parking' && item.variant === 0) continue;
       if (isAnimal(item) || (item.type === 'harbor' && item.variant === 2)) continue;
@@ -814,6 +837,7 @@ export function landscape(world, sun) {
     lighting.rebuild(group, town.items);
     if (!group.children.length) return;
     staticMesh = batch(group);
+    staticMesh.material = snow.surface;
     world.add(staticMesh);
   }
 
@@ -833,7 +857,8 @@ export function landscape(world, sun) {
     flights.step(dt);
     mountain.step(dt);
     water.step(dt);
-    winter.step(dt, stops, seasonTime ?? rideTime, routes);
+    showSeason(seasonTime ?? rideTime);
+    winter.step(dt, stops, seasonClock, routes);
     balloons.step(dt);
     excavations.step(dt);
     weather.step(stops);
@@ -851,7 +876,8 @@ export function landscape(world, sun) {
   }
   const materials = [paint, roads.material, selection.material, shadows.material, weather.material, ...wishes.materials,
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
-    ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials, ...slopes.materials];
+    ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials,
+    ...snow.materials, ...trees.materials, ...meadows.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
     animals: wildlife.poses, showAnimals, showTraffic };
 }

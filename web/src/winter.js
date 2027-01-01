@@ -1,7 +1,7 @@
 import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { clamp } from './map.js';
-import { isWinter } from './street-events.js';
+import { isWinter } from './seasons.js';
 
 const sides = [-1, 1], snow = 0xfffcf4, ice = 0xb7e5fc, navy = 0x253858, red = 0xe83939;
 const mint = 0x14ac98, pine = 0x12675b, gold = 0xffbb27, wood = 0xa4552a, bark = 0x75392c;

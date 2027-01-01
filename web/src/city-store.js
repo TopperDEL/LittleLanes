@@ -1,5 +1,6 @@
 import { site } from './site.js';
 import { validTerrain } from './terrain.js';
+import { validMeadows } from './meadow.js';
 import { validParking } from './parking.js';
 import { validNotes } from './music.js';
 import { ferryConflict } from './ferry.js';
@@ -52,7 +53,10 @@ export function playableTown(town) {
     .filter(o => o.type !== 'stop')
     .map(o => isAnimal(o) && o.id == null ? { ...o, id: serial++ } : o);
   const cars = town.cars.map(c => [21, 22].includes(c.variant) ? { ...c, variant: 20 } : c);
-  return { ...town, cars, items, serial };
+  const layout = { ...town, cars, items, serial };
+  // The rolling autosave can be opened without the named-city checks below.
+  if (!validMeadows(layout)) delete layout.meadows;
+  return layout;
 }
 
 // Check foreign keys and toy identifiers before handing off to the renderer.
@@ -78,7 +82,7 @@ function valid(town) {
       (n.signal === undefined || typeof n.signal === 'boolean'))) return false;
   if (!edges.every(e => e && ids.has(e.a) && ids.has(e.b) && e.a !== e.b &&
       (e.structure === undefined || e.structure === 'bridge' || e.structure === 'tunnel'))) return false;
-  if (structureConflict(town) || !validWater(town) || !validTerrain(town)) return false;
+  if (structureConflict(town) || !validWater(town) || !validTerrain(town) || !validMeadows(town)) return false;
   if (!validRails(town) || town.rails?.some(line => !unique(line.id))) return false;
   const known = (type, variant) => (type === 'airfield' && variant === 1) ||
     (type === 'stop' && Number.isInteger(variant) && variant >= 0 && variant <= buildJob) ||
@@ -91,7 +95,8 @@ function valid(town) {
     if (!unique(pair) || ends.length < 2) return false;
   }
   const plotsValid = items.every(item => {
-    if (!point(item) || ['car', 'fence', 'water', 'terrain'].includes(item.type) || !known(item.type, item.variant)) return false;
+    if (!point(item) || ['car', 'fence', 'water', 'terrain', 'meadow'].includes(item.type) ||
+        !known(item.type, item.variant)) return false;
     if (item.type === 'harbor' && item.variant < 2) return false;
     if (item.type === 'music' && item.variant !== 5) return false;
     if (item.type === 'dig') {

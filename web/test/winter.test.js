@@ -6,7 +6,7 @@ import { batch } from '../src/land.js';
 import { addPath, blank, point, radius } from '../src/map.js';
 import { Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
-import { isWinter } from '../src/street-events.js';
+import { isWinter } from '../src/seasons.js';
 import { winterView } from '../src/winter.js';
 
 function toy(id, variant, x = 0, z = 0, yaw = 0) {

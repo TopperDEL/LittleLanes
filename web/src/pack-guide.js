@@ -38,7 +38,7 @@ export const packGuide = {
   },
   'road-crew': {
     title: 'Straßenpflege',
-    content: 'Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Auf Straßen sammeln sich Laub und Schnee. Auch Pannen kommen vor.',
+    content: 'Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Sie kümmern sich um Herbstlaub, Schnee und Pannen.',
     how: 'Ziehe eine Straße. Setze bei Laub die Kehrmaschine ein, bei Schnee den Räumwagen und bei einer Panne den Abschlepper. Die Fahrzeuge finden ihre Ziele selbst.',
   },
   construction: {

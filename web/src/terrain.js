@@ -337,8 +337,7 @@ function details(hills, sites, kit) {
   return root;
 }
 
-export function terrainView(world, batch, parts) {
-  const paint = new T.MeshLambertMaterial({ vertexColors: true });
+export function terrainView(world, batch, parts, paint = new T.MeshLambertMaterial({ vertexColors: true })) {
   let key, ground, decoration;
   function sync(town) {
     const hills = town.terrain ?? [];
@@ -361,6 +360,7 @@ export function terrainView(world, batch, parts) {
     if (!root.children.length) return;
     decoration = batch(root);
     decoration.name = 'terrain-details';
+    decoration.material = paint;
     world.add(decoration);
   }
   return { sync, materials: [paint] };

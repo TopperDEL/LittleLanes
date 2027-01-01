@@ -21,8 +21,9 @@ const base = {
     ['tree', 0, 'Eiche'],
     ['tree', 1, 'Tanne'],
     ['tree', 2, 'Linde'],
-    ['tree', 3, 'Herbst'],
+    ['tree', 3, 'Ahorn'],
     ['tree', 4, 'Fichte'],
+    ['meadow', 0, 'Wiese'],
   ],
 };
 
@@ -112,7 +113,7 @@ export const packs = {
     },
   ],
   tree: [
-    { id: 'base', title: 'Bäume', toys: base.tree },
+    { id: 'base', title: 'Bäume & Wiese', toys: base.tree },
     farm,
     pack('woodland', 'Waldgeflüster', 'woodland', [
       'Fuchs', 'Reh', 'Igel', 'Eichhörnchen', 'Eule', 'Specht', 'Pilze', 'Baumstumpf',
