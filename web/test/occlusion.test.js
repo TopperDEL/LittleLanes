@@ -243,7 +243,7 @@ test('live stereo data uses each eye viewport, physical table height and refresh
   assert.deepEqual(u.depthParams.value.toArray(), [0.1, 1, 1]);
   assert.equal(u.roomDepth.value.sourceTexture, texture);
   assert.equal(u.surfaceHeight.value, 0);
-  assert.deepEqual(counts, { reads: 4, clears: 2, rebinds: 4 });
+  assert.deepEqual(counts, { reads: 4, clears: 2, rebinds: 6 });
   assert.equal(depth.label, 'Normal');
   assert.equal(paint.version, 1);
 });

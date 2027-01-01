@@ -368,9 +368,9 @@ export function createOcclusion(renderer, materials) {
       uniforms.roomDepth.value = eyes[0].texture;
       // The Quest swapchain can reuse a WebGLTexture with a different image.
       // Invalidate the cached bindings before drawing. Town shaders use at
-      // most two samplers (depth plus a road map or a shadow map).
+      // most three samplers (room depth, shadows and the animal poses).
       const gl = renderer.getContext();
-      for (let i = 0; i < 2; i++) renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, null, gl.TEXTURE0 + i);
+      for (let i = 0; i < 3; i++) renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, null, gl.TEXTURE0 + i);
     }
 
     return {

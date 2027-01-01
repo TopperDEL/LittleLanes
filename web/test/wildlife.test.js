@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { blank, point, distance, addPath, radius, streetOverlaps, blocked } from '../src/map.js';
-import { addFence, fenceBlocks, fenceError, fenceModel, hitFence, roadsHitFences, snapFence } from '../src/fences.js';
+import { addFence, fenceBlocks, fenceError, fenceModel, hitFence, postRadius, roadsHitFences, snapFence } from '../src/fences.js';
 import { Wildlife, isAnimal } from '../src/wildlife.js';
 import { RIVER_WIDTH } from '../src/water.js';
 import { addTerrain, BRUSH_RADIUS, terrainBlocks } from '../src/terrain.js';
@@ -83,7 +83,7 @@ test('walkers wander near their plots, birds stay planted, mushrooms and stumps 
     }
   }
   assert.equal(moved.size, 10);
-  assert.equal(turned.size, 12);
+  assert.deepEqual(turned, moved);
   assert.deepEqual(town, original);
   const before = structuredClone(wildlife.poses);
   wildlife.sync(structuredClone(town));
@@ -105,7 +105,7 @@ test('even interrupted frames cannot take a rabbit through an enclosed fence', (
     farthest = Math.max(farthest, Math.abs(pose.x), Math.abs(pose.z));
     assert.ok(!fenceBlocks(town, { ...bunny, ...pose }));
   }
-  assert.ok(farthest > 0.55 && farthest < 1.03);
+  assert.ok(farthest > 0.55 && farthest <= 2 - radius(bunny) - postRadius);
 });
 
 test('two walkers keep clear of each other, props and a multi-lane road', () => {

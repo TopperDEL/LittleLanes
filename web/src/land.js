@@ -18,6 +18,7 @@ import { meadowView } from './meadow.js';
 import { seasonAt } from './seasons.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
+import { animalView } from './animal-view.js';
 import { Wildlife, isAnimal } from './wildlife.js';
 import { celebrations } from './celebrations.js';
 import { fenceModel } from './fences.js';
@@ -611,47 +612,10 @@ export function landscape(world, sun, carPaint = paint) {
   const signals = signalDisplay(world, batch);
   let groundTown;
   const cheers = celebrations(world, batch, parts);
-  const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
-  const pose = new T.Object3D();
-  world.add(herd);
-
-  // One draw per species. Keep the instance buffers separate from the
-  // static toy batch so moving a herd never rebuilds the surrounding town.
+  const wildlife = new Wildlife(), herd = animalView(world, batch, wildlife);
   function showAnimals(liftedId) {
     cheers.step(rideTime, wildlife, liftedId);
-    for (const mesh of herd.children) {
-      mesh.userData.ids.forEach((id, i) => {
-        const p = wildlife.poses.get(id);
-        pose.position.set(p.x, p.y + heightAt(groundTown, p), p.z);
-        pose.rotation.set(0, p.yaw, p.roll, 'YXZ');
-        pose.scale.setScalar(id === liftedId ? 0 : 1);
-        pose.updateMatrix();
-        mesh.setMatrixAt(i, pose.matrix);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-  }
-
-  function rebuildAnimals(items) {
-    for (const mesh of herd.children) mesh.dispose();
-    herd.clear();
-    const groups = new Map();
-    for (const item of items) {
-      if (!isAnimal(item)) continue;
-      const key = item.type + '/' + item.variant;
-      if (!animalModels.has(key)) animalModels.set(key, batch(makeModel(item.type, item.variant)).geometry);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(item.id);
-    }
-    for (const [key, ids] of groups) {
-      const mesh = new T.InstancedMesh(animalModels.get(key), paint, ids.length);
-      mesh.name = key;
-      mesh.userData.ids = ids;
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      herd.add(mesh);
-    }
-    showAnimals();
+    herd.show(groundTown, liftedId);
   }
 
   let structures, joins;
@@ -803,7 +767,8 @@ export function landscape(world, sun, carPaint = paint) {
     const items = JSON.stringify([toys.filter(o => o.type !== 'tree'), town.fences, town.terrain]);
     if (items === toyKey) return showAnimals();
     toyKey = items;
-    rebuildAnimals(toys);
+    herd.rebuild();
+    showAnimals();
     if (staticMesh) {
       world.remove(staticMesh);
       staticMesh.geometry.dispose();
@@ -959,7 +924,7 @@ export function landscape(world, sun, carPaint = paint) {
     railway.step(traffic.rail);
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
-  const materials = [paint, roads.material, selection.material, shadows.material, weather.decks, ...wishes.materials,
+  const materials = [paint, herd.paint, roads.material, selection.material, shadows.material, weather.decks, ...wishes.materials,
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
     ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials,
     ...snow.materials, ...trees.materials, ...meadows.materials];

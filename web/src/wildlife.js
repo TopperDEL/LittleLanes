@@ -1,3 +1,4 @@
+import { animalTraits } from './animal-traits.js';
 import { ferryRoutes } from './ferry.js';
 import { railSegments, RAIL_WIDTH } from './rail.js';
 import { clamp, distance, point, project, radius, roadWidth } from './map.js';
@@ -5,9 +6,9 @@ import { postRadius, segmentGap } from './fences.js';
 import { runwayRoadOverlap } from './runway.js';
 import { waterCrosses, waterGap } from './water.js';
 
-export const isAnimal = item => item.type === 'animal' || (item.type === 'woodland' && item.variant < 6) ||
-  (item.type === 'dig' && item.variant >= 3);
+export const isAnimal = item => !!animalTraits(item.type, item.variant);
 const range = 3.2;
+const ease = t => t * t * (3 - 2 * t);
 const body = radius('animal'), reach = body + radius('feeder') + 0.02;
 
 // Each animal has its own sequence so an edit doesn't redirect the herd.
@@ -16,16 +17,15 @@ function random(actor) {
   return actor.seed / 2 ** 32;
 }
 
+function restingPose({ x, z, yaw = 0 }) {
+  return { x, z, yaw, y: 0, roll: 0, pitch: 0, cycle: 0, weight: 0, turn: 0 };
+}
+
 function create(item) {
-  const { x, z, variant, id } = item;
-  const woodland = item.type === 'woodland';
+  const { type, variant, id } = item;
   const actor = {
     home: item, seed: Math.imul(id + 1, 2654435761),
-    pose: { x, z, yaw: item.yaw ?? 0, y: 0, roll: 0 },
-    perched: woodland && variant >= 4,
-    hops: woodland ? variant === 3 : item.type === 'animal' && variant === 5,
-    speed: item.type === 'dig' ? [0.53, 0.39, 0.77][variant - 3] :
-      (woodland ? [0.71, 0.81, 0.46, 1.04] : [0.55, 0.84, 0.64, 0.75, 1.05, 0.9])[variant] ?? 0.7,
+    pose: restingPose(item), traits: animalTraits(type, variant),
   };
   actor.wait = random(actor) * 1.6;
   actor.phase = random(actor) * Math.PI * 2;
@@ -69,8 +69,12 @@ function walk(actor, end, yaw, food) {
   if (distance(end, actor.home) > range || !clear(actor, p, end, food)) return false;
   if (actor.nearby.some(q => distance(q, project(q, p, end)) < body * 2)) return false;
   const length = distance(p, end);
-  actor.walk = { start: point(p.x, p.z), end, yaw, food, t: 0, duration: Math.max(0.1, length / actor.speed),
-    strides: Math.max(1, Math.round(length / (actor.hops ? 0.54 : 0.68))) };
+  const turn = Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw));
+  const pivot = Math.abs(turn) / 2.9;
+  const cycles = length / actor.traits.stride;
+  // Turn in place first, keeping the entire walk on the checked segment.
+  actor.walk = { start: point(p.x, p.z), end, food, yaw: p.yaw, turn, pivot, elapsed: -pivot,
+    duration: Math.max(0.2, length / actor.traits.speed), cycles: actor.traits.hop ? Math.max(1, Math.round(cycles)) : cycles };
   return true;
 }
 
@@ -98,30 +102,57 @@ function plan(actor) {
 
 function move(actor, dt) {
   const p = actor.pose;
-  if (actor.perched) {
-    // Keep the trunk planted. A quick woodpecker twitch contrasts with the owl's slow glance.
-    actor.phase += dt;
-    const t = actor.phase;
-    p.yaw = (actor.home.yaw ?? 0) + (actor.home.variant === 4
-      ? 0.34 * Math.sin(t * 1.32) : 0.05 * Math.sin(t * 14) * Math.max(0, Math.sin(t * 1.7)));
-    return;
-  }
+  actor.phase += dt;
+  if (actor.traits.perched) return;
   if (actor.cooldown) actor.cooldown = Math.max(0, actor.cooldown - dt);
-  if (actor.heart) actor.heart = Math.max(0, actor.heart - dt / 2.4);
+  if (actor.heart) {
+    actor.heart = Math.max(0, actor.heart - dt / 2.4);
+    if (!actor.heart) actor.meal = null;
+  }
   if (!actor.walk) {
-    p.y *= Math.exp(-14 * dt);
-    p.roll *= Math.exp(-14 * dt);
+    const settle = Math.exp(-14 * dt);
+    p.y *= settle;
+    p.roll *= settle;
+    p.pitch *= settle;
+    p.weight *= settle;
+    p.turn *= settle;
     actor.wait -= dt;
     if (actor.wait <= 0) plan(actor);
     return;
   }
   const { walk } = actor;
-  const angle = walk.yaw - p.yaw;
-  const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
-  p.yaw += clamp(turn, -dt * 2.7, dt * 2.7);
-  if (Math.abs(turn) > 0.06) return;
-  walk.t = Math.min(1, walk.t + dt / walk.duration);
-  const t = walk.t ** 2 * (3 - 2 * walk.t);
+  walk.elapsed += dt;
+  if (walk.elapsed < 0) {
+    const t = 1 + walk.elapsed / walk.pivot;
+    p.yaw = walk.yaw + walk.turn * ease(t);
+    p.turn = clamp(walk.turn, -1, 1) * Math.sin(Math.PI * t);
+    p.weight = actor.traits.hop ? 0 : Math.abs(p.turn) * 0.62;
+    p.cycle = t * walk.pivot * 1.8;
+    p.roll = -0.035 * p.turn;
+    return;
+  }
+  p.yaw = walk.yaw + walk.turn;
+  p.turn = 0;
+  const time = Math.min(1, walk.elapsed / walk.duration);
+  let t = ease(time);
+  if (actor.traits.hop) {
+    // Settle between bounds. Feet gather just before take-off and reach
+    // forward for landing, with no horizontal drift while on the ground.
+    const beat = time * walk.cycles, hop = Math.floor(beat);
+    const flight = clamp((beat - hop - 0.1) / 0.8, 0, 1);
+    t = (hop + ease(flight)) / walk.cycles;
+    p.cycle = flight;
+    p.weight = 4 * flight * (1 - flight);
+    p.y = actor.traits.hop * p.weight;
+    p.pitch = 0.33 * (2 * flight - 1) * p.weight;
+    p.roll = 0;
+  } else {
+    p.cycle = walk.cycles * t;
+    p.weight = Math.min(1, 8 * time * (1 - time));
+    const step = p.cycle * Math.PI * 2;
+    p.y = 0.009 * p.weight * Math.sin(step) ** 2;
+    p.roll = 0.033 * p.weight * Math.sin(step);
+  }
   const x = walk.start.x + (walk.end.x - walk.start.x) * t;
   const z = walk.start.z + (walk.end.z - walk.start.z) * t;
   // Another walker may have moved into the path since it was planned.
@@ -132,12 +163,10 @@ function move(actor, dt) {
   }
   p.x = x;
   p.z = z;
-  const phase = walk.strides * t * Math.PI;
-  p.y = actor.hops ? 0.131 * Math.abs(Math.sin(phase)) : 0.036 * Math.abs(Math.sin(2 * phase));
-  p.roll = (actor.hops ? 0.024 : 0.047) * Math.sin(2 * phase);
-  if (walk.t === 1) {
+  if (time === 1) {
     actor.walk = null;
     if (walk.food) {
+      actor.meal = walk.food;
       actor.heart = 1;
       actor.wait = 2.4;
       actor.cooldown = 9 + random(actor) * 5;
@@ -176,7 +205,10 @@ export class Wildlife {
         actor.phase = old.phase;
         if (actor.feeders?.length) {
           actor.cooldown = old.cooldown;
-          actor.heart = old.heart;
+          if (old.heart) {
+            actor.meal = actor.feeders.find(q => !distance(q, old.meal));
+            if (actor.meal) actor.heart = old.heart;
+          }
         }
         // A newly placed feeder can interrupt a stroll. A removed or
         // moved feeder cancels the trip even when its old spot is clear.
@@ -203,9 +235,10 @@ export class Wildlife {
       for (const actor of actors) {
         if (actor === current || !distance(actor.pose, actor.home) ||
             distance(actor.pose, current.pose) >= body * 2) continue;
-        Object.assign(actor.pose, point(actor.home.x, actor.home.z), { y: 0, roll: 0 });
+        Object.assign(actor.pose, restingPose(actor.home));
         actor.walk = null;
         actor.heart = 0;
+        actor.meal = null;
         pending.push(actor);
       }
     }

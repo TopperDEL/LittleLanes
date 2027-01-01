@@ -353,14 +353,14 @@ export function simplify(samples, tolerance = 0.18) {
 }
 
 const footprints = {
-  tree: 0.51, animal: 0.85, feeder: 0.62, fairLight: 0.48, stop: 0.65, ride: 1.65, park: 1.4, airfield: 4.18,
+  tree: 0.51, animal: 0.62, feeder: 0.44, fairLight: 0.48, stop: 0.65, ride: 1.65, park: 1.4, airfield: 4.18,
   woodland: 0.85, lightPost: 0.36, nightMarket: 1.36,
 };
 const alpinePlots = [1.65, 1.48, 1.26, 0.6];
 export function radius(type, variant) {
   if (typeof type === 'object') return radius(type.type, type.variant);
   if ((type === 'parking' || type === 'winter') && variant === 0) return 2.45;
-  if (type === 'dig' && variant >= 3) return footprints.animal;
+  if ((type === 'dig' && variant >= 3) || (type === 'woodland' && variant < 6)) return footprints.animal;
   if (type === 'alpine') return alpinePlots[variant] ?? alpinePlots[0];
   return footprints[type] ?? 1.28;
 }

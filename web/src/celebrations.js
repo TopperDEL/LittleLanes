@@ -4,6 +4,11 @@ import { heightAt } from './terrain.js';
 import { waterGap } from './water.js';
 import { railSegments, RAIL_WIDTH } from './rail.js';
 
+function apple(g, { leaves }) {
+  leaves(g, 0xf73f38, 0, 0, 0, 0.16, 0.148, 0.16, 1);
+  leaves(g, 0x4c9d35, 0.026, 0.079, 0, 0.084, 0.036, 0.05).rotation.z = 0.45;
+}
+
 function heart(g, { box, leaves }) {
   const red = 0xff225b;
   box(g, red, 0, -0.05, 0, 0.358, 0.358, 0.123, 0.047).rotation.z = Math.PI / 4;
@@ -61,7 +66,7 @@ function visitors(town, previous, time) {
 // attracting a crowd changes the animal's saved plot or adds a city item.
 export function celebrations(world, batch, parts) {
   const pose = new T.Object3D(), models = new Map();
-  let guests, hearts, groups = [], town;
+  let guests, hearts, apples, groups = [], town;
   function instances(previous, name, model, count) {
     if (previous?.instanceMatrix.count === count) return previous;
     previous?.removeFromParent();
@@ -86,21 +91,43 @@ export function celebrations(world, batch, parts) {
     const animals = town.items.some(o => o.type === 'feeder') ? town.items.filter(o => o.type === 'animal').length : 0;
     guests = instances(guests, 'fair-visitors', crowd, groups.length);
     hearts = instances(hearts, 'happy-hearts', heart, animals + groups.length);
+    apples = instances(apples, 'feeding-apples', apple, animals);
   }
-  function rise(x, y, z, t) {
+  function rise(x, y, z, t, scale = 1) {
     pose.position.set(x + 0.122 * Math.sin(t * 5), y + 0.78 * t, z);
     pose.rotation.set(-1.06, 0, 0.17 * Math.sin(6 * t));
-    pose.scale.setScalar(Math.min(1, t * 7, (1 - t) * 4) * (1 + 0.09 * Math.sin(t * 13)));
+    pose.scale.setScalar(scale * Math.min(1, t * 7, (1 - t) * 4) * (1 + 0.09 * Math.sin(t * 13)));
     pose.updateMatrix();
     hearts.setMatrixAt(hearts.count++, pose.matrix);
+  }
+  function feed(actor, size, ground) {
+    const { pose: p, meal, heart, traits } = actor;
+    const [forward, height] = traits.muzzle;
+    const t = Math.min(1, (1 - heart) * 5);
+    // Bridge the clearance around the trough with a short toss. The apple
+    // reaches the muzzle as the head comes down and shrinks with each bite.
+    const x = p.x + size * forward * Math.sin(p.yaw);
+    const z = p.z + size * forward * Math.cos(p.yaw);
+    const y = ground + size * (height - 0.026 * Math.sin(actor.phase * 14));
+    const start = heightAt(town, meal) + 0.37;
+    pose.position.set(meal.x + (x - meal.x) * t, start + (y - start) * t + 0.76 * t * (1 - t),
+      meal.z + (z - meal.z) * t);
+    pose.rotation.set(0, p.yaw, 2 * Math.PI * t);
+    pose.scale.setScalar(Math.min(1, t * 5, Math.max(0, (heart - 0.2) * 2.2)) * (1 - (1 - size) * t));
+    pose.updateMatrix();
+    apples.setMatrixAt(apples.count++, pose.matrix);
   }
   function step(time, wildlife, liftedId) {
     if (!hearts) return;
     hearts.count = 0;
+    if (apples) apples.count = 0;
     for (const [id, actor] of wildlife.actors) {
       if (!actor.heart || id === liftedId) continue;
       const p = actor.pose;
-      rise(p.x, heightAt(town, p) + (actor.home.variant === 1 ? 1.68 : 1.3), p.z, 1 - actor.heart);
+      const { size } = actor.traits;
+      const ground = heightAt(town, p);
+      if (actor.heart > 0.2) feed(actor, size, ground);
+      rise(p.x, ground + size * (actor.home.variant === 1 ? 1.68 : 1.3), p.z, 1 - actor.heart, 0.72);
     }
     groups.forEach(({ x, y, z, yaw, start }, i) => {
       const phase = (time - start + 0.12) % 3.6;
@@ -114,6 +141,7 @@ export function celebrations(world, batch, parts) {
     });
     if (guests) guests.instanceMatrix.needsUpdate = true;
     if (hearts.count) hearts.instanceMatrix.needsUpdate = true;
+    if (apples?.count) apples.instanceMatrix.needsUpdate = true;
   }
   return { sync, step };
 }

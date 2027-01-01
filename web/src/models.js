@@ -13,6 +13,7 @@ import { waterBadge } from './water-tools.js';
 import { alpine, helicopter, gondola, hiker } from './alpine-models.js';
 import { fenceModel } from './fences.js';
 import { nightMarket, lightPost, garland } from './night-market.js';
+import { animalTraits } from './animal-traits.js';
 import { woodland } from './woodland.js';
 import { construction } from './construction.js';
 import { site, supplies } from './build-site.js';
@@ -338,6 +339,8 @@ export function makeModel(type, variant = 0, season) {
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
   const model = new THREE.Group();
   makers[type](model, variant, parts, season);
+  // Scale at the root so placement, picking and the live herd all match.
+  model.scale.multiplyScalar(type === 'feeder' ? 0.7 : animalTraits(type, variant)?.size ?? 1);
   if (type === 'airfield') {
     const plane = group(model, 0, 0.06, 0);
     plane.name = 'plane';
