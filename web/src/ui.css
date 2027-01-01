@@ -284,3 +284,50 @@ li {
   padding-left: 20px;
   margin-top: 0;
 }
+
+#pack-info {
+  width: min(580px, 94vw);
+  padding: 0 24px 24px;
+}
+#pack-info header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  padding: 18px 0 8px;
+}
+#pack-info h2 {
+  margin: 0;
+  font: 700 32px fredoka, sans-serif;
+}
+#pack-info header button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 26px;
+  box-shadow: none;
+}
+#pack-info h3 {
+  margin: 1.25em 0 0.4em;
+}
+#pack-info details {
+  background: #e8f4fc;
+  padding: 0 16px;
+  border-radius: 17px;
+  margin: 7px 0;
+}
+#pack-info summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 900;
+}
+#pack-info details p {
+  margin: 0;
+  padding: 4px 0 14px;
+}
+#pack-info details b {
+  color: #006853;
+  font-size: 16px;
+}

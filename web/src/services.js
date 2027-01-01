@@ -57,7 +57,19 @@ export class Services {
     this.random = random;
     this.saveConstruction = saveConstruction;
     this.announce = announce;
+    this.setPackFilter();
     this.clear();
+  }
+
+  // Apply on the next sync, including after loading a city. Base vehicles
+  // (bus, police) must not spawn requests from a disabled service pack.
+  setPackFilter(enabled = () => true) {
+    this.available = services.map((_, variant) => {
+      if (variant === buildJob) return enabled('construction');
+      if (variant >= 9) return enabled('ice-cream');
+      if (variant >= 6) return enabled('road-crew');
+      return enabled('city-services');
+    });
   }
 
   clear() {
@@ -93,7 +105,7 @@ export class Services {
     this.depots = [];
     this.sites = new Map();
     for (const item of town.items) {
-      if (item.type !== 'depot') continue;
+      if (item.type !== 'depot' || !this.available[item.variant]) continue;
       const near = access(town, item);
       if (item.variant === buildJob) this.sites.set(item.id, item);
       if (near) this.depots.push({ variant: item.variant, near, at: near.at, item, y: heightAt(town, item) });
@@ -105,7 +117,7 @@ export class Services {
       if (!depot || !cars.some(c => c.id === id)) this.returns.delete(id);
       else Object.assign(trip, { depot, replan: true });
     }
-    this.streetEvents = this.roadCrew ? streetEvents(town) : [];
+    this.streetEvents = this.roadCrew && this.available[6] ? streetEvents(town) : [];
     for (const job of this.streetEvents) {
       const previous = old.get(job.id);
       job.cooldown = previous?.cooldown ?? 0;
@@ -119,10 +131,10 @@ export class Services {
       this.stops.set(job.id, job);
     }
     if (this.spontaneous) {
-      this.neighbourhood.sync(town, this.streetEvents);
+      this.neighbourhood.sync(town, this.streetEvents, this.available);
       for (const place of this.neighbourhood.places) {
         const job = old.get(place.id);
-        if (job) this.stops.set(place.id, Object.assign(job, place));
+        if (job && this.available[job.variant]) this.stops.set(place.id, Object.assign(job, place));
       }
     }
     for (const depot of this.depots) {
@@ -136,6 +148,7 @@ export class Services {
   }
 
   request(place, variant) {
+    if (!this.available[variant]) return;
     const job = { ...place, variant, need: true, age: 0, lifetime: place.site ? Infinity : 34, served: false, servedFor: 0 };
     this.stops.set(job.id, job);
     this.retry = 0;

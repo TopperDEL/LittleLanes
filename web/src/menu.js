@@ -1,6 +1,23 @@
 import { CityLibrary } from './city-library.js';
 import { packs, variants } from './packs.js';
 
+export function tabEnabled(tab, disabledPacks) {
+  return !!tab && (tab.id === 'base' || tab.id === 'water' || !disabledPacks?.includes(tab.id));
+}
+
+// Keep the original indices in every XR action. A pinch can arrive between
+// changing the filter and repainting the buttons, even while the tray is open.
+function tabIndex(tool, choice) {
+  return packs[tool]?.findIndex(tab => choice >= tab.start && choice < tab.start + tab.toys.length);
+}
+
+export function availableChoice(tool, choice, disabledPacks) {
+  const tabs = packs[tool];
+  if (!tabs) return;
+  if (Number.isInteger(choice) && tabEnabled(tabs[tabIndex(tool, choice)], disabledPacks)) return choice;
+  return tabs.find(tab => tabEnabled(tab, disabledPacks))?.start;
+}
+
 export const confirmations = {
   sample: ['Deine Stadt durch die Beispielstadt ersetzen?', 'Platz wählen'],
   restore: ['Den Stand vom Spielstart laden?', 'Laden'],
@@ -34,6 +51,24 @@ export class BuildMenu {
     return !['build', 'models', 'road'].includes(this.page);
   }
 
+  openPack(id) {
+    if (this.room.locked || this.modal) return false;
+    const { tool, choices, disabledPacks } = this.api.state();
+    for (const [category, tabs] of Object.entries(packs)) {
+      const first = tabs.find(tab => tab.id === id);
+      if (!tabEnabled(first, disabledPacks)) continue;
+      // Stadtdienst and Musikstraße each span two separate tabs.
+      const selected = choices[category];
+      const index = tabs[tabIndex(category, selected)]?.id === id ? selected : first.start;
+      if (tool !== category) this.api.setTool(category);
+      if (selected !== index) this.api.choose(index);
+      this.page = 'models';
+      this.tab = tabIndex(category, index);
+      return true;
+    }
+    return false;
+  }
+
   // A location can be recovered or lost while a dialog is open.
   sync() {
     if (this.room.locked !== this.locked) {
@@ -41,6 +76,17 @@ export class BuildMenu {
       if (!['settings', 'depth', 'cities', 'town'].includes(this.page)) this.close();
     }
     if (this.pending === 'relocate' && !this.room.canMove) this.close();
+    if (this.page === 'models') {
+      const { tool, choices, disabledPacks } = this.api.state();
+      const index = availableChoice(tool, choices[tool], disabledPacks);
+      if (index === undefined) {
+        this.close();
+        if (packs[tool]) this.api.setTool('road');
+        return;
+      }
+      if (index !== choices[tool]) this.api.choose(index);
+      if (!tabEnabled(packs[tool][this.tab], disabledPacks)) this.tab = tabIndex(tool, index);
+    }
   }
 
   place(hit) {
@@ -136,7 +182,7 @@ export class BuildMenu {
       return;
     }
     if (room.locked) return;
-    const { tool } = api.state();
+    const { tool, choices, disabledPacks } = api.state();
     if (action.startsWith('mode:') && this.page === 'road' && tool === 'road') {
       api.roadMode(action.slice(5));
       return this.close();
@@ -187,17 +233,19 @@ export class BuildMenu {
         return api.setTool(tool === 'erase' ? 'road' : 'erase');
     }
     if (Object.hasOwn(variants, action)) {
+      const selected = availableChoice(action, choices[action], disabledPacks);
+      if (selected === undefined) return;
       this.page = tool === action && this.page === 'models' ? 'build' : 'models';
       if (tool !== action) api.setTool(action);
-      const selected = api.state().choices[action];
-      this.tab = packs[action].findLastIndex((tab) => tab.start <= selected);
+      if (selected !== choices[action]) api.choose(selected);
+      this.tab = tabIndex(action, selected);
     } else if (action.startsWith('tab:') && this.page === 'models') {
       const index = Number(action.slice(4));
-      if (packs[tool]?.[index]) this.tab = index;
+      if (tabEnabled(packs[tool]?.[index], disabledPacks)) this.tab = index;
     } else if (action.startsWith('model:') && this.page === 'models') {
       const index = Number(action.slice(6));
-      const tab = packs[tool][this.tab];
-      if (!tab.toys[index - tab.start]) return;
+      const tab = packs[tool]?.[this.tab];
+      if (!tabEnabled(tab, disabledPacks) || !tab.toys[index - tab.start]) return;
       api.choose(index);
       this.close();
     }

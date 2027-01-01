@@ -1,7 +1,7 @@
 # Little Lanes – Vom ersten Straßenring zur Spielstadt
 
-**Entwurf für den Spieltest · 31. Dezember 2026**
-Jetzt sind alle eingebauten Inhalte ohne Anmeldung zugänglich. Die folgenden Beträge sind Vorschläge für spätere Einmalkäufe in Deutschland. Es gibt noch keinen Shop.
+**Entwurf für den Spieltest · 1. Januar 2027**
+Jede XR-Sitzung startet mit allen 20 Zusatzpacks. Eine Anmeldung ist nicht nötig. Die folgenden Beträge sind Vorschläge für spätere Einmalkäufe in Deutschland. Es gibt noch keinen Shop.
 
 ## Was kostet die erste Stadt?
 
@@ -60,7 +60,7 @@ Die ersten drei Sets zusammen könnten als **Stadtstarter** für 2,49 € erhäl
 
 Schon eine Straße mit Platz am Rand reicht aus. Sobald Häuser, Läden oder Spielplätze an einer Straße liegen, erscheinen die Sprechblasen bevorzugt dort. Die Wünsche wechseln sich ab, auch wenn gerade kein passendes Fahrzeug unterwegs ist. Bis zu drei Wünsche sind gleichzeitig sichtbar. Wer lieber weiterbaut, kann alle vorbeiziehen lassen. Es gibt keine Strafe.
 
-Sobald ein passendes Fahrzeug verfügbar ist und das Ziel über die Straßen erreichen kann, fährt es selbstständig dorthin. Ein grüner Haken bestätigt die Hilfe. Die passende Station im selben Register ermöglicht eine Rückfahrt. Eine neue Bitte hat Vorrang. Auch Bus und Polizei aus **Verkehr → Garage** helfen bereits im Grundspiel.
+Sobald ein passendes Fahrzeug verfügbar ist und das Ziel über die Straßen erreichen kann, fährt es selbstständig dorthin. Ein grüner Haken bestätigt die Hilfe. Die passende Station im selben Register ermöglicht eine Rückfahrt. Eine neue Bitte hat Vorrang. Bei aktivem **Stadtdienst** helfen auch Bus und Polizei aus **Verkehr → Garage** mit.
 
 | Unter Dienste | Was sieht man? | Wer kommt? | Optionale Rückfahrt | Spätere Vertiefung |
 | --- | --- | --- | --- | --- |
@@ -76,7 +76,11 @@ In **Dienste → Baustelle** fordert der gesetzte Bauplatz sein Material selbst 
 
 ## So lässt sich die erste Serie testen
 
-**Ohne Headset** bietet „Probefahrt“ die Auswahl zwischen Stadtfest, Hafeninsel, Winterdorf und Alpenbahn. Beim Stadtfest teilen sich zwölf Fahrzeuge einen Rundkurs. Acht davon können bei Bedarf aushelfen. Auf der Hafeninsel bringen Ballons Pakete zu zwei Landematten und die Autofähre pendelt zwischen zwei getrennten Straßen. Im Winterdorf die Musik einschalten und zuhören, wie vier Instrumente die Klangfelder spielen. Die Alpenbahn zeigt eine Seilbahn am Hang, eine Hütte und beide Züge auf einem gemeinsamen Rundkurs. Unter „Spielzeug ansehen“ lassen sich 139 Vorschauen drehen. Davon gehören 19 zum Grundspiel und 120 zu den zwanzig Erweiterungen. Am Menüständer in XR gibt es 138 Einträge, denn Doppeldecker und Jet teilen sich dort das Werkzeug „Landebahn“. Beide Menüs verwenden dieselben fünf Bereiche **Verkehr**, **Dienste**, **Stadt**, **Natur** und **Freizeit**.
+**Ein Pack isoliert prüfen.** Nur auf `/test/pr-N/` und `localhost` erscheint in XR rechts neben dem Menü das Testpanel. Kategorie wählen und den Packnamen antippen. Das Panel erklärt den Inhalt und die Spielmechanik. **Nur dieses Pack** aktiviert das gewählte Pack, schaltet die übrigen aus und öffnet die Bauauswahl. **Zum Bauen** aktiviert das Pack bei Bedarf und öffnet die Auswahl, ohne die anderen Schalter zu ändern. Einzelne Packs mit **An** und **Aus** kombinieren. Für den Vergleich **Alle aus** und danach **Alle an** wählen. Das Grundspiel einschließlich der Gewässer bleibt verfügbar. Das Panel lässt sich einklappen und über **Packs** wieder öffnen.
+
+**Spielstand prüfen.** Eine Fähre bauen, **Hafen** ausschalten und speichern. Die Fähre verschwindet und fährt nicht mehr. Die Anleger bleiben reserviert. Nach dem Neustart sind alle Packs wieder aktiv und die Fähre ist noch da. Die Schalter gelten nur für die laufende XR-Sitzung. Probefahrten sind davon unabhängig.
+
+**Ohne Headset** bietet „Probefahrt“ die Auswahl zwischen Stadtfest, Hafeninsel, Winterdorf und Alpenbahn. Beim Stadtfest teilen sich zwölf Fahrzeuge einen Rundkurs. Acht davon können bei Bedarf aushelfen. Auf der Hafeninsel bringen Ballons Pakete zu zwei Landematten und die Autofähre pendelt zwischen zwei getrennten Straßen. Im Winterdorf die Musik einschalten und zuhören, wie vier Instrumente die Klangfelder spielen. Die Alpenbahn zeigt eine Seilbahn am Hang, eine Hütte und beide Züge auf einem gemeinsamen Rundkurs. Unter „Spielzeug ansehen“ lassen sich 139 Vorschauen drehen. Davon gehören 19 zum Grundspiel und 120 zu den zwanzig Erweiterungen. Mit allen Packs gibt es am Menüständer in XR 138 Einträge, denn Doppeldecker und Jet teilen sich dort das Werkzeug „Landebahn“. Beide Menüs verwenden dieselben fünf Bereiche **Verkehr**, **Dienste**, **Stadt**, **Natur** und **Freizeit**.
 
 **Im Headset** lassen sich alle vier Vorführstädte unter **Zahnrad → Probefahrten** frei platzieren. Die eigene Stadt bleibt erhalten. Für einen eigenen Test eine Straße mit Abzweig zeichnen. Erst einmal zusehen, wie die Wünsche auch ohne Fahrzeuge auftauchen und verschwinden. Dann ein Haus an die abzweigende Straße setzen, mit ein paar Autolängen Abstand zur Kreuzung. Sobald ein Briefumschlag erscheint, unter **Dienste → Alltag** das Postauto auswählen und auf die Straße setzen. Fährt es zum Briefumschlag und erscheint der Haken auch ohne Postamt? Jetzt ein Postamt ergänzen und bei der nächsten Abholung die Rückfahrt beobachten.
 

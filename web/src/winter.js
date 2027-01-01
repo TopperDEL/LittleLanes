@@ -423,7 +423,9 @@ export function winterView(world, batch, kit) {
     for (const [id, job] of stops) {
       if (job.variant !== 7 || job.car == null || loaded.has(id)) continue;
       loaded.set(id, job.car);
-      state.credits = Math.min(3, state.credits + 1);
+      // Remember the load even when the hill is hidden, so enabling the
+      // winter pack mid-trip cannot earn a lap for an earlier pickup.
+      if (hills.length) state.credits = Math.min(3, state.credits + 1);
     }
   }
 

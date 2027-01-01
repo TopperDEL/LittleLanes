@@ -1,7 +1,7 @@
 import { Raycaster, Vector3 } from 'three';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BuildMenu } from '../src/menu.js';
+import { availableChoice, BuildMenu } from '../src/menu.js';
 import { makeToolbar } from '../src/toolbar.js';
 import { defaultChoices, packs, variants } from '../src/packs.js';
 import { demo } from '../src/map.js';
@@ -359,6 +359,147 @@ test('a late selection from a hidden tab cannot change the active toy', () => {
   assert.equal(menu.page, 'models');
   menu.choose('model:10');
   assert.equal(state.choices.car, 10);
+});
+
+const packIds = [...new Set(Object.values(packs).flat().map(tab => tab.id))]
+  .filter(id => id !== 'base' && id !== 'water');
+
+test('solo mode leaves the base tools, opens each pack and preserves the global model indices', () => {
+  const { state, menu } = setup();
+  for (const id of packIds) {
+    state.disabledPacks = packIds.filter(other => other !== id);
+    for (const [tool, tabs] of Object.entries(packs)) {
+      for (const tab of tabs) {
+        const enabled = ['base', 'water', id].includes(tab.id);
+        for (let i = tab.start; i < tab.start + tab.toys.length; i++) {
+          assert.equal(availableChoice(tool, i, state.disabledPacks) === i, enabled);
+        }
+      }
+    }
+    assert.ok(menu.openPack(id));
+    const active = packs[state.tool][menu.tab];
+    assert.equal(active.id, id);
+    const last = active.start + active.toys.length - 1;
+    menu.choose('model:' + last);
+    assert.equal(state.choices[state.tool], last);
+    assert.equal(menu.page, 'build');
+    assert.ok(menu.openPack(id));
+    assert.equal(state.choices[state.tool], last);
+    for (const other of state.disabledPacks) assert.equal(menu.openPack(other), false);
+  }
+});
+
+test('with no add-ons the bar has no blank slots or hidden category hit targets, and water remains available', t => {
+  const { tap, hit, state, labels, draw, menu } = canvasUI(t);
+  state.disabledPacks = [...packIds, 'base', 'water'];
+  draw();
+  assert.deepEqual(labels.slice(0, 6), ['Straße', 'Verkehr', 'Stadt', 'Natur', 'Radierer', 'Zurück']);
+  assert.ok(!labels.includes('Dienste') && !labels.includes('Freizeit'));
+  for (const [i, tool] of ['road', 'car', 'house', 'tree'].entries()) {
+    assert.equal(hit(21 + (i + 0.5) * 345, 525), tool);
+  }
+  assert.equal(hit(1504, 528), 'erase');
+  menu.choose('service');
+  menu.choose('play');
+  assert.equal(state.tool, 'road');
+  tap(1228, 525);
+  assert.deepEqual(labels.slice(6, 8), ['Bäume', 'Gewässer']);
+  assert.equal(hit(680, 54), 'tab:0');
+  assert.equal(hit(1120, 54), 'tab:4');
+  tap(1120, 54);
+  tap(970, 190);
+  assert.deepEqual(variants.tree[state.choices.tree], ['water', 0, 'Fluss']);
+  state.disabledPacks = [];
+  draw();
+  assert.equal(hit(categoryX.service, 525), 'service');
+  assert.equal(hit(categoryX.play, 525), 'play');
+});
+
+test('switches repaint open trays and ignore stale pinches on a previously visible tab or model', t => {
+  const { hit, state, labels, draw, menu } = canvasUI(t);
+  menu.choose('car');
+  draw();
+  assert.ok(labels.includes('Stadtflitzer'));
+  state.disabledPacks = ['city-cars'];
+  draw(); // all other state, including the selected model, stays unchanged
+  assert.ok(!labels.includes('Stadtflitzer'));
+  assert.equal(hit(545, 54), 'tab:2');
+  menu.choose('tab:1');
+  assert.equal(menu.tab, 0);
+  menu.choose('tab:2');
+  const track = packs.car[2].start;
+  state.disabledPacks.push('railway');
+  menu.choose('model:' + track);
+  assert.equal(state.choices.car, 0);
+  assert.equal(menu.page, 'models');
+  menu.sync();
+  draw();
+  assert.equal(menu.tab, 0);
+  assert.ok(labels.includes('Flitzer') && !labels.includes('Gleis'));
+  assert.equal(hit(1070, 190), 'model:2');
+  menu.choose('model:' + track);
+  assert.equal(state.choices.car, 0);
+});
+
+test('a remaining service replaces a disabled first choice and losing the whole section returns to road', t => {
+  const { tap, state, labels, draw, menu } = canvasUI(t);
+  state.disabledPacks = ['city-services', 'construction'];
+  draw();
+  tap(categoryX.service, 525);
+  assert.ok(labels.includes('Eiswagen'));
+  assert.ok(!labels.includes('Alltag') && !labels.includes('Notruf'));
+  assert.equal(menu.tab, 2);
+  assert.equal(state.choices.service, packs.service[2].start);
+  state.disabledPacks.push('ice-cream');
+  menu.sync();
+  draw();
+  assert.equal(menu.tab, 3);
+  assert.ok(labels.includes('Kehrmaschine'));
+  assert.equal(state.choices.service, packs.service[3].start);
+  state.disabledPacks.push('road-crew');
+  menu.sync();
+  draw();
+  assert.equal(state.tool, 'road');
+  assert.equal(menu.page, 'build');
+  assert.ok(!labels.includes('Dienste'));
+});
+
+test('opening a multi-tab pack remembers its instrument car, but cannot interrupt a dialog or a lost anchor', t => {
+  const { tap, menu, labels, draw, state, hit } = canvasUI(t);
+  state.disabledPacks = packIds.filter(id => id !== 'music-road');
+  assert.ok(menu.openPack('music-road'));
+  draw();
+  assert.deepEqual(labels.slice(7, 9), ['Musikstraße', 'Musikautos']);
+  assert.equal(hit(680, 54), 'tab:3');
+  assert.equal(hit(1120, 54), 'tab:4');
+  tap(1120, 54);
+  tap(770, 190);
+  menu.choose('road');
+  assert.ok(menu.openPack('music-road'));
+  assert.equal(menu.tab, 4);
+  assert.deepEqual(variants.play[state.choices.play], ['car', 26, 'Glocke']);
+  menu.choose('settings');
+  assert.equal(menu.openPack('music-road'), false);
+  assert.equal(menu.page, 'settings');
+  menu.close();
+  state.locked = true;
+  assert.equal(menu.openPack('music-road'), false);
+  assert.equal(menu.page, 'build');
+});
+
+test('solo hints for winter and dinosaurs never require a hidden tool', t => {
+  const { state, menu, labels, draw } = canvasUI(t);
+  state.disabledPacks = ['road-crew', 'farm-animals'];
+  menu.openPack('winter');
+  menu.close();
+  draw();
+  assert.match(labels.join(' '), /Lift/);
+  assert.doesNotMatch(labels.join(' '), /Geräumter/);
+  menu.openPack('dinosaurs');
+  menu.choose('model:' + (packs.play[menu.tab].start + 3));
+  draw();
+  assert.match(labels.join(' '), /Dinos/);
+  assert.doesNotMatch(labels.join(' '), /Zaun/);
 });
 
 test('the open pack tour stays modal and always goes back without replacing the town', () => {

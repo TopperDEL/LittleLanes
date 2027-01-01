@@ -10,13 +10,23 @@ export class Neighbourhood {
   constructor(random) {
     this.random = random;
     this.places = [];
+    this.resetDraw(kinds);
+  }
+
+  resetDraw(choices) {
+    this.kinds = choices;
     this.delay = 3;
     this.preferFleet = true;
     this.bag = [];
+    this.last = undefined;
   }
 
-  sync(town, streetEvents) {
-    this.places = needPlaces(town, streetEvents);
+  sync(town, streetEvents, available) {
+    const next = available ? kinds.filter(k => available[k]) : kinds;
+    // A changed selection starts a fresh draw. Ordinary edits (including
+    // adding a responding vehicle) keep the active bag and timer.
+    if (next.length !== this.kinds.length || next.some((k, i) => k !== this.kinds[i])) this.resetDraw(next);
+    this.places = next.length ? needPlaces(town, streetEvents) : [];
   }
 
   step(dt, stops, cars, serves) {
@@ -26,12 +36,12 @@ export class Neighbourhood {
     const residents = active.filter(job => !job.site);
     if (residents.length >= Math.min(3, Math.ceil(this.places.length / 3))) return;
     const free = this.places.filter(p => !active.some(q => distance(p, q) < 3 || distance(p.at, q.at) < 2));
-    const possible = kinds.filter(k => !residents.some(job => job.variant === k) && free.some(p => p.kinds.includes(k)));
+    const possible = this.kinds.filter(k => !residents.some(job => job.variant === k) && free.some(p => p.kinds.includes(k)));
     if (!possible.length) return;
     const pick = list => list[Math.floor(this.random() * list.length)];
     let available = this.bag.filter(k => possible.includes(k));
     if (!available.length) {
-      this.bag = [...kinds];
+      this.bag = [...this.kinds];
       available = possible;
     }
     // Give a newly started fleet something to do early on. Every other

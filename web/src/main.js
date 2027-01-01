@@ -2,6 +2,8 @@ import { connections, layoutError, roadEdit } from './connections.js';
 import { joinGuide } from './join-guide.js';
 import { pickToy, rotatable, turnGuide } from './placement.js';
 import { site } from './site.js';
+import { packIds, syncPackTraffic, visibleTown } from './pack-filter.js';
+import { availableChoice } from './menu.js';
 import {
   heightAt, addTerrain, addSummit, hitTerrain, terrainGuide,
 } from './terrain.js';
@@ -179,6 +181,8 @@ function start() {
     if (!$('toast').textContent) notify(msg, 2000);
     tone(620);
   }, save);
+  let disabledPacks = [], visible = town;
+  const enabled = id => !disabledPacks.includes(id);
   const current = () => variants[tool]?.[models[tool]];
   let traffic, land, drag, roadStart, stats;
   let drawing = profile(),
@@ -267,7 +271,7 @@ function start() {
   }
   function handle(p) {
     ring.visible = !!p;
-    if (p) ring.position.set(p.x, (p.y ?? heightAt(town, p)) + 0.056, p.z);
+    if (p) ring.position.set(p.x, (p.y ?? heightAt(visible, p)) + 0.056, p.z);
   }
   const guides = [];
   function preview(points, width = roadWidth(drawing) - 0.26) {
@@ -325,7 +329,10 @@ function start() {
     notify('');
   }
 
-  function rebuild(resetCars = true, terrain = true, layout = town) {
+  function rebuild(resetCars = true, terrain = true, source = town) {
+    // The four guided tours intentionally run their full independent scenes.
+    const layout = trial ? source : visibleTown(source, disabledPacks);
+    if (!sample) visible = layout;
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
@@ -339,7 +346,7 @@ function start() {
     }
     if (!resetCars && terrain) traffic.syncRails(layout);
     if (!sample) routes.sync(layout, traffic.cars);
-    stats = usageLabel(layout, traffic.cars.length);
+    stats = usageLabel(source, traffic.cars.length);
     for (const [id, obj] of vehicles) {
       if (!traffic.cars.some((c) => c.id === id)) {
         world.remove(obj);
@@ -388,7 +395,24 @@ function start() {
       tone();
     }
   }
+  function setPacks(ids) {
+    if (sample) return;
+    const next = packIds.filter(id => ids.includes(id));
+    if (next.length === disabledPacks.length && next.every(id => !enabled(id))) return;
+    cancel();
+    disabledPacks = next;
+    for (const id of Object.keys(models)) {
+      const index = availableChoice(id, models[id], disabledPacks);
+      if (index !== undefined) models[id] = index;
+      else if (tool === id) tool = 'road';
+    }
+    routes.setPackFilter(enabled);
+    const keepTraffic = syncPackTraffic(traffic, visible, visibleTown(town, disabledPacks));
+    rebuild(!keepTraffic);
+    tone(400);
+  }
   function setTool(id) {
+    if (variants[id] && availableChoice(id, models[id], disabledPacks) === undefined) return;
     cancel();
     selected = null;
     markSelection();
@@ -401,7 +425,7 @@ function start() {
     tone(350);
   }
   function choose(i) {
-    if (!variants[tool]?.[i]) return;
+    if (!variants[tool]?.[i] || availableChoice(tool, i, disabledPacks) !== i) return;
     showConnections(null);
     hideGhost();
     cancelPosts();
@@ -505,7 +529,7 @@ function start() {
       ghost.castShadow = false;
       world.add(ghost);
     }
-    ghost.position.set(b.x, heightAt(town, b), b.z);
+    ghost.position.set(b.x, heightAt(visible, b), b.z);
     ghost.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
     ghostPaint.color.set(error ? 0xff4444 : 0xffffff);
   }
@@ -518,7 +542,7 @@ function start() {
         cablePost = batch(makeModel('alpine', 3));
         world.add(cablePost);
       }
-      cablePost.position.set(start.x, heightAt(town, start), start.z);
+      cablePost.position.set(start.x, heightAt(visible, start), start.z);
       cablePost.visible = !start.pair;
       cableStart = start;
       tone(335);
@@ -637,7 +661,7 @@ function start() {
     }
     showConnections(null);
     if (sculpting()) {
-      if (p && validPoint(p)) mountainBrush.show(town, current()[1], [p]);
+      if (p && validPoint(p)) mountainBrush.show(visible, current()[1], [p]);
       else mountainBrush.hide();
       return;
     }
@@ -706,7 +730,7 @@ function start() {
       return;
     }
     if (obj.type === 'alpine' && obj.variant === 1) {
-      const draft = { ...town, terrain: town.terrain?.slice() };
+      const draft = { ...visible, terrain: visible.terrain?.slice() };
       const ok = !addSummit(draft, obj);
       ghost.position.set(p.x, heightAt(draft, p) + 0.05, p.z);
       ghost.rotation.y = obj.yaw;
@@ -717,7 +741,7 @@ function start() {
     const ok = brush ? town.items.some(o => o.type === 'dig' && o.variant === 0 && distance(p, o) <= 1.28) :
       isCar ? onRoad(hit, 0.31) : (!lightStart || fitsGarland(lightStart, obj));
     ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
-    ghost.position.set(p.x, 0.06 + (isCar ? 0 : heightAt(town, p)), p.z);
+    ghost.position.set(p.x, 0.06 + (isCar ? 0 : heightAt(visible, p)), p.z);
     if (isCar && ok) {
       const dx = hit.b.x - hit.a.x,
         dz = hit.b.z - hit.a.z;
@@ -747,40 +771,43 @@ function start() {
         next.cars = next.cars.filter((c) => c.id !== car.id);
         return edit(next, false, false);
       }
-      const i = pickToy(next.items, land.animals, p);
-      if (i !== -1) {
+      // A hidden toy must not intercept the eraser. A visible item's index
+      // in the complete town can differ from its position in the view.
+      const picked = pickToy(visible.items, land.animals, p);
+      if (picked !== -1) {
+        const i = town.items.indexOf(visible.items[picked]);
         const item = next.items[i];
         if (!removeCablePost(next, item)) removeToy(next, i);
         return edit(next, item.type === 'parking' && item.variant === 0);
       }
-      const note = hitNote(next, p);
+      const note = hitNote(visible, p);
       if (note >= 0) {
         next.notes.splice(note, 1);
         return edit(next, false);
       }
-      const ferry = hitFerry(next, p);
+      const ferry = hitFerry(visible, p);
       if (ferry >= 0) {
         next.ferries.splice(ferry, 1);
         return edit(next);
       }
-      const ship = hitFreighter(next, p);
+      const ship = hitFreighter(visible, p);
       if (ship >= 0) {
         next.freighters.splice(ship, 1);
         return edit(next, false);
       }
-      const fence = hitFence(next, p);
+      const fence = hitFence(visible, p);
       if (fence >= 0) {
         next.fences.splice(fence, 1);
         return edit(next, false);
       }
       const hit = nearest(next, p);
-      if (removeTrain(next, p, traffic.rail)) return edit(next);
-      const hill = hitTerrain(next, p);
+      if (visible.rails && removeTrain(next, p, traffic.rail)) return edit(next);
+      const hill = hitTerrain(visible, p);
       if (hill >= 0) {
         next.terrain.splice(hill, 1);
         return edit(next, false);
       }
-      if ((!onRoad(hit) || hit.edge.structure === 'tunnel') && removeRail(next, p)) return edit(next);
+      if (visible.rails && (!onRoad(hit) || hit.edge.structure === 'tunnel') && removeRail(next, p)) return edit(next);
       const water = hitWater(next, p);
       if (water >= 0 && (!onRoad(hit) || hit.edge.structure === 'tunnel')) {
         next.water.splice(water, 1);
@@ -838,7 +865,7 @@ function start() {
             world.add(post);
           }
           post.visible = true;
-          post.position.set(obj.x, heightAt(town, obj), obj.z);
+          post.position.set(obj.x, heightAt(visible, obj), obj.z);
           lightStart = obj;
           return notify('Wähle den zweiten Pfosten. Rot heißt, er passt hier nicht.');
         }
@@ -860,7 +887,8 @@ function start() {
       edit(next, false);
       if (town !== next) return;
       if (type === 'winter' && variant === 0)
-        notify('Im Winter geht es los. Der Räumwagen unter Dienste → Straßenpflege bringt Extrarunden.');
+        notify(enabled('road-crew') ? 'Im Winter geht es los. Der Räumwagen unter Dienste → Straßenpflege bringt Extrarunden.' :
+          'Im Winter startet die Rodelbahn von selbst.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
       if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))
         notify('Setze eine Landematte als Ziel für die Ballonpost.');
@@ -911,7 +939,7 @@ function start() {
       const { points } = drag;
       if (!cableStart && points.length < 200 && distance(points.at(-1), p) > 0.36) points.push(p);
       if (isCable()) return previewCable([...points, p]);
-      return mountainBrush.show(town, current()[1], [...points, p]);
+      return mountainBrush.show(visible, current()[1], [...points, p]);
     }
     if (drag && current()?.[0] === 'fence')
       return preview([fenceStart ?? snapFence(town, drag.start), snapFence(town, p)], 0.15);
@@ -970,6 +998,7 @@ function start() {
     up,
     cancel,
     setTool,
+    setPacks,
     choose,
     undo,
     redo,
@@ -978,7 +1007,7 @@ function start() {
     hover,
     unsupported,
     terrainHit(raycaster) {
-      if (!town.terrain?.length || sample || joinKind()) return;
+      if (!visible.terrain?.length || sample || joinKind()) return;
       const ground = world.getObjectByName('terrain');
       return ground && raycaster.intersectObject(ground, false)[0]?.point;
     },
@@ -1104,6 +1133,8 @@ function start() {
       return true;
     },
     begin() {
+      disabledPacks = [];
+      routes.setPackFilter(enabled);
       routes.clear();
       cancel();
       tool = 'road';
@@ -1154,6 +1185,7 @@ function start() {
       occupied: occupied(town),
       hasSave: occupied(saved),
       choices: models,
+      disabledPacks,
       trialTours: trial?.routes.completed,
       trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,

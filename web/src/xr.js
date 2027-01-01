@@ -6,6 +6,8 @@ import { menuStand } from './menu-stand.js';
 import { createOcclusion, requestAR } from './occlusion.js';
 import { BuildMenu } from './menu.js';
 import { makeToolbar } from './toolbar.js';
+import { makePackPanel } from './pack-panel.js';
+import { site } from './site.js';
 import * as THREE from 'three';
 
 // Avoid projecting almost horizontal rays to remote points. This range
@@ -60,6 +62,8 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
   const toolbar = makeToolbar();
   const input = new HandInput();
   const menu = new BuildMenu(api, room, depth, () => session.end());
+  const panel = site.packTest ? makePackPanel(api, menu) : null;
+  if (panel) toolbar.mesh.add(panel.mesh);
   const pointer = makePointer();
   const stand = menuStand(toolbar.mesh);
   const { pose: seat } = stand;
@@ -150,7 +154,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       if (draw) pointer.draw(ray, target?.distanceTo(ray.origin), true);
       return { ui: true, target };
     }
-    const hit = !drag && stand.root.visible && toolbar.hit(raycaster);
+    const hit = !drag && stand.root.visible && (panel?.hit(raycaster) ?? toolbar.hit(raycaster));
     if (hit) {
       const action = hit.action;
       if (action !== undefined) {
@@ -224,6 +228,10 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       return;
     }
     if (hit?.ui) {
+      if (hit.action?.startsWith('packs:')) {
+        feedback = null;
+        return panel.choose(hit.action);
+      }
       if (hit.action) {
         const description = menu.choose(hit.action);
         feedback =
@@ -326,6 +334,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       events.abort();
       cancel();
       scene.remove(...overlays);
+      panel?.dispose();
       stand.dispose();
       toolbar.dispose();
       pointer.group.traverse((child) => {
@@ -377,7 +386,10 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     state.depth = depth;
     state.height = room.height;
     const hint = menu.modal ? feedback?.text : room.hint || feedback?.text || state.message;
-    if (toolbar.mesh.visible) toolbar.paint(state, menu, hover, hint);
+    if (toolbar.mesh.visible) {
+      toolbar.paint(state, menu, hover, hint);
+      panel?.paint(state, hit?.action);
+    }
   };
 }
 
