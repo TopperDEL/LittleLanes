@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { blank, point, addPath, onRoad, nearest, distance } from '../src/map.js';
 import { batch } from '../src/land.js';
+import { makeModel } from '../src/models.js';
 import { toggleSignal, pruneSignals, signalDisplay } from '../src/signals.js';
 
 function crossing(tee = false) {
@@ -60,12 +61,21 @@ test('one town batch and one self-lit lens mesh reflect all incoming phases from
   display.step(5.8);
   assert.ok(top().every(c => c === red));
   display.step(7);
+  const roof = new T.Box3().setFromObject(makeModel('car', 0), true).max.y;
   for (let i = 0; i < lens.count; i += 4) {
     const matrix = new T.Matrix4(), p = new T.Vector3();
     lens.getMatrixAt(i + 3, matrix);
     p.setFromMatrixPosition(matrix);
     assert.ok(!onRoad(nearest(town, p)));
-    assert.ok(p.y > 1.8);
+    assert.ok(p.y > roof * 1.8 && p.y < roof * 2.2);
+    let previous = p;
+    for (let j = 0; j < 3; j++) {
+      lens.getMatrixAt(i + j, matrix);
+      const center = new T.Vector3().setFromMatrixPosition(matrix);
+      assert.ok(center.y > roof && center.y < previous.y);
+      if (j) assert.ok(distance(center, previous) < 1e-6, 'front lights form a vertical column');
+      previous = center;
+    }
     assert.equal(color(i + 3), Math.abs(p.x) > Math.abs(p.z) ? red : green);
     assert.equal([color(i), color(i + 1), color(i + 2)].filter(c => c === color(i + 3)).length, 1);
   }

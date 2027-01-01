@@ -107,13 +107,15 @@ function mast(root, pole, lenses, start) {
     group.add(mesh);
     return mesh;
   }
-  piece(base, cylinder, dark, 0.061, 0, 0.17, 0.122, 0.17);
-  piece(base, cylinder, silver, 0.578, 0, 0.067, 0.946, 0.067);
-  piece(base, cylinder, gold, 0.183, 0, 0.102, 0.138, 0.102);
-  piece(base, cylinder, dark, 0.779, 0, 0.097, 0.119, 0.097);
+  piece(base, cylinder, dark, 0.033, 0, 0.094, 0.066, 0.094);
+  piece(base, cylinder, silver, 0.35, 0, 0.03, 0.6, 0.03);
+  piece(base, cylinder, gold, 0.096, 0, 0.055, 0.074, 0.055);
+  piece(base, cylinder, dark, 0.61, 0, 0.046, 0.062, 0.046);
+  // The head starts just above a car roof. Keep it upright on the
+  // post and use the separate top light for the view from above.
   const head = new T.Group();
-  head.position.set(0, 1.337, -0.084);
-  head.rotation.x = -0.25;
+  head.position.y = 0.85;
+  head.scale.setScalar(0.45);
   base.add(head);
   piece(head, cube, gold, 0, -0.017, 0.477, 1.037, 0.196);
   piece(head, cube, dark, 0, 0.072, 0.414, 0.977, 0.155);
