@@ -908,3 +908,20 @@ test('the hint changes as a connector appears, snaps or a pinch begins without c
   draw();
   assert.doesNotMatch(labels.join(' '), /Loslassen/);
 });
+
+test('the seasons tab updates the same four slots as the town changes', t => {
+  const { menu, state, draw, labels } = canvasUI(t);
+  menu.openPack('winter');
+  for (const [seasonId, season, figure, tree] of [
+    ['autumn', 'Herbst', 'Kürbisstand', 'Herbstbaum'],
+    ['winter', 'Winter', 'Schneemann', 'Festbaum'],
+    ['spring', 'Frühling', 'Blumenwagen', 'Blütenbaum'],
+    ['summer', 'Sommer', 'Grillstation', 'Apfelbaum'],
+  ]) {
+    Object.assign(state, { seasonId, season });
+    draw();
+    for (const name of ['Jahreszeiten', seasonId === 'winter' ? 'Rodelberg' : 'Sommerrodelbahn', figure, tree])
+      assert.ok(labels.includes(name), name);
+    assert.deepEqual(variants.tree[state.choices.tree].slice(0, 2), ['winter', 0]);
+  }
+});

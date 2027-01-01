@@ -1,6 +1,7 @@
 import { drawCities } from './city-dialog.js';
 import { firstServiceCar, isBuilder, buildJob } from './services.js';
 import * as T from 'three';
+import { seasonalNames } from './winter.js';
 import { makePreviews } from './previews.js';
 import { categories, packs, variants, wayEnabled, wayModes, wayToys } from './packs.js';
 import { availableChoice, confirmations, tabEnabled } from './menu.js';
@@ -42,6 +43,7 @@ export function makeToolbar() {
   const solids = new T.Group();
   const toys = new T.Group();
   const previews = makePreviews();
+  let season;
   const shapes = new Map(),
     paints = new Map();
   const unit = 1 / 1200;
@@ -50,7 +52,7 @@ export function makeToolbar() {
     obj.position.y = (420 - y) * unit;
   }
   function preview(variant, x, y, height, action) {
-    const obj = previews.model(variant, height * unit);
+    const obj = previews.model(variant, height * unit, season);
     place(obj, x, y);
     obj.userData.action = action;
     toys.add(obj);
@@ -272,7 +274,8 @@ export function makeToolbar() {
         active = i === choices[tool];
       button('model:' + i, x, 115, slotWidth, 201, active ? gold : grey);
       preview(v, center, 191, 118, 'model:' + i);
-      text(v[2], center, 276, slotWidth - 26, 35);
+      const name = v[0] === 'winter' && season ? seasonalNames[season][v[1]] : v[2];
+      text(name, center, 276, slotWidth - 26, 35);
       if (active) check(x + slotWidth - 30, 143);
     });
   }
@@ -378,9 +381,13 @@ export function makeToolbar() {
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
         if (type === 'parking' && variant === 0) tip = 'Setze das Parkhaus ans Ende einer Straße mit Gegenverkehr.';
-        if (type === 'winter') tip = state.disabledPacks?.includes('road-crew')
-          ? 'Im Winter läuft der Lift am Rodelberg von allein.'
-          : 'Geräumter Schnee bringt dem Rodelberg Extrarunden.';
+        if (type === 'winter') tip = [
+          state.disabledPacks?.includes('road-crew') ? 'Der Lift läuft das ganze Jahr.' :
+            'Räume Schnee für eine schnelle Runde auf der Rodelbahn.',
+          'Die Hütte verändert sich mit den Jahreszeiten.',
+          'Blumenwagen, Grillstation, Kürbisstand und Schneemann wechseln sich ab.',
+          'Der Baum trägt Blüten, Äpfel, buntes Laub oder Festschmuck.',
+        ][variant];
         if (type === 'music') tip = variant === 5 ? 'Der Glockenturm reagiert auf die Musikstraße.' :
           'Setze eine Klangplatte auf die Straße. Jedes Auto spielt sie.';
         if (type === 'car' && variant >= 26) tip = 'Die Klangplatten findest du unter Freizeit → Musikstraße.';
@@ -661,6 +668,7 @@ export function makeToolbar() {
     ].join('|');
     if (key === previous) return;
     previous = key;
+    season = state.seasonId;
     hover = hovered;
     suggested = guide?.action;
     solids.clear();

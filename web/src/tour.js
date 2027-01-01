@@ -70,13 +70,13 @@ function makeTour(dialog, renderer) {
     routes = new Services(text => { message.textContent = text; });
     if (snow) routes.elapsed = WINTER_TOUR_START;
     town.evening = evening.getAttribute('aria-pressed') === 'true';
-    message.textContent = tour.value === 'alpine' ? 'Verfolge die Gondel vom Tal bis zum verschneiten Gipfel.' :
+    message.textContent = tour.value === 'alpine' ? 'Verfolge die Gondel vom Tal bis zum Gipfel.' :
       snow ? soundHint() : tour.value === 'harbor' ?
       'Beobachte, wie die Fähre die Autos zum anderen Ufer bringt.' :
       'Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.';
     traffic = new Traffic(town, town.cars);
     routes.sync(town, traffic.cars);
-    land.rebuild(town, 0, routes.elapsed);
+    land.rebuild(town, 0, routes.elapsed, routes);
     land.showTraffic(traffic);
     for (const car of traffic.cars) {
       if (!models.has(car.variant)) models.set(car.variant, batch(makeModel('car', car.variant)));

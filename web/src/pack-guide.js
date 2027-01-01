@@ -39,7 +39,7 @@ export const packGuide = {
   'road-crew': {
     title: 'Straßenpflege',
     content: 'Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Sie kümmern sich um Herbstlaub, Schnee und Pannen.',
-    how: 'Ziehe eine Straße. Setze bei Laub die Kehrmaschine ein, bei Schnee den Räumwagen und bei einer Panne den Abschlepper. Die Fahrzeuge finden ihre Ziele selbst.',
+    how: 'Setze bei Laub die Kehrmaschine ein, bei Schnee den Räumwagen. Beide räumen ihre Fahrspur frei. Nach etwa 12 Spielsekunden ist sie wieder bedeckt.',
   },
   construction: {
     title: 'Baustelle',
@@ -77,9 +77,9 @@ export const packGuide = {
     how: 'Setze einen Gipfel. Baue im Tal den Heliport. Der Hubschrauber holt die Person vom Berg. Ziehe die Seilbahn zur Hütte und verlängere sie am Endmast.',
   },
   winter: {
-    title: 'Winter',
-    content: 'Rodelberg mit Förderband, Winterhütte, Schneemann und Festbaum.',
-    how: 'Setze den Rodelberg. Nach 45 Spielsekunden beginnt der erste Winter und die Rodelbahn läuft an. Der Räumwagen aus der Straßenpflege bringt Extrarunden.',
+    title: 'Jahreszeiten',
+    content: 'Rodelberg mit Förderband und Sommerrodelbahn. Hütte, Schneemann und Festbaum verwandeln sich mit den Jahreszeiten.',
+    how: 'Setze den Rodelberg. Er läuft das ganze Jahr. Jede Schneeladung des Räumwagens bringt eine schnelle Runde ab dem nächsten Start. Bis zu drei gelbe Lichter zeigen den Vorrat.',
   },
   fairground: {
     title: 'Jahrmarkt',

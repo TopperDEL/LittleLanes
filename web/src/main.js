@@ -1,6 +1,6 @@
 import { connections, layoutError, roadEdit } from './connections.js';
 import { addMeadow, hitMeadow, meadowGuide } from './meadow.js';
-import { WINTER_TOUR_START, seasonAt, seasonNames } from './seasons.js';
+import { WINTER_TOUR_START, seasonNames } from './seasons.js';
 import { moveMode } from './move-mode.js';
 import { joinGuide } from './join-guide.js';
 import { pickToy, rotatable, turnGuide } from './placement.js';
@@ -343,7 +343,8 @@ function start() {
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
-      land.rebuild(layout, resetCars ? 0 : traffic.time, trial?.routes.elapsed ?? (sample ? 0 : routes.elapsed));
+      const active = trial?.routes ?? (sample ? null : routes);
+      land.rebuild(layout, resetCars ? 0 : traffic.time, active?.elapsed ?? 0, active);
       markSelection();
     }
     if (resetCars) {
@@ -748,8 +749,10 @@ function start() {
     const hit = nearest(town, p),
       obj = plot(p, hit);
     const isCar = obj.type === 'car';
+    if (ghost && obj.type === 'winter' && ghost.userData.season !== land.season) hideGhost();
     if (!ghost) {
-      ghost = batch(makeModel(obj.type, obj.variant));
+      ghost = batch(makeModel(obj.type, obj.variant, land.season));
+      ghost.userData.season = land.season;
       ghost.material = ghostPaint;
       ghost.castShadow = false;
       world.add(ghost);
@@ -937,8 +940,8 @@ function start() {
       edit(next, false);
       if (town !== next) return;
       if (type === 'winter' && variant === 0)
-        notify(enabled('road-crew') ? 'Im Winter geht es los. Der Räumwagen unter Dienste → Straßenpflege bringt Extrarunden.' :
-          'Im Winter startet die Rodelbahn von selbst.');
+        notify(enabled('road-crew') ? 'Der Räumwagen unter Dienste → Straßenpflege bringt schnelle Runden.' :
+          'Die Rodelbahn läuft das ganze Jahr.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
       if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))
         notify('Setze eine Landematte als Ziel für die Ballonpost.');
@@ -1260,7 +1263,8 @@ function start() {
       hasSave: occupied(saved),
       choices: models,
       disabledPacks,
-      season: seasonNames[seasonAt(trial?.routes.elapsed ?? routes.elapsed)],
+      seasonId: land.season,
+      season: seasonNames[land.season],
       trialTours: trial?.routes.completed,
       trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,

@@ -40,7 +40,7 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 5 | Stadtdienst | Unter Notruf und Alltag gibt es sechs Fahrzeuge und die passenden Stationen. Eine Sprechblase an einem Haus oder am Straßenrand ruft ein Fahrzeug herbei, etwa die Feuerwehr oder das Postauto. | 2,49 € |
 | 6 | Jahrmarkt | Riesenrad mit frei hängenden Gondeln, Karussell, Tassenfahrt, Popcornwagen, Luftballons, Zuckerwatte und Ringwerfen. Die drei Fahrgeschäfte laufen, die Stände dienen als Kulisse. | 1,49 € |
 | 7 | Stadtpark | Ententeich, Brunnen, Bank mit Blumenbeet, Picknickdecke, bewegliche Schaukel, Rutsche und Kletterburg. | 0,99 € |
-| 8 | Straßenpflege | Auf den Straßen sammeln sich automatisch Laub und Schnee. Auch Pannenautos erscheinen von selbst. Kehrmaschine, Räumwagen und Abschlepper übernehmen die Einsätze. Mit einem Betriebshof kehren die Fahrzeuge nach dem Einsatz zur Waschhalle zurück. | 1,49 € |
+| 8 | Straßenpflege | Herbstlaub und Winterschnee verteilen sich gleichmäßig auf allen Straßen. Kehrmaschine und Räumwagen hinterlassen freie Spuren, die sich nach und nach wieder füllen. Der Abschlepper holt Pannenautos ab. Mit einem Betriebshof kehren die Fahrzeuge nach dem Einsatz zur Waschhalle zurück. | 1,49 € |
 | 9 | Eisrunde | Ein Eiswagen für alle. Eine Eistüte über dem Spielplatz oder am Straßenrand zeigt, wo jemand wartet. Der Wagen fährt dorthin und kann anschließend zur Eistheke zurückkehren. | 1,49 € |
 | 10 | Baustelle | Kipper, Mischer oder Bagger bringen automatisch Material zum Bauplatz. Nach drei Lieferungen steht das Haus mit Erdgeschoss, Obergeschoss und Dach. Dazu gibt es Drehkran und Bauwagen. | 1,99 € |
 | 11 | Nachtmarkt | Lampions, Laterne, Imbiss, Blumenmarkt, Leuchtreklame und eine Lichterkette zwischen zwei frei gesetzten Pfosten. Abendlicht schaltet beleuchtete Fenster und Lichtschein auf dem Boden ein. | 1,49 € |
@@ -51,7 +51,7 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 16 | Ballonpost | Postballon, Karoballon und Honigbiene liefern Päckchen am Fallschirm. Eine Windfahne lenkt die Flugbahn. Freie Landematten werden abwechselnd bedient. | 1,99 € |
 | 17 | Dinosauriergrabung | Sandfeld, Pinsel, Fossilien und Museum. Aus drei Funden entsteht ein T-Rex-Skelett. Triceratops, Stegosaurus und T-Rex laufen frei oder im Gehege. | 1,99 € |
 | 18 | Hoch hinaus | Ein Parkhaus mit Schranke, Drehaufzug und zwei Etagen ans Ende einer Straße mit Gegenverkehr setzen. Autos fahren selbst hinein und später wieder heraus. Ladesäule und Parkuhr dekorieren die Zufahrt. | 2,99 € |
-| 19 | Winterdienst | Rodelberg mit Förderband, Winterhütte, wachsender Schneemann und leuchtender Festbaum. Im Winter läuft der Lift von allein. Der Räumwagen aus der Straßenpflege verdient mit jeder Ladung eine Extrarunde nach der Saison. | 1,99 € |
+| 19 | Jahreszeiten | Rodelberg mit Förderband und Sommerrodelbahn. Der Schlitten fährt im Winter auf Kufen, sonst auf Rädern. Jede Schneeladung des Räumwagens bringt eine schnellere Runde. Hütte, Schneemann und Festbaum verändern sich mit den Jahreszeiten. | 1,99 € |
 | 20 | Musikstraße | Fünf Töne, ein Trommelfeld, ein schwingender Glockenturm und vier Instrumentenautos. Jedes vorbeifahrende Auto spielt die platzierten Töne. Zwei unterschiedlich lange Ringe ergeben ein wechselndes Duett. | 1,99 € |
 
 Die ersten drei Sets zusammen könnten als **Stadtstarter** für 2,49 € erhältlich sein. Ein **Starterpaket** mit Vollversion und den drei kleinen Sets kostet 6,99 €. Einzelkäufe bleiben möglich. Wer bereits Teile besitzt, soll keinen doppelten Kauf angeboten bekommen. Das Starterpaket spart gegenüber Vollversion plus Dreierpaket 0,49 €.
@@ -106,7 +106,9 @@ Unter „Spielzeug ansehen“ lassen sich 140 Vorschauen drehen. Davon gehören 
 
 **Ballonpost und Dinos testen.** Zwei Ballons aufstellen und erst eine, dann zwei Matten verteilen. Mit dem Pinsel ein Fossil freilegen, die Stadt speichern und erst nach dem Laden ein Museum errichten. Noch einmal pinseln und den ersten Teil des Skeletts prüfen.
 
-**Winterdorf testen.** Am Parkhaus warten, bis zwei Autos auf verschiedenen Etagen stehen. Den Ton einschalten und die Melodie der beiden Geraden vergleichen. Am Rodelberg nach der ersten Schneeräumung auf die kleine gelbe Leuchte achten. Nach dem Wechsel in den Frühling sollte der Schlitten eine Extrarunde drehen. Im eigenen Aufbau zählt jedes gesetzte Klangfeld als ein Objekt.
+**Straßenpflege testen.** Eine lange Straße mit Kurve und Brücke zeichnen. Im Herbst die Kehrmaschine, im Winter den Räumwagen einsetzen. Bleibt die Gegenfahrbahn bedeckt? Nach etwa 12 Spielsekunden sollte sich die freie Spur wieder gefüllt haben. Bei Pause bleibt sie unverändert.
+
+**Winterdorf testen.** Am Parkhaus warten, bis zwei Autos auf verschiedenen Etagen stehen. Den Ton einschalten und die Melodie der beiden Geraden vergleichen. Am Rodelberg nach der ersten Schneeladung auf die gelbe Leuchte achten. Ab der nächsten Abfahrt sollte der Schlitten eine schnellere Runde fahren. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat. Im Frühling wechselt der Schlitten auf Räder und die Bahn läuft weiter. Im eigenen Aufbau zählt jedes gesetzte Klangfeld als ein Objekt.
 
 **Offene Fragen.** Sind die Beschriftungen am Menüständer auch aus zwei Metern Entfernung lesbar? Erkennen die Spieler die sieben Symbole aus der Entfernung? Ist verständlich, dass alle Wünsche freiwillig sind? Finden sie bei einem unerreichbaren Wunsch die fehlende Verbindung oder eine entgegenlaufende Einbahnstraße? Bleibt die Bildrate mit Flugzeugen, Riesenrad und mehreren Fahrzeugen stabil? Wie schnell stoßen Spieler in ihrem eigenen Aufbau an die vorgeschlagenen Gratisgrenzen?
 

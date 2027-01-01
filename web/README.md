@@ -41,7 +41,7 @@ Tippe am Menüständer auf **Wege**, um zwischen **Straße**, **Brücke**, **Tun
 | Verkehr | Garage, Stadtflitzer, Eisenbahn, Parkhaus, Hafen, Fliegerei |
 | Dienste | Notruf, Alltag, Eisrunde, Straßenpflege, Baustelle |
 | Stadt | Dorf, Lieblingshäuser, Stadtpark, Nachtmarkt |
-| Natur | Bäume & Wiese, Hoftiere, Waldgeflüster, Bergrettung, Winter |
+| Natur | Bäume & Wiese, Hoftiere, Waldgeflüster, Bergrettung, Jahreszeiten |
 | Freizeit | Jahrmarkt, Dinos, Ballonpost, Musikstraße, Musikautos |
 
 Sportwagen holen langsamere Busse ein. Auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
@@ -255,7 +255,9 @@ Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speic
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Unter **Dienste → Straßenpflege** findest du Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Bei aktiver Straßenpflege sammeln sich im Herbst Laub und im Winter Schnee auch ohne Fahrzeuge auf der Straße. Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Die Fahrzeuge kümmern sich von selbst darum. Mit einem Betriebshof kehren sie nach der Tour dorthin zurück. Der Räumwagen kann dabei mehrere Schneehaufen auf einer Fahrt einsammeln.
+Mit **Dienste → Straßenpflege** verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Setze im Herbst die **Kehrmaschine** und im Winter den **Räumwagen** auf die Straße. Beim Fahren räumen sie ihre Spur frei. Dort sammeln sich nach und nach wieder Blätter oder Schnee. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt.
+
+Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Der **Abschlepper** findet es von selbst. Mit einem **Betriebshof** kehren die Fahrzeuge nach der Tour dorthin zurück. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 
 ## Baustelle
 
@@ -271,8 +273,8 @@ Setze unter **Dienste → Baustelle** einen **Bauplatz** dicht neben die Straße
 
 Unter **Natur → Bergrettung** kannst du ein ganzes Bergdorf bauen.
 
-1. Wähle **Anheben** und tippe für einen Hügel auf die Spielfläche. Ziehe für einen Bergrücken über mehrere Stellen. Male noch einmal über eine Stelle, damit sie höher wird. Nach vier Stufen ist die maximale Höhe erreicht. Bei 35 % Größe sind das gut 26 cm. Felsen, Tannen und Schnee erscheinen je nach Höhe und Neigung. **Absenken** nimmt pro Bewegung eine Stufe weg. Der Radierer entfernt einen einzelnen Bergpunkt. **Zurück** macht den ganzen letzten Strich rückgängig.
-2. Ziele direkt auf den Hang und setze dort eine **Berghütte** oder einen **Gipfel**. Das Gelände wird an der Stelle eben. Ein Gipfel auf freiem Boden bringt seinen eigenen Berg mit. Stell unten im Tal einen **Heliport** auf. Der Hubschrauber holt die wartende Figur mit der Winde vom Gipfel. Sind mehrere Gipfel besetzt, wechselt er das Ziel.
+1. Wähle **Anheben** und tippe für einen Hügel auf die Spielfläche. Ziehe für einen Bergrücken über mehrere Stellen. Male noch einmal über eine Stelle, damit sie höher wird. Nach vier Stufen ist die maximale Höhe erreicht. Bei 35 % Größe sind das gut 26 cm. Felsen und Tannen erscheinen je nach Höhe und Neigung. **Absenken** nimmt pro Bewegung eine Stufe weg. Der Radierer entfernt einen einzelnen Bergpunkt. **Zurück** macht den ganzen letzten Strich rückgängig.
+2. Ziele direkt auf den Hang und setze dort eine **Berghütte** oder einen **Gipfel**. Das Gelände wird an der Stelle eben. Ein Gipfel auf freiem Boden bringt seinen eigenen Berg mit. Im Winter liegt Schnee auf dem Gipfel, im Frühling schmilzt er wieder. Stell unten im Tal einen **Heliport** auf. Der Hubschrauber holt die wartende Figur mit der Winde vom Gipfel. Sind mehrere Gipfel besetzt, wechselt er das Ziel.
 3. Wähle **Seilbahn**. Ziehe eine Strecke vom Tal über den Hang oder tippe nacheinander auf zwei Stellen. Längere Strecken erhalten automatisch Zwischenmasten. Ziehe von einem Endmast weiter oder verbinde zwei Bahnen. Bei 35 % Größe brauchen zwei Masten mindestens rund 18 cm Abstand. Die Gondel folgt den Kurven und fährt bis zum gegenüberliegenden Endmast.
 4. Für einen steilen Aufstieg kannst du zuerst einen Mast auf den Bergrücken setzen und die Strecke von dort weiterziehen. Die Masten folgen späteren Höhenänderungen. Beim Radieren eines Masts bleiben auf jeder Seite Teilstrecken aus mindestens zwei Masten erhalten.
 
@@ -332,5 +334,6 @@ Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Haf
 Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Die Vorführung startet direkt im Winter.
 
 - **Verkehr → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
-- **Natur → Winter** enthält Rodelberg, Hütte, Schneemann und Festbaum. Nach 45 Spielsekunden beginnt der erste Winter. Der Schlitten fährt von selbst und kommt per Förderband wieder nach oben. Setze einen Räumwagen aus **Dienste → Straßenpflege** auf die Strecke. Jede abgeholte Schneeladung bringt eine weitere Runde auf allen Rodelbergen, sobald der Winter vorbei ist. Bis zu drei gelbe Leuchten am Tor zeigen den Vorrat.
+- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Setze einen Räumwagen aus **Dienste → Straßenpflege** auf die Straße. Pro Schneeladung fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
+- **Hütte**, **Schneemann** und **Festbaum** verändern sich mit der Jahreszeit. Aus dem Schneemann wird im Frühling ein Blumenwagen, im Sommer eine Grillstation und im Herbst ein Kürbisstand. Der Festbaum verwandelt sich nacheinander in einen Blütenbaum, einen Apfelbaum und einen Herbstbaum.
 - **Freizeit → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf eine ebenerdige Straße. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Freizeit → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.

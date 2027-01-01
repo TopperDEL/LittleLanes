@@ -225,7 +225,7 @@ function slopes(hills, sites) {
     const steep = Math.hypot(dy * ez - dz * ey, dx * ey - dy * ex) / up;
     const variation = noise(a.x + c.z, b.z + c.x);
     const y = (a.y + b.y + c.y) / 3 + 0.39 * (variation - 0.5);
-    const tint = y > 3.64 || (y > 2.67 && steep < 0.69) ? 0xf2fbff :
+    const tint = y > 3.64 || (y > 2.67 && steep < 0.69) ? 0xa2ada7 :
       steep > 1.24 || y > 2.5 ? 0x8798b0 : steep > 0.93 ? 0xabafac :
       y > 1.62 ? 0x5ca27d : y > 0.6 ? 0x78b969 : 0x9aca63;
     color.setHex(tint).multiplyScalar(0.94 + variation * 0.12);
@@ -290,11 +290,11 @@ function slopes(hills, sites) {
   return geometry;
 }
 
-function fir(g, { round }, snowy) {
+function fir(g, { round }) {
   round(g, 0x764126, 0, 0.124, 0, 0.053, 0.295, 0.85, 6);
   round(g, 0x196553, 0, 0.402, 0, 0.264, 0.508, 0.088, 7);
   round(g, 0x238567, 0, 0.645, 0, 0.212, 0.476, 0.051, 7);
-  round(g, snowy ? 0xf9fcff : 0x4ea96e, 0, 0.796, 0, 0.148, 0.346, 0.04, 7);
+  round(g, 0x4ea96e, 0, 0.796, 0, 0.148, 0.346, 0.04, 7);
 }
 
 function details(hills, sites, kit) {
@@ -326,10 +326,10 @@ function details(hills, sites, kit) {
       const g = kit.group(root, p.x, rootY, p.z);
       g.scale.setScalar(0.63 + 0.56 * noise(p.z, p.x));
       g.rotation.y = a;
-      if (i % 3 && !steep && y < 3.06) fir(g, kit, y > 1.45);
+      if (i % 3 && !steep && y < 3.06) fir(g, kit);
       else {
         kit.leaves(g, 0x738399, 0, 0.054, 0, 0.526, 0.428, 0.49);
-        kit.leaves(g, y > 2.39 ? 0xf7fcff : 0xa2adb7, 0.14, 0.168, 0.022, 0.302, 0.303, 0.261);
+        kit.leaves(g, 0xa2adb7, 0.14, 0.168, 0.022, 0.302, 0.303, 0.261);
       }
       placed.push(p);
     }
@@ -371,8 +371,8 @@ export function terrainBadge(g, variant, kit) {
   const up = !variant;
   round(g, 0x79c762, 0, 0.304, 0, 1.09, 0.608, 0.614, 9);
   round(g, 0x8293ae, 0, 0.846, 0, 0.698, 0.564, 0.49, 9);
-  round(g, 0xf6fcff, 0, 1.26, 0, 0.412, 0.412, 0.28, 9);
-  fir(group(g, -0.793, 0.246, 0.22), kit, false);
+  round(g, 0xb6aba0, 0, 1.26, 0, 0.412, 0.412, 0.28, 9);
+  fir(group(g, -0.793, 0.246, 0.22), kit);
   const marker = group(g, 0.607, 1.351, 0.596);
   const color = up ? 0x14b287 : 0xf24b36;
   if (!up) marker.rotation.z = Math.PI;
@@ -381,7 +381,7 @@ export function terrainBadge(g, variant, kit) {
 }
 
 // Reuse one buffer during a drag. Outline both the footprint and the
-// resulting ridge. For lowering, keep the guide above the existing snow.
+// resulting ridge. For lowering, keep the guide above the existing slope.
 export function terrainGuide(world) {
   const material = new T.MeshBasicMaterial({
     transparent: true, opacity: 0.79, side: T.DoubleSide, depthWrite: false,

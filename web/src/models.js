@@ -304,11 +304,11 @@ const makers = {
   stop: (g, i) => (i === buildJob ? supplies : i < 6 ? stop : specialStop)(g, i, parts),
 };
 
-export function makeModel(type, variant = 0) {
+export function makeModel(type, variant = 0, season) {
   if (type === 'fence') return fenceModel({ x: -1, z: 0, end: { x: 1, z: 0 } });
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
   const model = new THREE.Group();
-  makers[type](model, variant, parts);
+  makers[type](model, variant, parts, season);
   if (type === 'airfield') {
     const plane = group(model, 0, 0.06, 0);
     plane.name = 'plane';
@@ -358,9 +358,9 @@ function alpinePreview(variant) {
   return model;
 }
 
-export function previewModel(type, variant) {
+export function previewModel(type, variant, season) {
   if (type === 'alpine') return alpinePreview(variant);
-  if (type !== 'lightPost') return makeModel(type === 'airfield' ? 'aircraft' : type, variant);
+  if (type !== 'lightPost') return makeModel(type === 'airfield' ? 'aircraft' : type, variant, season);
   const model = makeGarland(4);
   const end = makeModel('lightPost');
   end.position.x = 4;

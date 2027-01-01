@@ -6,16 +6,17 @@ import { batch } from './land.js';
 export function makePreviews() {
   const cache = new Map();
   const material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true });
-  function model(variant, height) {
-    if (!cache.has(variant)) {
-      const [type, index] = variant;
-      const { geometry } = batch(previewModel(type, index));
+  function model(variant, height, season) {
+    const [type, index] = variant;
+    const key = type === 'winter' ? season + '/' + index : variant;
+    if (!cache.has(key)) {
+      const { geometry } = batch(previewModel(type, index, season));
       geometry.rotateY(type === 'car' || type === 'airfield' ? -0.91 : -0.41);
       geometry.rotateX(0.38);
       geometry.center();
-      cache.set(variant, geometry);
+      cache.set(key, geometry);
     }
-    const geometry = cache.get(variant);
+    const geometry = cache.get(key);
     const size = geometry.boundingBox.getSize(new T.Vector3());
     const mesh = new T.Mesh(geometry, material);
     mesh.scale.setScalar((0.86 * height) / Math.max(size.y, size.x / 1.2));

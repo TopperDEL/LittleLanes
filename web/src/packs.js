@@ -122,7 +122,7 @@ export const packs = {
       ['alpine', 0, 'Heliport'], ['alpine', 1, 'Gipfel'], ['alpine', 2, 'Berghütte'], ['alpine', 3, 'Seilbahn'],
       ['terrain', 0, 'Anheben'], ['terrain', 1, 'Absenken'],
     ] },
-    pack('winter', 'Winter', 'winter', ['Rodelberg', 'Winterhütte', 'Schneemann', 'Festbaum']),
+    pack('winter', 'Jahreszeiten', 'winter', ['Rodelbahn', 'Hütte', 'Jahreszeitenplatz', 'Jahresbaum']),
   ],
   play: [
     {

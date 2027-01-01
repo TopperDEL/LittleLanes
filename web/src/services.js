@@ -1,7 +1,8 @@
+import { sizeOf } from './scale.js';
 import { heightAt } from './terrain.js';
 import { Neighbourhood, successDuration } from './needs.js';
 import { nearest, radius, roadWidth } from './map.js';
-import { accumulate, streetEvents } from './street-events.js';
+import { accumulate, streetEvents, StreetTracks } from './street-events.js';
 
 // Save format: stop i uses vehicle 11+i. Some vehicles share a depot.
 const iceCream = ['Eiswagen', 'Eistheke', 'Eiswunsch', 'Eis verteilt!', 9];
@@ -76,6 +77,7 @@ export class Services {
     this.cancelTrips();
     this.elapsed = this.retry = 0;
     this.streetEvents = [];
+    this.tracks = new StreetTracks();
     this.stops = new Map();
     this.depots = [];
     this.sites = new Map();
@@ -117,6 +119,7 @@ export class Services {
       if (!depot || !cars.some(c => c.id === id)) this.returns.delete(id);
       else Object.assign(trip, { depot, replan: true });
     }
+    this.tracks.size = sizeOf(town);
     this.streetEvents = this.roadCrew && this.available[6] ? streetEvents(town) : [];
     for (const job of this.streetEvents) {
       const previous = old.get(job.id);
@@ -233,6 +236,7 @@ export class Services {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     this.traffic = traffic;
     this.elapsed += dt;
+    this.tracks.update(this.elapsed, this.roadCrew && this.available[6] ? traffic.cars : []);
     this.stepReturns(traffic);
     const next = this.neighbourhood.step(dt, this.stops, traffic.cars, serves);
     if (next) this.request(next.place, next.variant);
@@ -267,7 +271,7 @@ export class Services {
         continue;
       }
 
-      // Street maintenance can clear several piles in a single sweep home.
+      // Street maintenance can clear several stretches in a single sweep home.
       if (job.car != null) {
         if (!this.returns.has(job.car)) {
           job.car = null;
@@ -293,7 +297,7 @@ export class Services {
       job.car = car.id;
       job.amount = 0;
       if (this.returns.has(car.id)) continue;
-      // A closer pile can lie on the planned route. Release the old
+      // A closer job can lie on the planned route. Release the old
       // assignment before setting a new goal for this same vehicle.
       const other = this.streetEvents.find(j => j.driver === car.id);
       if (other) {

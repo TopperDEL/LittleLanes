@@ -2,7 +2,7 @@ import * as T from 'three';
 
 // Rettung am Berg. All cabins face +Z. Static scenery uses the shared toy
 // paints and shapes; moving parts have local pivots for the rescue animation.
-const snow = 0xfffcf4, ice = 0xb9e3f3, cream = 0xffe6b3,
+const snow = 0xfffcf4, cream = 0xffe6b3,
   red = 0xe43433, amber = 0xffbc22, orange = 0xff6825,
   ink = 0x243450, glass = 0x236285, sky = 0x75ceed,
   steel = 0x8cabc1, teal = 0x188581, wood = 0x945031;
@@ -46,8 +46,8 @@ function rescueBase(g, { round, box, group }) {
   }
 }
 
-// Offset ridgelines and a broken snowline on the upper cliff. Reuse the
-// faceted mesh for hilltop peaks, old flat layouts and toolbar previews.
+// The exposed rock is the year-round base. Snow settles on the upper
+// facets in the same shader as the surrounding terrain.
 let crags;
 function mountainRock() {
   const mesh = new T.Group(), faces = new Map(), n = 14;
@@ -67,7 +67,7 @@ function mountainRock() {
     ring(0.758, 1.639, 0.248, 0.569), ring(0.514, 2.375, 0.15, 0.126, 0.151),
     ring(0.418, 2.55, 0.046, 0)];
   const colors = [[0x576b81, 0x7d8f9b, 0x889c9e], [0x788da6, 0x9caec6, 0x657d98],
-    [ice, 0xd7e9f4, snow], [snow, 0xe7f4ff, snow]];
+    [0x8292a5, 0xafb3b0, 0x9ca5af], [0xb6aba0, 0x8798a0, 0x9fa7a7]];
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     for (let layer = 0; layer < rings.length - 1; layer++) {
@@ -75,7 +75,7 @@ function mountainRock() {
       triangle(paints[(i * 2 + layer) % 3], low[i], low[j], high[i]);
       triangle(paints[(i + 1) % 3], high[i], low[j], high[j]);
     }
-    triangle(snow, rings.at(-1)[i], rings.at(-1)[j], [0, 2.55, 0]);
+    triangle(0xbdad95, rings.at(-1)[i], rings.at(-1)[j], [0, 2.55, 0]);
   }
   for (const [color, vertices] of faces) {
     const shape = new T.BufferGeometry();
@@ -87,7 +87,7 @@ function mountainRock() {
 }
 
 function mountain(g, { round, leaves, box, group }) {
-  round(g, 0xc3d0db, 0, 0.063, 0, 1.454, 0.126, 0.961, 13);
+  round(g, 0x7fba58, 0, 0.063, 0, 1.454, 0.126, 0.961, 13);
   crags ??= mountainRock();
   g.add(crags.clone());
   for (const [x, z, scale] of [[-0.557, 0.99, 1], [0.463, 1.106, 0.705], [1.052, -0.537, 0.815]]) {
@@ -96,7 +96,7 @@ function mountain(g, { round, leaves, box, group }) {
     round(fir, wood, 0, 0.176, 0, 0.057, 0.352, 1, 6);
     round(fir, 0x137661, 0, 0.452, 0, 0.265, 0.542, 0.06, 7);
     round(fir, 0x23a477, 0, 0.69, 0, 0.215, 0.493, 0.02, 7);
-    round(fir, snow, 0, 0.826, 0, 0.137, 0.264, 0.06, 7);
+    round(fir, 0x62bd70, 0, 0.826, 0, 0.137, 0.264, 0.06, 7);
   }
   leaves(g, 0xb8c4ce, 0.016, 0.188, 1.23, 0.44, 0.34, 0.373);
   // A little waymarker beside the rescue spot keeps the flat centre free.
@@ -107,17 +107,17 @@ function mountain(g, { round, leaves, box, group }) {
 
 function hut(g, { box, round, leaves }) {
   const tiles = 0x77352d, timber = 0xb96832;
-  round(g, ice, 0, 0.042, 0, 1.218, 0.084, 0.982, 12);
+  round(g, 0x8bc65d, 0, 0.042, 0, 1.218, 0.084, 0.982, 12);
   box(g, 0x7d8e9f, 0, 0.179, 0, 1.598, 0.192, 1.199);
   box(g, timber, 0, 0.628, 0, 1.544, 0.735, 1.162);
-  // Triangular gable along +Z and a pair of deep, snowy eaves.
+  // Triangular gable along +Z and deep terracotta eaves.
   const gable = round(g, wood, 0, 1.166, 0, 0.896, 1.161, 1, 3);
   gable.scale.z = 0.382;
   gable.rotation.x = -Math.PI / 2;
-  box(g, snow, 0, 1.698, 0, 0.142, 0.096, 1.474);
+  box(g, 0xe57348, 0, 1.698, 0, 0.142, 0.096, 1.474);
   for (const s of sides) {
     box(g, tiles, s * 0.458, 1.279, 0, 1.134, 0.124, 1.456).rotation.z = -s * 0.616;
-    box(g, snow, s * 0.501, 1.365, 0, 1.15, 0.109, 1.49, 0.042).rotation.z = -s * 0.616;
+    box(g, 0xc6533f, s * 0.501, 1.365, 0, 1.15, 0.109, 1.49, 0.042).rotation.z = -s * 0.616;
     box(g, wood, s * 0.736, 0.602, 0, 0.124, 0.802, 1.252);
     box(g, cream, s * 0.465, 0.681, 0.59, 0.391, 0.381, 0.055);
     box(g, glass, s * 0.465, 0.681, 0.625, 0.316, 0.299, 0.039).userData.window = true;
@@ -132,11 +132,11 @@ function hut(g, { box, round, leaves }) {
   box(g, wood, 0, 0.515, 0.602, 0.362, 0.704, 0.078);
   box(g, teal, 0, 0.51, 0.659, 0.283, 0.621, 0.061);
   leaves(g, amber, 0.082, 0.476, 0.696, 0.078, 0.078, 0.071);
-  box(g, snow, 0, 0.154, 0.808, 0.507, 0.14, 0.319);
+  box(g, 0xb4a897, 0, 0.154, 0.808, 0.507, 0.14, 0.319);
   box(g, cream, 0, 1.197, 0.598, 0.251, 0.251, 0.061).rotation.z = Math.PI / 4;
   box(g, glass, 0, 1.197, 0.633, 0.176, 0.176, 0.055).rotation.z = Math.PI / 4;
   box(g, 0xc6533f, 0.48, 1.571, -0.302, 0.221, 0.516, 0.227);
-  box(g, snow, 0.48, 1.848, -0.302, 0.296, 0.088, 0.301);
+  box(g, tiles, 0.48, 1.848, -0.302, 0.296, 0.088, 0.301);
   box(g, ink, 0.48, 1.894, -0.302, 0.159, 0.027, 0.159);
 }
 
@@ -147,7 +147,7 @@ function pylon(g, { box, round }) {
   box(g, teal, -0.454, 1.342, 0, 0.161, 2.186, 0.187);
   for (const y of [0.417, 0.57, 2.291]) box(g, amber, -0.454, y, 0, 0.17, 0.069, 0.19);
   box(g, teal, -0.189, 2.414, 0, 0.707, 0.122, 0.321);
-  box(g, snow, -0.189, 2.496, 0, 0.708, 0.058, 0.328);
+  box(g, steel, -0.189, 2.496, 0, 0.708, 0.058, 0.328);
   box(g, ink, -0.332, 2.184, 0, 0.061, 0.479, 0.084).rotation.z = -0.628;
   for (const s of sides) {
     round(g, ink, 0, 2.367, s * 0.129, 0.088, 0.164, 1, 8).rotation.z = Math.PI / 2;

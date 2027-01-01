@@ -32,6 +32,31 @@ function scene(t) {
   return { land, get };
 }
 
+test('high slopes, summits and hut roofs thaw completely without rebaking the mountain', t => {
+  const { land, get } = scene(t), town = blank();
+  town.terrain = [{ x: 0, z: 0, r: 7, h: 5 }];
+  town.items.push({ type: 'alpine', variant: 1, id: 1, x: 0, z: 0 },
+    { type: 'alpine', variant: 2, id: 2, x: 4, z: 0 });
+  land.rebuild(town);
+  const ground = get('terrain'), details = get('terrain-details');
+  const surfaces = ground.parent.children.filter(o => o.material === ground.material);
+  assert.ok(surfaces.includes(details) && surfaces.length === 3);
+  for (const mesh of surfaces) {
+    const { color, position } = mesh.geometry.attributes;
+    for (let i = 0; i < color.count; i++) {
+      // The white stripe on the waymarker above the summit is real paint.
+      if (position.getY(i) <= 7.55) assert.ok(Math.min(color.getX(i), color.getY(i), color.getZ(i)) < 0.6);
+    }
+  }
+  const shader = { uniforms: {}, vertexShader: '#include <color_vertex>' };
+  ground.material.onBeforeCompile(shader);
+  for (const time of [48, 65, 92, 110, 150, 195]) {
+    land.rebuild(town, 0, time);
+    assert.equal(shader.uniforms.snowCover.value, snowCover(time));
+    assert.ok(surfaces.every(o => o.parent === get('terrain').parent));
+  }
+});
+
 test('winter reaches a meadow-only town, follows edits while paused and leaves no snow in an empty town', t => {
   const { land, get } = scene(t), town = blank();
   addMeadow(town, [point(32, -40), point(58, -40)]);
