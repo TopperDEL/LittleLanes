@@ -538,3 +538,17 @@ test('named saves keep exact yaw and intentional overlaps on the same road, trac
   assert.deepEqual(scaled.items.map(i => [i.x, i.z, i.yaw]), [[1.75, 0.875, 0], [1.75, 0.875, 1.25], [1.75, 0.875, -1.32]]);
   assert.ok(playableTown(scaled));
 });
+
+test('a saved street, skew tunnel and bridge junction reopen without rewriting the graph', () => {
+  const town = blank(), storage = new Storage();
+  addPath(town, [point(-16, 0), point(0, 0)]);
+  assert.equal(addStructure(town, point(0, 0), point(18, 6), { structure: 'tunnel' }), '');
+  assert.equal(addStructure(town, point(18, 6), point(34, 3), { structure: 'bridge' }), '');
+  assert.equal(addPath(town, [point(33, -10), point(34, 3), point(42, 8)]), '');
+  const entry = new CityStore(storage).save('Am Tunnel', town);
+  const reopened = new CityStore(storage).read(entry.id);
+  const traffic = new Traffic(reopened);
+  assert.ok(traffic.roads.some(r => r.edge.structure === 'bridge' &&
+    r.next.some(n => n.edge.structure === 'tunnel')));
+  assert.deepEqual(reopened, town);
+});

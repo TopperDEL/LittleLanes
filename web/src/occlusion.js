@@ -113,7 +113,10 @@ float roomVisibility(out float measured) {
 function applyDepth(material, uniforms, xr, integer, eyes) {
   const sampler = integer ? 'usampler2DArray' : 'sampler2DArray';
   const filter = (material.userData.beforeDepth ??= material.onBeforeCompile);
-  material.customProgramCacheKey = () => 'room-depth-' + sampler + filter.name;
+  // Minification strips the names of the deck and scenery shaders. Keep
+  // Three's original key even when switching depth samplers mid-session.
+  const key = (material.userData.beforeDepthKey ??= material.customProgramCacheKey());
+  material.customProgramCacheKey = () => 'room-depth-' + sampler + '-' + key;
   // The town uses shared materials. Patch each once, including future clones
   // of the toy meshes. The toolbar, pointer and placement ring stay untouched.
   material.onBeforeRender = (_, scene, camera) => {

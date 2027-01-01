@@ -198,7 +198,7 @@ function crossing(a, b, c, d) {
 
 // Compare the other road's position within the width of the structure.
 // It must stay on the flat span, clear of the walls on either ramp.
-function conflictsWithSpan(a, b, span, c, d, road) {
+export function spanOverlap(a, b, span, c, d, road) {
   const length = distance(a, b);
   const ux = (b.x - a.x) / length, uz = (b.z - a.z) / length;
   const along = p => (p.x - a.x) * ux + (p.z - a.z) * uz;
@@ -208,19 +208,27 @@ function conflictsWithSpan(a, b, span, c, d, road) {
   for (const [end, sign] of [[a, 1], [b, -1]]) {
     if (c !== end && d !== end) continue;
     const other = c === end ? d : c;
-    return sign * (along(other) - along(end)) > distance(end, other) * 0.97;
+    const doublesBack = sign * (along(other) - along(end)) > distance(end, other) * 0.97;
+    return doublesBack ? { near: 0, far: length, radius: 0, length } : null;
   }
   const left = across(c), right = across(d);
   const radius = roadWidth(road) / 2, width = roadWidth(span) / 2 + radius;
-  if (Math.min(left, right) >= width || Math.max(left, right) <= -width) return false;
+  if (Math.min(left, right) >= width || Math.max(left, right) <= -width) return null;
   let start = along(c), end = along(d);
-  if (Math.min(start, end) >= length - 1e-6 || Math.max(start, end) <= 1e-6) return false;
+  if (Math.min(start, end) >= length - 1e-6 || Math.max(start, end) <= 1e-6) return null;
   if (left !== right) {
     const z = x => start + (end - start) * clamp((x - left) / (right - left), 0, 1);
     [start, end] = [z(-width), z(width)];
   }
   const near = Math.min(start, end), far = Math.max(start, end);
-  if (near >= length - 1e-6 || far <= 1e-6) return false;
+  if (near >= length - 1e-6 || far <= 1e-6) return null;
+  return { near, far, radius, length };
+}
+
+function conflictsWithSpan(a, b, span, c, d, road) {
+  const overlap = spanOverlap(a, b, span, c, d, road);
+  if (!overlap) return false;
+  const { near, far, radius, length } = overlap;
   return road.structure === span.structure || near < RAMP_LENGTH + radius || far > length - RAMP_LENGTH - radius;
 }
 

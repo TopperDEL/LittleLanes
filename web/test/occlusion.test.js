@@ -68,7 +68,7 @@ test('without a grant the app does not touch protected depth APIs or modify mate
   assert.equal(material.version, 0);
 });
 
-function fixture(format = 'float32') {
+function fixture(format = 'float32', materials = []) {
   const session = Object.assign(new EventTarget(), {
     enabledFeatures: ['depth-sensing'],
     depthUsage: 'gpu-optimized',
@@ -111,7 +111,7 @@ function fixture(format = 'float32') {
     },
   };
   const paint = new MeshLambertMaterial();
-  const depth = createOcclusion(renderer, [paint])(session);
+  const depth = createOcclusion(renderer, [paint, ...materials])(session);
   function step(next, height = 0, currentFrame = {}) {
     info = next;
     frame = currentFrame;
@@ -180,6 +180,25 @@ test('projected unsigned-short depth uses the normalized sampler and near/far co
   assert.match(fragmentShader, /uniform highp sampler2DArray roomDepth/);
   assert.deepEqual(u.depthParams.value.toArray(), [0.1, 0.99, 1]);
   assert.deepEqual(depth.diagnostics, ['Tiefenbilder aktiv · projiziert', 'GPU · unsigned-short']);
+});
+
+test('depth keeps anonymous deck weather and scenery shaders distinct across sampler changes', () => {
+  const materials = [0, 1, 2].map(() => new MeshLambertMaterial({ vertexColors: true }));
+  const [deck, scenery, variant] = materials;
+  // The production bundle strips both function names.
+  deck.onBeforeCompile = shader => { shader.uniforms.streetCover = { value: -1 }; };
+  scenery.onBeforeCompile = shader => { shader.uniforms.snowCover = { value: 0 }; };
+  variant.onBeforeCompile = deck.onBeforeCompile;
+  variant.customProgramCacheKey = () => 'alternate-deck';
+  const { step } = fixture('unsigned-short', materials);
+  const keys = () => materials.map(m => m.customProgramCacheKey());
+  step(sample);
+  const projected = keys();
+  assert.equal(new Set(projected).size, materials.length);
+  step({ texture: {}, rawValueToMeters: 0.001 });
+  assert.equal(new Set(keys()).size, materials.length);
+  step(sample);
+  assert.deepEqual(keys(), projected);
 });
 
 test('diagnostics distinguish an unsupported format from a missing depth grant', () => {

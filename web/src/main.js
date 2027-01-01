@@ -29,7 +29,7 @@ import { addCablePath, cableConflict, MIN_CABLE, snapCable, cablePath, removeCab
 import { isAnimal } from './wildlife.js';
 import { addFence, hitFence, snapFence } from './fences.js';
 import { toggleSignal, pruneSignals } from './signals.js';
-import { structureGrade } from './structures.js';
+import { gradeAt } from './structures.js';
 import { MIN_RUNWAY, MAX_RUNWAY, JET_RUNWAY, runwayFrom } from './runway.js';
 import { playableTown } from './city-store.js';
 import { addGarland, fitsGarland, removeToy } from './garlands.js';
@@ -794,7 +794,7 @@ function start() {
       const side = dx * (p.z - hit.at.z) - dz * (p.x - hit.at.x);
       const { direction } = profile(hit.edge);
       const backwards = direction === 'reverse' || (direction === 'both' && side < 0);
-      const grade = structureGrade(hit.edge, distance(hit.a, hit.b), distance(hit.a, hit.at) / distance(hit.a, hit.b));
+      const grade = gradeAt(town, hit);
       ghost.position.y += Math.max(0, grade.height);
       const pitch = grade.height > 0 ? Math.atan(grade.slope) * (backwards ? 1 : -1) : 0;
       ghost.rotation.set(pitch, Math.atan2(dx, dz) + (backwards ? Math.PI : 0), 0, 'YXZ');

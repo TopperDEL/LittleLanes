@@ -107,33 +107,28 @@ function mast(root, pole, lenses, start) {
     group.add(mesh);
     return mesh;
   }
-  piece(base, cylinder, dark, 0.061, 0, 0.17, 0.122, 0.17);
-  piece(base, cylinder, silver, 0.578, 0, 0.067, 0.946, 0.067);
-  piece(base, cylinder, gold, 0.183, 0, 0.102, 0.138, 0.102);
-  piece(base, cylinder, dark, 0.779, 0, 0.097, 0.119, 0.097);
+  piece(base, cylinder, dark, 0.033, 0, 0.094, 0.066, 0.094);
+  piece(base, cylinder, silver, 0.35, 0, 0.03, 0.6, 0.03);
+  piece(base, cylinder, gold, 0.096, 0, 0.055, 0.074, 0.055);
+  piece(base, cylinder, dark, 0.61, 0, 0.046, 0.062, 0.046);
+  // Center the upright head on the post, just above a car roof.
   const head = new T.Group();
-  head.position.set(0, 1.337, -0.084);
-  head.rotation.x = -0.25;
+  head.position.y = 0.85;
+  head.scale.setScalar(0.45);
   base.add(head);
   piece(head, cube, gold, 0, -0.017, 0.477, 1.037, 0.196);
   piece(head, cube, dark, 0, 0.072, 0.414, 0.977, 0.155);
   head.updateWorldMatrix(true, false);
   const lens = new T.Object3D();
-  function glass(index, y, z, tilt, size) {
-    lens.position.set(0, y, z);
-    lens.rotation.x = tilt;
-    lens.scale.set(size, 0.053, size);
-    lens.updateMatrix();
-    lenses.setMatrixAt(start + index, lens.matrix.premultiply(head.matrixWorld));
-  }
-  for (let i = 0; i < 3; i++) {
+  lens.rotation.x = Math.PI / 2;
+  lens.scale.set(0.123, 0.053, 0.123);
+  for (let i = 0; i < states.length; i++) {
     const y = 0.311 * (1 - i);
     piece(head, cylinder, silver, y, 0.159, 0.141, 0.038, 0.141).rotation.x = Math.PI / 2;
-    glass(i, y, 0.189, Math.PI / 2, 0.123);
+    lens.position.set(0, y, 0.189);
+    lens.updateMatrix();
+    lenses.setMatrixAt(start + i, lens.matrix.premultiply(head.matrixWorld));
   }
-  // An upward repeater keeps the phase readable from above the play mat.
-  piece(head, cylinder, dark, 0.526, 0, 0.174, 0.061, 0.174);
-  glass(3, 0.565, 0, 0, 0.142);
 }
 
 // Two draw calls for the whole town. Lamps share one instance buffer,
@@ -151,8 +146,8 @@ export function signalDisplay(world, batch) {
       const next = signalState(pole.node, pole.dx, pole.dz, seconds);
       if (pole.state === next) continue;
       pole.state = next;
-      for (let j = 0; j < 3; j++) lenses.setColorAt(i * 4 + j, states[j] === next ? glow[next] : off);
-      lenses.setColorAt(i * 4 + 3, glow[next]);
+      for (let j = 0; j < states.length; j++)
+        lenses.setColorAt(i * states.length + j, states[j] === next ? glow[next] : off);
       lenses.instanceColor.needsUpdate = true;
     }
   }
@@ -165,9 +160,9 @@ export function signalDisplay(world, batch) {
     poles = approaches(town);
     if (!poles.length) return;
     const models = new T.Group();
-    lenses = new T.InstancedMesh(cylinder, light, poles.length * 4);
+    lenses = new T.InstancedMesh(cylinder, light, poles.length * states.length);
     lenses.name = 'signal-lenses';
-    poles.forEach((pole, i) => mast(models, pole, lenses, i * 4));
+    poles.forEach((pole, i) => mast(models, pole, lenses, i * states.length));
     masts = batch(models);
     root.add(masts, lenses);
     step(seconds);

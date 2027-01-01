@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { blank, point, addPath, onRoad, nearest, distance } from '../src/map.js';
 import { batch } from '../src/land.js';
+import { makeModel } from '../src/models.js';
 import { toggleSignal, pruneSignals, signalDisplay } from '../src/signals.js';
 
 function crossing(tee = false) {
@@ -34,7 +35,7 @@ test('signals are toggled only near junctions and survive until fewer than three
   assert.equal(middle(tee).signal, true);
 });
 
-test('one town batch and one self-lit lens mesh reflect all incoming phases from above and in front', () => {
+test('one town batch and three front-facing lights per signal reflect all incoming phases', () => {
   const town = crossing(), world = new T.Group();
   toggleSignal(town, middle(town));
   const display = signalDisplay(world, batch);
@@ -42,32 +43,49 @@ test('one town batch and one self-lit lens mesh reflect all incoming phases from
   const root = world.getObjectByName('signals');
   assert.equal(root.children.length, 2);
   const lens = root.getObjectByName('signal-lenses');
-  assert.equal(lens.count, 16);
+  assert.equal(lens.count, 12);
   assert.ok(display.materials.includes(lens.material));
   const color = i => {
     const c = new T.Color();
     lens.getColorAt(i, c);
     return c.getHex();
   };
-  const top = () => [3, 7, 11, 15].map(color).sort();
+  const active = i => {
+    const lit = [color(i), color(i + 1), color(i + 2)].filter(c => c !== 0x101727);
+    assert.equal(lit.length, 1);
+    return lit[0];
+  };
+  const phases = () => [0, 3, 6, 9].map(active).sort();
   const red = 0xff302a, yellow = 0xffd126, green = 0x20fd86;
-  assert.deepEqual(top(), [green, green, red, red].sort());
+  assert.deepEqual(phases(), [green, green, red, red].sort());
   const version = lens.instanceColor.version;
   display.step(2);
   assert.equal(lens.instanceColor.version, version);
   display.step(4.9);
-  assert.deepEqual(top(), [yellow, yellow, red, red].sort());
+  assert.deepEqual(phases(), [yellow, yellow, red, red].sort());
   display.step(5.8);
-  assert.ok(top().every(c => c === red));
+  assert.ok(phases().every(c => c === red));
   display.step(7);
-  for (let i = 0; i < lens.count; i += 4) {
-    const matrix = new T.Matrix4(), p = new T.Vector3();
-    lens.getMatrixAt(i + 3, matrix);
-    p.setFromMatrixPosition(matrix);
-    assert.ok(!onRoad(nearest(town, p)));
-    assert.ok(p.y > 1.8);
-    assert.equal(color(i + 3), Math.abs(p.x) > Math.abs(p.z) ? red : green);
-    assert.equal([color(i), color(i + 1), color(i + 2)].filter(c => c === color(i + 3)).length, 1);
+  const roof = new T.Box3().setFromObject(makeModel('car', 0), true).max.y;
+  const height = new T.Box3().setFromObject(root, true).max.y;
+  assert.ok(height > roof * 1.8 && height < roof * 2.2);
+  for (let i = 0; i < lens.count; i += 3) {
+    const matrix = new T.Matrix4();
+    let previous;
+    for (let j = 0; j < 3; j++) {
+      lens.getMatrixAt(i + j, matrix);
+      const center = new T.Vector3().setFromMatrixPosition(matrix);
+      const normal = new T.Vector3(0, 1, 0).transformDirection(matrix);
+      assert.ok(Math.abs(normal.y) < 1e-6, 'all lights face horizontally');
+      assert.ok(center.y > roof);
+      if (previous) {
+        assert.ok(center.y < previous.y);
+        assert.ok(distance(center, previous) < 1e-6, 'front lights form a vertical column');
+      }
+      previous = center;
+    }
+    assert.ok(!onRoad(nearest(town, previous)));
+    assert.equal(active(i), Math.abs(previous.x) > Math.abs(previous.z) ? red : green);
   }
   display.sync(blank());
   assert.equal(root.children.length, 0);
@@ -84,8 +102,8 @@ test('an outbound-only branch needs no light and an occupied corner moves the ma
   town.items.push(tree);
   signalDisplay(world, batch).sync(town);
   const lens = world.getObjectByName('signal-lenses');
-  assert.equal(lens.count, 8);
-  for (const index of [3, 7]) {
+  assert.equal(lens.count, 6);
+  for (const index of [0, 3]) {
     const m = new T.Matrix4();
     lens.getMatrixAt(index, m);
     assert.ok(distance(new T.Vector3().setFromMatrixPosition(m), tree) > 0.51);

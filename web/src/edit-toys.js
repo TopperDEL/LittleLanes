@@ -5,7 +5,7 @@ import { planNote } from './music.js';
 import { planParking } from './parking.js';
 import { rotatable } from './placement.js';
 import { runwayLength } from './runway.js';
-import { structureGrade } from './structures.js';
+import { gradeAt } from './structures.js';
 import { addSummit, heightAt } from './terrain.js';
 
 export const canTurn = toy => rotatable([toy.type, toy.variant]);
@@ -37,7 +37,7 @@ function carDrop(town, toy) {
   const { direction } = profile(edge);
   const reverse = direction === 'reverse' ||
     (direction === 'both' && dx * (toy.z - at.z) - dz * (toy.x - at.x) < 0);
-  const grade = structureGrade(edge, distance(a, b), distance(a, at) / distance(a, b));
+  const grade = gradeAt(town, hit);
   return { yaw: Math.atan2(dx, dz) + (reverse ? Math.PI : 0), y: Math.max(0, grade.height),
     deck: edge.structure ?? 'ground' };
 }
