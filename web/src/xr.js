@@ -6,6 +6,7 @@ import { menuStand } from './menu-stand.js';
 import { createOcclusion, requestAR } from './occlusion.js';
 import { BuildMenu } from './menu.js';
 import { makeToolbar } from './toolbar.js';
+import { tutorialView } from './tutorial-view.js';
 import { makePackPanel } from './pack-panel.js';
 import { site } from './site.js';
 import * as THREE from 'three';
@@ -62,6 +63,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
   const toolbar = makeToolbar();
   const input = new HandInput();
   const menu = new BuildMenu(api, room, depth, () => session.end(), input);
+  let tutorial;
   const panel = site.packTest ? makePackPanel(api, menu) : null;
   if (panel) toolbar.mesh.add(panel.mesh);
   const pointer = makePointer();
@@ -84,7 +86,8 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
   function cancel() {
     seat.cancel();
     drag = feedback = null;
-    menu.close();
+    if (menu.page !== 'tutorial') menu.close();
+    tutorial?.reset();
     api.cancel();
   }
   function setHeight(height) {
@@ -349,6 +352,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       events.abort();
       cancel();
       scene.remove(...overlays);
+      tutorial?.dispose();
       panel?.dispose();
       stand.dispose();
       toolbar.dispose();
@@ -399,10 +403,18 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     state.light = viewer ? updateLight(frame, now) : 'Standard';
     state.depth = depth;
     state.height = room.height;
+    state.tutorial = menu.tutorialCue(state, active);
     const hint = menu.modal ? feedback?.text : room.hint || feedback?.text || state.message;
     if (toolbar.mesh.visible) {
       toolbar.paint(state, menu, hover, hint);
       panel?.paint(state, hit?.action);
+    }
+    const cue = menu.page === 'tutorial' ? { action: 'tutorial:start' } : state.tutorial;
+    if (cue && !tutorial) tutorial = tutorialView(scene, toolbar, content);
+    if (tutorial) {
+      const busy = !viewer || session.visibilityState !== 'visible' || drag || seat.grab || seat.placing || room.locked;
+      const side = active?.handedness;
+      tutorial.update(cue, now, head, facing, side === 'left' || side === 'right' ? side : input.preferred, busy);
     }
   };
 }

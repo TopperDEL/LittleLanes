@@ -14,6 +14,19 @@ Blendet die Quest beim Verlassen des stationären Bereichs auch die Bauleiste au
 
 Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen. Es gibt keinen festen Rand um den Startpunkt. Der Zielstrahl reicht vom aktuellen Standort bis zu 15 m, damit ein fast waagerechter Strahl keinen weit entfernten Punkt erzeugt. Die Stadt kann bis zu 500 Straßenabschnitte, 200 platzierte Spielzeuge, 200 Zaunstücke, 64 Gewässer und 32 Fahrzeuge enthalten.
 
+## Das Tutorial im Raum
+
+Bei einer neuen Stadt und nach dem bestätigten Leeren einer Stadt erscheint am Menüständer die Wahl zwischen **Tutorial starten** und **Selbst bauen**. Beim Laden einer gespeicherten Stadt entfällt diese Frage. Über **Zahnrad → Tutorial** kannst du die Anleitung auch in einer bestehenden Stadt starten.
+
+Die virtuelle Hand zeigt die Geste so lange, bis du sie selbst ausprobiert hast. Sie folgt deiner Bedienhand. Sobald du selbst zugreifst, verschwindet sie aus dem Weg. Mit Controller verwendest du den Auslöser.
+
+1. Ziehe mit gehaltenem Pinch eine Straße oder tippe nacheinander auf Anfang und Ende. Du bestimmst den Verlauf.
+2. Wähle **Verkehr → Garage**, tippe auf ein Auto und setze es auf deine Straße.
+3. Wähle **Stadt → Dorf** und stelle ein Haus neben deine Straße.
+4. Wähle **Bearbeiten**, greife dein Haus und ziehe es an seinen neuen Platz. Mit **Weiterbauen** schließt du die Anleitung ab.
+
+Die Hand zeigt auf die tatsächlich verfügbaren Tasten und auf deine eigenen Bauwerke. Die Markierungen sind Vorschläge. **Zurück** und **Vor** ändern auch den angezeigten Schritt. Mit **Beenden** kannst du jederzeit aussteigen. Was du gebaut hast, bleibt in deiner Stadt.
+
 ## Die erste Straße
 
 1. Im normalen Browserprofil des XR-Geräts die HTTPS-Seite öffnen. **In XR starten** wählen und den Zugriff auf Mixed Reality erlauben. Die Spielfläche beginnt leer. Bei bereits gespeichertem Ort kurz im Raum umsehen.
