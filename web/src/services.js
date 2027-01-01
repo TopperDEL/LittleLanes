@@ -1,7 +1,9 @@
+import { SUMMER_TIME } from './seasons.js';
+import { sizeOf } from './scale.js';
 import { heightAt } from './terrain.js';
 import { Neighbourhood, successDuration } from './needs.js';
 import { nearest, radius, roadWidth } from './map.js';
-import { accumulate, streetEvents } from './street-events.js';
+import { accumulate, streetEvents, StreetTracks } from './street-events.js';
 
 // Save format: stop i uses vehicle 11+i. Some vehicles share a depot.
 const iceCream = ['Eiswagen', 'Eistheke', 'Eiswunsch', 'Eis verteilt!', 9];
@@ -64,6 +66,7 @@ export class Services {
   // Apply on the next sync, including after loading a city. Base vehicles
   // (bus, police) must not spawn requests from a disabled service pack.
   setPackFilter(enabled = () => true) {
+    this.seasonsEnabled = enabled('winter');
     this.available = services.map((_, variant) => {
       if (variant === buildJob) return enabled('construction');
       if (variant >= 9) return enabled('ice-cream');
@@ -72,10 +75,17 @@ export class Services {
     });
   }
 
+  // Only the calendar pauses when the pack is off. Construction, breakdowns
+  // and trips to the depot still run on the full simulation clock.
+  seasonTime(elapsed = this.elapsed) {
+    return this.seasonsEnabled ? elapsed - this.summerSeconds : SUMMER_TIME;
+  }
+
   clear() {
     this.cancelTrips();
-    this.elapsed = this.retry = 0;
+    this.elapsed = this.summerSeconds = this.retry = 0;
     this.streetEvents = [];
+    this.tracks = new StreetTracks();
     this.stops = new Map();
     this.depots = [];
     this.sites = new Map();
@@ -114,10 +124,13 @@ export class Services {
     for (const [id, trip] of this.returns) {
       const { item } = trip.depot;
       const depot = this.depots.find(d => d.variant === item.variant && d.item.x === item.x && d.item.z === item.z);
-      if (!depot || !cars.some(c => c.id === id)) this.returns.delete(id);
+      const cancelled = !this.seasonsEnabled && (trip.variant === 6 || trip.variant === 7);
+      if (cancelled || !depot || !cars.some(c => c.id === id)) this.returns.delete(id);
       else Object.assign(trip, { depot, replan: true });
     }
-    this.streetEvents = this.roadCrew && this.available[6] ? streetEvents(town) : [];
+    this.tracks.size = sizeOf(town);
+    if (!this.seasonsEnabled) this.tracks.update(SUMMER_TIME, []);
+    this.streetEvents = this.roadCrew && this.available[6] ? streetEvents(town, this.seasonsEnabled) : [];
     for (const job of this.streetEvents) {
       const previous = old.get(job.id);
       job.cooldown = previous?.cooldown ?? 0;
@@ -186,7 +199,7 @@ export class Services {
       }
     }
     if (!depot || !traffic.target(car.id, depot.at)) return;
-    this.returns.set(car.id, { depot, until: this.elapsed + 75, departed: !depot.near(car) });
+    this.returns.set(car.id, { depot, variant, until: this.elapsed + 75, departed: !depot.near(car) });
   }
 
   stepReturns(traffic) {
@@ -233,6 +246,9 @@ export class Services {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     this.traffic = traffic;
     this.elapsed += dt;
+    if (!this.seasonsEnabled) this.summerSeconds += dt;
+    const seasonTime = this.seasonTime();
+    if (this.seasonsEnabled) this.tracks.update(seasonTime, this.roadCrew && this.available[6] ? traffic.cars : []);
     this.stepReturns(traffic);
     const next = this.neighbourhood.step(dt, this.stops, traffic.cars, serves);
     if (next) this.request(next.place, next.variant);
@@ -267,7 +283,7 @@ export class Services {
         continue;
       }
 
-      // Street maintenance can clear several piles in a single sweep home.
+      // Street maintenance can clear several stretches in a single sweep home.
       if (job.car != null) {
         if (!this.returns.has(job.car)) {
           job.car = null;
@@ -279,7 +295,7 @@ export class Services {
         job.cooldown -= dt;
         continue;
       }
-      accumulate(job, dt, this.elapsed);
+      accumulate(job, dt, job.variant === 8 ? this.elapsed : seasonTime);
       if (!job.amount) {
         if (job.driver != null) traffic.target(job.driver, null);
         job.driver = null;
@@ -293,7 +309,7 @@ export class Services {
       job.car = car.id;
       job.amount = 0;
       if (this.returns.has(car.id)) continue;
-      // A closer pile can lie on the planned route. Release the old
+      // A closer job can lie on the planned route. Release the old
       // assignment before setting a new goal for this same vehicle.
       const other = this.streetEvents.find(j => j.driver === car.id);
       if (other) {

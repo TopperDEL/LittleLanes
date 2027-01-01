@@ -41,7 +41,7 @@ Tippe am Menüständer auf **Wege**, um zwischen **Straße**, **Brücke**, **Tun
 | Verkehr | Garage, Stadtflitzer, Eisenbahn, Parkhaus, Hafen, Fliegerei |
 | Dienste | Notruf, Alltag, Eisrunde, Straßenpflege, Baustelle |
 | Stadt | Dorf, Lieblingshäuser, Stadtpark, Nachtmarkt |
-| Natur | Bäume & Wiese, Hoftiere, Waldgeflüster, Bergrettung, Winter |
+| Natur | Bäume & Wiese, Hoftiere, Waldgeflüster, Bergrettung, Jahreszeiten |
 | Freizeit | Jahrmarkt, Dinos, Ballonpost, Musikstraße, Musikautos |
 
 Sportwagen holen langsamere Busse ein. Auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
@@ -76,6 +76,7 @@ Während du etwas hältst, pausiert die Simulation. Die Vorschau zeigt die gepla
 
 Tippe auf das Zahnrad über der Bauleiste. Der Pfeil führt eine Seite zurück, **×** schließt die Einstellungen. Solange das Menü offen ist, setzt ein versehentlicher Druck neben dem Menü kein Spielzeug auf die Spielfläche.
 
+- **Spielfläche → Jahreszeiten** schaltet das Pack für die laufende XR-Sitzung ein oder aus. Beim nächsten XR-Start ist es wieder aktiv.
 - **Spielfläche → Höhe festlegen** bringt die Stadt etwa auf den Tisch. Halte die Hand oder den Controller auf die gewünschte Höhe, ziele neben das Menü und löse erneut aus. **Boden** setzt die Ebene zurück. Hier kannst du auch die Größe ändern und den **Straßenbelag** ausblenden.
 - **Bedienhand** ist auf **Rechts** voreingestellt. Wähle **Links** für die linke Hand oder den linken Controller. Der Browser merkt sich die Wahl für alle Städte auf diesem Gerät.
 - **Verdeckung** bestimmt, wie echte Gegenstände die Stadt verdecken. **Diagnose öffnen** zeigt die Tiefenmessung an.
@@ -200,11 +201,11 @@ Auf der Teststartseite öffnet **Pack-Infos** dieselben Beschreibungen ohne Head
 3. **Nur dieses Pack** aktiviert genau dieses Zusatzpack und öffnet seine Bauauswahl. **Zum Bauen** öffnet dieselbe Auswahl und aktiviert das Pack bei Bedarf. Alle anderen Schalter bleiben dabei unverändert.
 4. Klappe das Panel ein, wenn du mehr Platz brauchst. Über **Packs** öffnest du es wieder.
 
-Ausgeschaltete Packs verschwinden aus der Bauauswahl. Bereits gesetzte Inhalte dieser Packs werden ausgeblendet und nehmen so lange nicht an der Simulation teil. Beim Speichern bleibt die Stadt vollständig. Belegte Anschlüsse wie Fähranleger bleiben reserviert. Die Probefahrten laufen unabhängig von den Schaltern.
+Ausgeschaltete Packs verschwinden aus der Bauauswahl. Bereits gesetzte Inhalte dieser Packs werden ausgeblendet und nehmen so lange nicht an der Simulation teil. Beim Speichern bleibt die Stadt vollständig. Belegte Anschlüsse wie Fähranleger bleiben reserviert. Der Schalter **Jahreszeiten** im Testpanel steuert dasselbe Pack wie **Zahnrad → Spielfläche → Jahreszeiten** und gilt auch für die Probefahrten im Headset. Ohne dieses Pack bleibt es selbst im Winterdorf Sommer.
 
 ### Probefahrten und Bauauswahl
 
-Auf der Startseite öffnet **Probefahrt** die vier Vorführstädte ohne Headset. Mit der Maus oder einem Finger drehen, per Mausrad oder mit zwei Fingern zoomen. Mit **Pause** hält die Simulation an. Die Vorführung liest und schreibt keine Spielstände.
+Auf der Startseite öffnet **Probefahrt** die vier Vorführstädte ohne Headset. Hier sind alle Packs aktiv. Mit der Maus oder einem Finger drehen, per Mausrad oder mit zwei Fingern zoomen. Mit **Pause** hält die Simulation an. Die Vorführung liest und schreibt keine Spielstände.
 
 Im Headset öffnest du die Vorführstädte über **Zahnrad → Probefahrten**. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. **Zahnrad → Meine Stadt → Beispielstadt öffnen** ersetzt nach Bestätigung und Platzierung die persönliche Stadt.
 
@@ -242,7 +243,9 @@ Bei aktivem **Stadtdienst** helfen auch die Fahrzeuge aus **Verkehr → Garage**
 
 Wähle **Natur → Bäume & Wiese → Wiese**. Tippe auf die Spielfläche oder halte den Pinch und ziehe eine Spur. Mehrere Striche ergeben eine zusammenhängende Wiese. Du kannst auch nachträglich unter Straßen, Flüssen, Seen, Gleisen, Bergen und Häusern malen. Mit dem Radierer triffst du zuerst, was darüber liegt. Ziele auf eine freie Stelle der Wiese, um den ganzen Strich zu entfernen. **Zurück** und **Vor** gelten jeweils für einen Strich.
 
-Das Jahr beginnt beim Laden im Herbst. Nach jeweils 45 Sekunden Spielzeit wechselt die Jahreszeit. Eine Runde dauert drei Minuten. Bei Pause bleibt die Zeit stehen. Während einer Probefahrt läuft nur die Zeit der Vorführstadt. Im Natur-Menü und in den Probefahrten siehst du die Jahreszeit.
+Für dauerhaften Sommer schalte **Zahnrad → Spielfläche → Jahreszeiten** aus. Die Spielzeuge des Packs werden ausgeblendet und bleiben gespeichert. Schaltest du das Pack wieder ein, erscheinen sie an ihrem Platz und das Jahr läuft an derselben Stelle weiter.
+
+Mit aktivem Pack beginnt das Jahr beim Laden im Herbst. Nach jeweils 45 Sekunden Spielzeit wechselt die Jahreszeit. Eine Runde dauert drei Minuten. Bei Pause bleibt die Zeit stehen. Während einer Probefahrt läuft nur die Zeit der Vorführstadt. Im Natur-Menü und in den Probefahrten siehst du die Jahreszeit.
 
 - **Herbst** bringt goldene Wiesen und buntes Laub. Eiche, Linde und Ahorn verlieren ihre Blätter.
 - **Winter** bringt Schneefall über die ganze Stadt. Schnee bleibt auf Dächern, Bergen, Wiesen und Nadelbäumen liegen.
@@ -255,7 +258,9 @@ Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speic
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Unter **Dienste → Straßenpflege** findest du Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Bei aktiver Straßenpflege sammeln sich im Herbst Laub und im Winter Schnee auch ohne Fahrzeuge auf der Straße. Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Die Fahrzeuge kümmern sich von selbst darum. Mit einem Betriebshof kehren sie nach der Tour dorthin zurück. Der Räumwagen kann dabei mehrere Schneehaufen auf einer Fahrt einsammeln.
+Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Setze im Herbst die **Kehrmaschine** und im Winter den **Räumwagen** auf die Straße. Beim Fahren räumen sie ihre Spur frei. Dort sammeln sich nach und nach wieder Blätter oder Schnee. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt.
+
+Auch ohne **Jahreszeiten** gibt es bei aktiver **Straßenpflege** gelegentlich ein Pannenauto am freien Straßenrand. Der **Abschlepper** findet es von selbst. Mit einem **Betriebshof** kehren die Fahrzeuge nach der Tour dorthin zurück. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 
 ## Baustelle
 
@@ -271,8 +276,8 @@ Setze unter **Dienste → Baustelle** einen **Bauplatz** dicht neben die Straße
 
 Unter **Natur → Bergrettung** kannst du ein ganzes Bergdorf bauen.
 
-1. Wähle **Anheben** und tippe für einen Hügel auf die Spielfläche. Ziehe für einen Bergrücken über mehrere Stellen. Male noch einmal über eine Stelle, damit sie höher wird. Nach vier Stufen ist die maximale Höhe erreicht. Bei 35 % Größe sind das gut 26 cm. Felsen, Tannen und Schnee erscheinen je nach Höhe und Neigung. **Absenken** nimmt pro Bewegung eine Stufe weg. Der Radierer entfernt einen einzelnen Bergpunkt. **Zurück** macht den ganzen letzten Strich rückgängig.
-2. Ziele direkt auf den Hang und setze dort eine **Berghütte** oder einen **Gipfel**. Das Gelände wird an der Stelle eben. Ein Gipfel auf freiem Boden bringt seinen eigenen Berg mit. Stell unten im Tal einen **Heliport** auf. Der Hubschrauber holt die wartende Figur mit der Winde vom Gipfel. Sind mehrere Gipfel besetzt, wechselt er das Ziel.
+1. Wähle **Anheben** und tippe für einen Hügel auf die Spielfläche. Ziehe für einen Bergrücken über mehrere Stellen. Male noch einmal über eine Stelle, damit sie höher wird. Nach vier Stufen ist die maximale Höhe erreicht. Bei 35 % Größe sind das gut 26 cm. Felsen und Tannen erscheinen je nach Höhe und Neigung. **Absenken** nimmt pro Bewegung eine Stufe weg. Der Radierer entfernt einen einzelnen Bergpunkt. **Zurück** macht den ganzen letzten Strich rückgängig.
+2. Ziele direkt auf den Hang und setze dort eine **Berghütte** oder einen **Gipfel**. Das Gelände wird an der Stelle eben. Ein Gipfel auf freiem Boden bringt seinen eigenen Berg mit. Im Winter liegt Schnee auf dem Gipfel, im Frühling schmilzt er wieder. Stell unten im Tal einen **Heliport** auf. Der Hubschrauber holt die wartende Figur mit der Winde vom Gipfel. Sind mehrere Gipfel besetzt, wechselt er das Ziel.
 3. Wähle **Seilbahn**. Ziehe eine Strecke vom Tal über den Hang oder tippe nacheinander auf zwei Stellen. Längere Strecken erhalten automatisch Zwischenmasten. Ziehe von einem Endmast weiter oder verbinde zwei Bahnen. Bei 35 % Größe brauchen zwei Masten mindestens rund 18 cm Abstand. Die Gondel folgt den Kurven und fährt bis zum gegenüberliegenden Endmast.
 4. Für einen steilen Aufstieg kannst du zuerst einen Mast auf den Bergrücken setzen und die Strecke von dort weiterziehen. Die Masten folgen späteren Höhenänderungen. Beim Radieren eines Masts bleiben auf jeder Seite Teilstrecken aus mindestens zwei Masten erhalten.
 
@@ -329,8 +334,9 @@ Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Haf
 
 ## Winterdorf, Parkhaus und Musikstraße
 
-Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Die Vorführung startet direkt im Winter.
+Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Mit aktivem Pack **Jahreszeiten** startet die Vorführung direkt im Winter.
 
 - **Verkehr → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
-- **Natur → Winter** enthält Rodelberg, Hütte, Schneemann und Festbaum. Nach 45 Spielsekunden beginnt der erste Winter. Der Schlitten fährt von selbst und kommt per Förderband wieder nach oben. Setze einen Räumwagen aus **Dienste → Straßenpflege** auf die Strecke. Jede abgeholte Schneeladung bringt eine weitere Runde auf allen Rodelbergen, sobald der Winter vorbei ist. Bis zu drei gelbe Leuchten am Tor zeigen den Vorrat.
+- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Setze einen Räumwagen aus **Dienste → Straßenpflege** auf die Straße. Pro Schneeladung fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
+- **Hütte**, **Schneemann** und **Festbaum** verändern sich mit der Jahreszeit. Aus dem Schneemann wird im Frühling ein Blumenwagen, im Sommer eine Grillstation und im Herbst ein Kürbisstand. Der Festbaum verwandelt sich nacheinander in einen Blütenbaum, einen Apfelbaum und einen Herbstbaum.
 - **Freizeit → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf eine ebenerdige Straße. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Freizeit → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.

@@ -11,8 +11,11 @@ export function snowfall(world) {
     shader.vertexShader = 'uniform float snowCover;\n' + shader.vertexShader.replace(
       '#include <color_vertex>',
       `#include <color_vertex>
-      float dusting = smoothstep(0.35, 0.72, normal.y) * smoothstep(0.02, 0.46, position.y);
-      vColor.rgb = mix(vColor.rgb, vec3(0.81, 0.92, 1.0), snowCover * dusting * 0.96);`,
+      // High ledges gather snow first and thaw last. Leave vertical walls bare.
+      float altitude = smoothstep(1.5, 3.0, position.y);
+      float settled = min(1.0, snowCover * (1.0 + 0.55 * altitude));
+      float dusting = smoothstep(0.35, 0.72, normal.y + 0.31 * altitude) * smoothstep(0.02, 0.46, position.y);
+      vColor.rgb = mix(vColor.rgb, vec3(0.81, 0.92, 1.0), settled * dusting * 0.96);`,
     );
   };
 

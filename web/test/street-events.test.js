@@ -148,10 +148,37 @@ test('switching off street maintenance clears snow and breakdowns without resett
   assert.equal(routes.streetEvents.length, 0);
   assert.equal(routes.elapsed, elapsed);
   run(1);
-  routes.setPackFilter(id => id === 'road-crew');
+  routes.setPackFilter(id => id === 'road-crew' || id === 'winter');
   sync();
   run(1);
   assert.ok(job(7).amount);
   assert.equal(job(6).amount, 0);
   assert.ok([...routes.stops.values()].every(j => !j.need));
+});
+
+test('switching to permanent summer cancels seasonal dispatch and tracks but keeps breakdowns on time', () => {
+  const { town, routes, traffic, job, sync, run, messages } = street(14, { spontaneous: false });
+  town.items.push({ type: 'depot', variant: 6, x: 11, z: 2.6 });
+  const id = town.serial++;
+  assert.ok(traffic.add({ id, variant: 17, x: 1, z: 0.42 }));
+  sync();
+  run(4);
+  assert.ok(routes.tracks.samples.length && routes.returns.has(id));
+  routes.setPackFilter(pack => pack !== 'winter');
+  sync();
+  assert.equal(routes.tracks.samples.length, 0);
+  assert.equal(routes.returns.size, 0);
+  assert.deepEqual(routes.streetEvents.map(j => j.variant), [8]);
+  const count = messages.length;
+  run(21);
+  assert.equal(job(8).amount, 1);
+  run(75);
+  assert.equal(job(8).amount, 0);
+  assert.equal(routes.tracks.samples.length, 0);
+  assert.equal(messages.length, count);
+  routes.setPackFilter();
+  sync();
+  run(1);
+  assert.ok(job(6).amount > 0 && !job(7).amount);
+  assert.ok(routes.tracks.samples.length);
 });

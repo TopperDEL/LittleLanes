@@ -1,7 +1,16 @@
 import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { clamp } from './map.js';
-import { isWinter } from './seasons.js';
+import { seasonAt, snowCover } from './seasons.js';
+import { cart, grill, ground, orchard } from './seasonal-models.js';
+
+// Keep the original 'winter' type and variant IDs in saved cities.
+export const seasonalNames = {
+  spring: ['Sommerrodelbahn', 'Hütte', 'Blumenwagen', 'Blütenbaum'],
+  summer: ['Sommerrodelbahn', 'Hütte', 'Grillstation', 'Apfelbaum'],
+  autumn: ['Sommerrodelbahn', 'Hütte', 'Kürbisstand', 'Herbstbaum'],
+  winter: ['Rodelberg', 'Winterhütte', 'Schneemann', 'Festbaum'],
+};
 
 const sides = [-1, 1], snow = 0xfffcf4, ice = 0xb7e5fc, navy = 0x253858, red = 0xe83939;
 const mint = 0x14ac98, pine = 0x12675b, gold = 0xffbb27, wood = 0xa4552a, bark = 0x75392c;
@@ -20,18 +29,20 @@ function pitch(z) {
 
 const terrain = new Map();
 function surface(g, name, color, build) {
-  if (!terrain.has(name)) {
+  const key = name + '/' + color;
+  if (!terrain.has(key)) {
     const faces = [];
     build((a, b, c, d) => faces.push(...a, ...b, ...c, ...a, ...c, ...d));
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(faces, 3));
     geometry.computeVertexNormals();
-    terrain.set(name, new T.Mesh(geometry, new T.MeshLambertMaterial({ color })));
+    terrain.set(key, new T.Mesh(geometry, new T.MeshLambertMaterial({ color })));
   }
-  g.add(terrain.get(name).clone());
+  g.add(terrain.get(key).clone());
 }
 
-function slope(g) {
+function slope(g, season) {
+  const winter = season === 'winter', run = winter ? 0x93d9f9 : 0xbfcbd0;
   const stations = [-2.038, ...Array.from({ length: 25 }, (_, i) => half * (i / 12 - 1)), 2.038];
   function section(name, color, width, upper, lower) {
     surface(g, name, color, quad => {
@@ -49,19 +60,19 @@ function slope(g) {
       quad(...row.at(-1).reverse());
     });
   }
-  section('cliff', 0x6588af, 1.011, -0.085, () => 0);
-  section('ice', snow, 1.058, 0, y => y - 0.095);
+  section('cliff', winter ? 0x6588af : 0xad8460, 1.011, -0.085, () => 0);
+  section('turf', ground[season], 1.058, 0, y => y - 0.095);
   // A ribbon around both turns, with a dark conveyor on the uphill side.
   for (const s of sides) {
     const x = lane * s;
-    surface(g, s > 0 ? 'run' : 'belt', s > 0 ? 0x93d9f9 : 0x286183, quad => {
+    surface(g, s > 0 ? 'run' : 'belt', s > 0 ? run : 0x286183, quad => {
       for (let i = 1; i <= 24; i++) {
         const point = (z, side) => [x + 0.271 * side, height(z) + 0.008, z];
         const a = stations[i], b = stations[i + 1];
         quad(point(a, -1), point(b, -1), point(b, 1), point(a, 1));
       }
     });
-    surface(g, 'turn' + s, 0x93d9f9, quad => {
+    surface(g, 'turn' + s, run, quad => {
       const point = (i, radius) => {
         const t = Math.PI * i / 16;
         return [s * radius * Math.cos(t), height(half * s) + 0.008, s * (half + radius * Math.sin(t))];
@@ -72,8 +83,9 @@ function slope(g) {
   }
 }
 
-function hill(g, { round, box, leaves, group }) {
-  slope(g);
+function hill(g, { round, box, leaves, group }, season) {
+  const winter = season === 'winter';
+  slope(g, season);
   // Start arch with three dark sockets for stored bonus runs.
   for (const s of sides) {
     const x = lane + s * 0.395;
@@ -82,7 +94,7 @@ function hill(g, { round, box, leaves, group }) {
       round(g, i % 2 ? snow : red, x, top + 0.122 + i * 0.176, -half, 0.052, 0.176, 1, 8);
   }
   box(g, red, lane, gate, -half, 1.051, 0.291, 0.187, 0.047);
-  box(g, snow, lane, gate + 0.144, -half, 1.09, 0.07, 0.216, 0.026);
+  box(g, winter ? snow : gold, lane, gate + 0.144, -half, 1.09, 0.07, 0.216, 0.026);
   for (let i = -1; i <= 1; i++)
     round(g, navy, lane + i * 0.256, gate, -half + 0.095, 0.109, 0.052).rotation.x = Math.PI / 2;
 
@@ -102,8 +114,8 @@ function hill(g, { round, box, leaves, group }) {
       const z = -1.68 + i * 0.494;
       const crag = group(g, s * 1.013, 0, z);
       const h = height(z) * (i % 2 ? 0.612 : 0.799);
-      round(crag, 0x88afc8, 0, h / 2, 0, 0.361, h, 0.524, 6);
-      round(crag, snow, 0, h, 0, 0.211, 0.119, 0.75, 6);
+      round(crag, winter ? 0x88afc8 : 0xb8916f, 0, h / 2, 0, 0.361, h, 0.524, 6);
+      round(crag, ground[season], 0, h, 0, 0.211, 0.119, 0.75, 6);
     }
   }
   for (const [x, z, scale] of [[-0.815, -1.782, 1], [0.83, 1.759, 0.79], [-0.88, 1.603, 0.566]]) {
@@ -112,24 +124,32 @@ function hill(g, { round, box, leaves, group }) {
     round(fir, wood, 0, 0.124, 0, 0.074, 0.247, 1, 7);
     round(fir, pine, 0, 0.429, 0, 0.311, 0.566, 0.1, 8);
     round(fir, mint, 0, 0.674, 0, 0.246, 0.534, 0.08, 8);
-    round(fir, snow, 0, 0.802, 0, 0.177, 0.367, 0.07, 8);
+    round(fir, winter ? snow : 0x56b949, 0, 0.802, 0, 0.177, 0.367, 0.07, 8);
   }
 }
 
-function sled(g, { box, leaves, round }) {
+function sled(g, { box, round }, season) {
   for (const s of sides) {
-    // Curled steel runners, wooden bench and tucked boots.
-    box(g, navy, s * 0.16, 0.032, 0, 0.043, 0.057, 0.426);
-    for (const z of sides)
-      box(g, navy, s * 0.16, 0.063, z * 0.268, 0.044, 0.055, 0.157).rotation.x = -z * 0.544;
-    box(g, wood, s * 0.16, 0.104, 0, 0.064, 0.104, 0.358);
+    if (season === 'winter') {
+      box(g, navy, s * 0.16, 0.032, 0, 0.043, 0.057, 0.426);
+      for (const z of sides)
+        box(g, navy, s * 0.16, 0.063, z * 0.268, 0.044, 0.055, 0.157).rotation.x = -z * 0.544;
+      box(g, wood, s * 0.16, 0.104, 0, 0.064, 0.104, 0.358);
+    } else {
+      box(g, gold, s * 0.195, 0.158, 0.036, 0.058, 0.211, 0.563, 0.021);
+      for (const z of sides) {
+        round(g, navy, s * 0.198, 0.072, z * 0.182, 0.094, 0.08, 1, 10).rotation.z = Math.PI / 2;
+        round(g, red, s * 0.24, 0.072, z * 0.182, 0.04, 0.016).rotation.z = Math.PI / 2;
+      }
+    }
     box(g, navy, s * 0.088, 0.254, 0.099, 0.12, 0.125, 0.285).rotation.x = -0.21;
     box(g, bark, s * 0.094, 0.249, 0.244, 0.123, 0.148, 0.111, 0.029);
   }
   box(g, red, 0, 0.16, 0, 0.422, 0.066, 0.446);
 }
 
-function rider(g, { box, leaves, round }) {
+function rider(g, { box, leaves, round }, season) {
+  const winter = season === 'winter';
   const coat = 0xff6d21, skin = 0xffbc8e;
   for (const s of sides) {
     leaves(g, coat, s * 0.149, 0.41, 0.018, 0.126, 0.142, 0.262, 1).rotation.x = 0.464;
@@ -137,7 +157,7 @@ function rider(g, { box, leaves, round }) {
   }
   leaves(g, coat, 0, 0.373, -0.057, 0.34, 0.404, 0.295, 1);
   round(g, mint, 0, 0.518, -0.048, 0.169, 0.077);
-  box(g, mint, 0, 0.504, -0.236, 0.109, 0.049, 0.296).rotation.x = 0.23;
+  if (winter) box(g, mint, 0, 0.504, -0.236, 0.109, 0.049, 0.296).rotation.x = 0.23;
   leaves(g, skin, 0, 0.685, -0.033, 0.424, 0.407, 0.441, 2);
   for (const s of sides) {
     leaves(g, navy, s * 0.076, 0.693, 0.166, 0.042, 0.06, 0.036, 1);
@@ -146,21 +166,26 @@ function rider(g, { box, leaves, round }) {
   }
   leaves(g, red, 0, 0.805, -0.044, 0.461, 0.309, 0.466, 1);
   round(g, gold, 0, 0.775, -0.043, 0.232, 0.074, 0.99);
-  leaves(g, snow, 0.061, 0.961, -0.079, 0.149, 0.149, 0.149, 1);
+  if (winter) leaves(g, snow, 0.061, 0.961, -0.079, 0.149, 0.149, 0.149, 1);
 }
 
-function cabin(g, { round, box, leaves }) {
-  // A steep A-frame with frosted windows, a wreath and a stack of split logs.
-  round(g, snow, 0, 0.051, 0, 1.178, 0.102, 0.973, 16);
+function cabin(g, { round, box, leaves }, season) {
+  const winter = season === 'winter', roof = winter ? snow : 0x21736f;
+  round(g, ground[season], 0, 0.051, 0, 1.178, 0.102, 0.973, 16);
   const wall = round(g, wood, 0, 0.692, 0, 0.992, 1.192, 1, 3);
   wall.scale.z = 1.181;
   wall.rotation.x = -Math.PI / 2;
   for (const s of sides) {
     box(g, bark, s * 0.452, 0.986, 0, 2.035, 0.118, 1.382).rotation.z = -s * 1.092;
-    box(g, snow, s * 0.501, 1.046, 0, 2.083, 0.143, 1.421, 0.042).rotation.z = -s * 1.092;
+    box(g, roof, s * 0.501, 1.046, 0, 2.083, 0.143, 1.421, 0.042).rotation.z = -s * 1.092;
     for (let i = 0; i < 4; i++) {
       const z = i * 0.312 - 0.521;
-      round(g, ice, s * 0.966, 0.105, z, 0.011, 0.148, 4, 5);
+      if (winter) round(g, ice, s * 0.966, 0.105, z, 0.011, 0.148, 4, 5);
+      else {
+        leaves(g, 0x4ea542, s * 1.019, 0.143, z, 0.18, 0.232, 0.341);
+        leaves(g, season === 'spring' ? 0xff80a4 : season === 'summer' ? gold : red,
+          s * 1.029, 0.231, z, 0.143, 0.121, 0.158, 1);
+      }
     }
     const z = s * 0.612;
     round(g, bark, 0, 1.181, z, 0.207, 0.073).rotation.x = Math.PI / 2;
@@ -171,19 +196,19 @@ function cabin(g, { round, box, leaves }) {
     box(g, gold, s * 0.417, 0.556, 0.66, 0.123, 0.172, 0.03);
     box(g, red, s * 0.417, 0.426, 0.66, 0.187, 0.045, 0.082);
   }
-  box(g, snow, 0, 1.954, 0, 0.213, 0.138, 1.426, 0.045);
+  box(g, roof, 0, 1.954, 0, 0.213, 0.138, 1.426, 0.045);
   box(g, bark, 0, 0.533, 0.618, 0.517, 0.87, 0.071);
   box(g, red, 0, 0.524, 0.654, 0.401, 0.754, 0.055);
   box(g, wood, 0, 0.144, 0.815, 0.638, 0.086, 0.281);
   leaves(g, gold, 0.139, 0.465, 0.712, 0.082, 0.082, 0.071);
-  for (let i = 0; i < 8; i++) {
+  if (winter) for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
     leaves(g, i % 2 ? pine : mint, 0.11 * Math.sin(a), 0.682 + 0.11 * Math.cos(a), 0.701, 0.114, 0.114, 0.094);
   }
-  box(g, gold, 0, 0.578, 0.744, 0.13, 0.061, 0.031);
+  if (winter) box(g, gold, 0, 0.578, 0.744, 0.13, 0.061, 0.031);
   box(g, red, 0.439, 1.745, -0.317, 0.231, 0.967, 0.266);
   box(g, navy, 0.439, 2.202, -0.317, 0.301, 0.086, 0.338);
-  box(g, snow, 0.439, 2.26, -0.317, 0.319, 0.074, 0.357, 0.02);
+  box(g, winter ? snow : bark, 0.439, 2.26, -0.317, 0.319, 0.074, 0.357, 0.02);
   box(g, bark, 0.439, 2.303, -0.317, 0.172, 0.023, 0.207);
   for (const [x, y] of [[-0.545, 0.189], [-0.731, 0.189], [-0.638, 0.347]]) {
     round(g, bark, x, y, 0.744, 0.093, 0.292, 1, 8).rotation.x = Math.PI / 2;
@@ -264,33 +289,39 @@ function credit(g, { round }) {
   round(g, gold, 0, 0, 0, 0.083, 0.032).rotation.x = Math.PI / 2;
 }
 
-const toys = [hill, cabin, snowman, tree];
+const toys = {
+  spring: [hill, cabin, cart, orchard],
+  summer: [hill, cabin, grill, orchard],
+  autumn: [hill, cabin, cart, orchard],
+  winter: [hill, cabin, snowman, tree],
+};
 const slats = 9;
-export function winterBadge(g, variant, kit) {
-  toys[variant](g, kit);
+export function winterBadge(g, variant, kit, season = 'winter') {
+  toys[season][variant](g, kit, season);
   if (variant === 0) {
     const start = kit.group(g, lane, top + 0.047, -half);
-    sled(start, kit);
-    rider(start, kit);
+    sled(start, kit, season);
+    rider(start, kit, season);
     for (let i = 0; i < slats; i++) {
       const z = half * (1 - 2 * (i + 0.5) / slats);
       const tread = kit.group(g, -lane, height(z) + 0.022, z);
       tread.rotation.x = pitch(z);
       slat(tread, kit);
     }
-  } else if (variant === 3) lights(g, kit);
+  } else if (variant === 3 && season === 'winter') lights(g, kit);
 }
 
 const descent = 2.15, turn = 1.47, tow = 3.86;
 const length = descent + 2 * turn + tow, interval = length + 0.59;
-const names = ['hill', 'cabin', 'snowman', 'tree'];
+const names = ['hill', 'cabin', 'figure', 'tree'];
+const figures = { spring: 'flowers', summer: 'grill', autumn: 'pumpkins', winter: 'snowman' };
 function ease(t) {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
 }
 
 // One continuous oval. The two semicircles turn the rider around on level
-// snow. While climbing, the yellow slats travel exactly as far as the sled.
+// ground. While climbing, the yellow slats travel exactly as far as the sled.
 function ride(t) {
   let x = lane, z = -half, yaw = 0, tilt = 0;
   const up = ease((t - descent - turn) / tow);
@@ -323,33 +354,49 @@ export function winterView(world, batch, kit) {
   // as soon as the game drops that session, without touching the real one.
   const sessions = new WeakMap();
   function stateFor(key) {
-    if (!sessions.has(key)) sessions.set(key, { time: 0, progress: 0, credits: 0, frost: 0, loaded: new Map() });
+    if (!sessions.has(key)) sessions.set(key, { time: 0, progress: 0, credits: 0, speed: 1, loaded: new Map() });
     return sessions.get(key);
   }
-  let state = stateFor(world), hills = [], figures = [];
+  let state = stateFor(world), groups = names.map(() => []), season = seasonAt(0);
 
-  function resize(name, model, count, luminous = false) {
-    const old = meshes.get(name);
-    if (old?.instanceMatrix.count === count) return;
-    if (old) {
-      old.removeFromParent();
-      old.dispose();
+  function setClock(seconds, session) {
+    state = stateFor(session);
+    // A fresh service clock belongs to another city or a new play session.
+    if (seconds < state.time) {
+      state.progress = state.credits = 0;
+      state.speed = 1;
+      state.loaded.clear();
+    }
+    state.time = seconds;
+  }
+
+  // Swap in a cached seasonal model without replacing instance buffers.
+  function resize(name, model, count, look = '', luminous = false) {
+    let mesh = meshes.get(name);
+    if (mesh && mesh.instanceMatrix.count !== count) {
+      mesh.removeFromParent();
+      mesh.dispose();
       meshes.delete(name);
+      mesh = null;
     }
     if (!count) return;
-    if (!templates.has(name)) {
+    const key = name + '/' + look;
+    if (!templates.has(key)) {
       const group = new T.Group();
-      model(group, kit);
-      templates.set(name, batch(group));
+      model(group, kit, season);
+      templates.set(key, batch(group));
     }
-    const source = templates.get(name);
-    const mesh = new T.InstancedMesh(source.geometry, luminous ? glow : source.material, count);
-    mesh.name = 'winter-' + name;
-    mesh.frustumCulled = false;
-    mesh.castShadow = mesh.receiveShadow = !luminous;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    meshes.set(name, mesh);
-    world.add(mesh);
+    const source = templates.get(key);
+    if (!mesh) {
+      mesh = new T.InstancedMesh(source.geometry, luminous ? glow : source.material, count);
+      mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = !luminous;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      meshes.set(name, mesh);
+      world.add(mesh);
+    }
+    mesh.geometry = source.geometry;
+    mesh.name = 'winter-' + (name === 'figure' ? figures[season] : name);
   }
 
   function put(name, i, item, x = 0, y = 0, z = 0, yaw = 0, angle = 0, scale = 1) {
@@ -364,9 +411,13 @@ export function winterView(world, batch, kit) {
   }
 
   function draw() {
-    const { time, progress, credits, frost } = state;
+    const { time, progress, credits } = state;
     glow.color.setScalar(1.02 + 0.22 * Math.sin(time * 2.22));
-    figures.forEach((item, i) => put('snowman', i, item, 0, 0, 0, 0, 0, 0.8 + frost * 0.2));
+    if (season === 'winter') {
+      const scale = 0.8 + snowCover(time) * 0.2;
+      groups[2].forEach((item, i) => put('figure', i, item, 0, 0, 0, 0, 0, scale));
+    }
+    const hills = groups[0];
     if (!hills.length) return;
     const sled = ride(progress);
     const lamps = meshes.get('credit');
@@ -392,23 +443,29 @@ export function winterView(world, batch, kit) {
     lamps.visible = lamps.count > 0;
   }
 
-  function sync(town) {
-    const groups = names.map(() => []);
+  function showSeason() {
+    season = seasonAt(state.time);
+    groups.forEach((items, i) => {
+      resize(names[i], toys[season][i], items.length, season);
+      items.forEach((item, j) => put(names[i], j, item));
+    });
+    const lit = season === 'winter' ? groups[3] : [];
+    resize('lights', lights, lit.length, '', true);
+    lit.forEach((item, i) => put('lights', i, item));
+    const hills = groups[0].length, look = season === 'winter' ? 'winter' : 'summer';
+    resize('sled', sled, hills, look);
+    resize('rider', rider, hills, look);
+    resize('slat', slat, hills * slats);
+    resize('credit', credit, hills * 3, '', true);
+  }
+
+  function sync(town, seconds, session = world) {
+    if (Number.isFinite(seconds)) setClock(seconds, session);
+    groups = names.map(() => []);
     for (const item of town.items) {
       if (item.type === 'winter') groups[item.variant].push({ ...item, elevation: heightAt(town, item) });
     }
-    hills = groups[0];
-    figures = groups[2];
-    groups.forEach((items, i) => {
-      resize(names[i], toys[i], items.length);
-      if (i !== 2) items.forEach((item, j) => put(names[i], j, item));
-    });
-    resize('lights', lights, groups[3].length, true);
-    groups[3].forEach((item, i) => put('lights', i, item));
-    resize('sled', sled, hills.length);
-    resize('rider', rider, hills.length);
-    resize('slat', slat, hills.length * slats);
-    resize('credit', credit, hills.length * 3, true);
+    showSeason();
     draw();
   }
 
@@ -424,32 +481,28 @@ export function winterView(world, batch, kit) {
       if (job.variant !== 7 || job.car == null || loaded.has(id)) continue;
       loaded.set(id, job.car);
       // Remember the load even when the hill is hidden, so enabling the
-      // winter pack mid-trip cannot earn a lap for an earlier pickup.
-      if (hills.length) state.credits = Math.min(3, state.credits + 1);
+      // seasonal pack mid-trip cannot earn a lap for an earlier pickup.
+      if (groups[0].length) state.credits = Math.min(3, state.credits + 1);
     }
   }
 
   function step(dt, stops, seconds, session = world) {
     if (!Number.isFinite(dt) || dt <= 0) return;
-    state = stateFor(session);
-    const next = Number.isFinite(seconds) ? seconds : state.time + dt;
-    // A fresh service clock belongs to another city or a new play session.
-    if (next < state.time) {
-      state.progress = state.credits = state.frost = 0;
-      state.loaded.clear();
-    }
-    state.time = next;
+    setClock(Number.isFinite(seconds) ? seconds : stateFor(session).time + dt, session);
     pickups(stops);
-    const winter = isWinter(next);
-    state.frost = clamp(state.frost + (winter ? dt : -dt) * 0.67, 0, 1);
-    if (!hills.length) state.progress = 0;
-    if (!meshes.size) return;
-    // Finish the current lap when winter ends. Every cleared pile then
-    // buys one complete extra lap on all hills, up to three in reserve.
-    if (hills.length && (state.progress || winter || state.credits)) {
-      if (!state.progress && !winter) state.credits--;
-      state.progress += dt;
-      if (state.progress >= interval) state.progress = 0;
+    if (season !== seasonAt(state.time)) showSeason();
+    if (!groups[0].length) {
+      state.progress = 0;
+      state.speed = 1;
+    } else {
+      // The lift runs all year. A pickup earns one faster lap, starting
+      // at the next departure so the sled never jumps along the track.
+      state.progress += dt * state.speed;
+      if (state.progress >= interval) {
+        state.progress %= interval;
+        state.speed = state.credits ? 1.5 : 1;
+        if (state.credits) state.credits--;
+      }
     }
     draw();
   }

@@ -1,9 +1,10 @@
-// Use the service clock, which survives street edits, pauses with the game
-// and is independent for each tour. Keep the original first winter at 45 s.
+// The calendar starts in autumn. Each city and tour has its own clock.
 export const SEASON_SECONDS = 45;
 // Show the winter tour with snow already settled, even during placement.
 export const WINTER_TOUR_START = SEASON_SECONDS * 1.2;
 const seasons = ['autumn', 'winter', 'spring', 'summer'];
+// Use settled summer, after the last spring flowers have faded.
+export const SUMMER_TIME = (seasons.indexOf('summer') + 0.75) * SEASON_SECONDS;
 export const seasonNames = { autumn: 'Herbst', winter: 'Winter', spring: 'Frühling', summer: 'Sommer' };
 export const seasonAt = elapsed => seasons[Math.floor(elapsed / SEASON_SECONDS) % seasons.length];
 export const seasonProgress = elapsed => elapsed % SEASON_SECONDS / SEASON_SECONDS;

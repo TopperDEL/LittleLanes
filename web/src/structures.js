@@ -4,8 +4,9 @@ export { MIN_STRUCTURE, RAMP_LENGTH };
 
 export const STRUCTURE_HEIGHT = 1.7;
 const portalStart = 2.5;
+export const ASPHALT = 0x596472;
 const colors = {
-  asphalt: 0x596472, white: 0xfff9ec, cream: 0xeadfc9, yellow: 0xffdc76,
+  white: 0xfff9ec, cream: 0xeadfc9, yellow: 0xffdc76,
   deep: 0x273953, steel: 0x30749a, blue: 0x26a6be, gold: 0xffad29,
   stone: 0x9caab9, slate: 0x667991, black: 0x171d31,
 };
@@ -85,7 +86,7 @@ export function structureModel(edge, a, b, { capStart = false, capEnd = false } 
         const face = (z, y) => section(x, z, w, low(y), high(y));
         solid(c, face(s, y0), face(e, y1), s === start || s === length - RAMP_LENGTH, e === end || e === RAMP_LENGTH);
       };
-      slab(colors.asphalt, 0, width - 0.255, y => y - 0.13, y => y);
+      slab(ASPHALT, 0, width - 0.255, y => y - 0.13, y => y);
       for (const sign of sides) {
         const x = sign * (half - 0.07);
         slab(colors.cream, x, bridge ? 0.14 : 0.122, y => y - 0.13, y => y + 0.055);
@@ -129,7 +130,7 @@ export function structureModel(edge, a, b, { capStart = false, capEnd = false } 
     };
     for (let i = 0; i < 20; i++) {
       const p = (r, h) => point(i, r, h), q = (r, h) => point(i + 1, r, h);
-      triangle(colors.asphalt, [0, 0, z], q(half, 0), p(half, 0));
+      triangle(ASPHALT, [0, 0, z], q(half, 0), p(half, 0));
       quad(colors.cream, p(half, 0.007), p(half - 0.14, 0.007), q(half - 0.14, 0.007), q(half, 0.007));
       quad(colors.cream, p(half, 0.007), q(half, 0.007), q(half, -0.13), p(half, -0.13));
     }

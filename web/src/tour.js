@@ -1,5 +1,5 @@
 import { alpineTown } from './alpine-town.js';
-import { WINTER_TOUR_START, seasonAt, seasonNames, snowCover } from './seasons.js';
+import { WINTER_TOUR_START, seasonNames, snowCover } from './seasons.js';
 import { winterTown } from './winter-town.js';
 import { score } from './instruments.js';
 import { harborTown } from './harbor-town.js';
@@ -70,13 +70,13 @@ function makeTour(dialog, renderer) {
     routes = new Services(text => { message.textContent = text; });
     if (snow) routes.elapsed = WINTER_TOUR_START;
     town.evening = evening.getAttribute('aria-pressed') === 'true';
-    message.textContent = tour.value === 'alpine' ? 'Verfolge die Gondel vom Tal bis zum verschneiten Gipfel.' :
+    message.textContent = tour.value === 'alpine' ? 'Verfolge die Gondel vom Tal bis zum Gipfel.' :
       snow ? soundHint() : tour.value === 'harbor' ?
       'Beobachte, wie die Fähre die Autos zum anderen Ufer bringt.' :
       'Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.';
     traffic = new Traffic(town, town.cars);
     routes.sync(town, traffic.cars);
-    land.rebuild(town, 0, routes.elapsed);
+    land.rebuild(town, 0, routes.elapsed, routes);
     land.showTraffic(traffic);
     for (const car of traffic.cars) {
       if (!models.has(car.variant)) models.set(car.variant, batch(makeModel('car', car.variant)));
@@ -150,8 +150,8 @@ function makeTour(dialog, renderer) {
   let paused = false, previous, frame;
   function draw() {
     if (!dialog.open || document.hidden) return;
-    board.color.copy(grass).lerp(snowy, snowCover(routes.elapsed));
-    const label = seasonNames[seasonAt(routes.elapsed)];
+    board.color.copy(grass).lerp(snowy, snowCover(routes.seasonTime()));
+    const label = seasonNames[land.season];
     if (season.textContent !== label) season.textContent = label;
     land.showTraffic(traffic, play);
     for (const { car, mesh } of cars) {

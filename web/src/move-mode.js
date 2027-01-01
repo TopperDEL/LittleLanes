@@ -63,9 +63,10 @@ export function moveMode(world, material) {
   // The town is batched for rendering. Use one lazy, reusable picking
   // mesh per toy type so roof and side hits work from across the room.
   function model(toy) {
-    const key = toy.type + '/' + toy.variant;
+    const season = toy.type === 'winter' ? land.season : '';
+    const key = toy.type + '/' + toy.variant + '/' + season;
     if (!models.has(key)) {
-      const original = makeModel(toy.type, toy.variant);
+      const original = makeModel(toy.type, toy.variant, season);
       if (toy.type === 'airfield') original.remove(original.getObjectByName('plane'));
       models.set(key, batch(original));
     }

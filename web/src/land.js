@@ -14,6 +14,7 @@ import { skyTraffic } from './sky.js';
 import { snowfall } from './snowfall.js';
 import { seasonalTrees } from './seasonal-trees.js';
 import { meadowView } from './meadow.js';
+import { seasonAt } from './seasons.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
 import { Wildlife, isAnimal } from './wildlife.js';
@@ -21,7 +22,7 @@ import { fenceModel } from './fences.js';
 import { signalDisplay } from './signals.js';
 import { structureModel, structureGrade, RAMP_LENGTH } from './structures.js';
 import * as T from 'three';
-import { metres } from './scale.js';
+import { metres, sizeOf } from './scale.js';
 import { makeModel, makeGarland, parts } from './models.js';
 import { alpineLife } from './alpine.js';
 import { terrainView, heightAt } from './terrain.js';
@@ -303,10 +304,10 @@ export function roadTiles(town) {
   return { tiles: [...tiles.values()], columns, rows, pitch, gutter, size };
 }
 
-function redraw(roads, town) {
+function redraw(roads, town, atlas) {
   const map = roads.material.map,
     canvas = map.image;
-  const { tiles, columns, rows, pitch, gutter, size } = roadTiles(town);
+  const { tiles, columns, rows, pitch, gutter, size } = atlas;
   const w = columns * pitch,
     h = rows * pitch;
   if (canvas.width !== w || canvas.height !== h) {
@@ -367,7 +368,9 @@ function filterRoadPaint(shader) {
     vec4 c3 = textureGrad(map, vMapUv - b, dx, dy);
     float coverage = c0.a + c1.a + c2.a + c3.a;
     vec3 paint = c0.rgb*c0.a + c1.rgb*c1.a + c2.rgb*c2.a + c3.rgb*c3.a;
-    diffuseColor *= vec4(paint / max(coverage, 0.00001), coverage * 0.25);
+    paint /= max(coverage, 0.00001);
+    float asphalt = (1.0 - smoothstep(0.18, 0.43, paint.r)) * smoothstep(0.0, 0.04, paint.b - paint.r);
+    diffuseColor *= vec4(settled(paint, asphalt), coverage * 0.25);
   `,
   );
 }
@@ -391,7 +394,11 @@ export function landscape(world, sun) {
   // MSAA only smooths the boundary of the road plane. Integrate the paint
   // inside it over a rotated four-point grid in screen space, keeping the
   // mip derivatives for oblique views and averaging premultiplied colours.
-  roads.material.onBeforeCompile = filterRoadPaint;
+  const weather = streetWeather(world, batch);
+  roads.material.onBeforeCompile = function streetPaint(shader) {
+    filterRoadPaint(shader);
+    weather.shader(shader);
+  };
   const shadows = new T.Mesh(
     floor,
     new T.ShadowMaterial({
@@ -554,7 +561,7 @@ export function landscape(world, sun) {
   const slopes = terrainView(world, batch, parts, snow.surface);
   const trees = seasonalTrees(world, batch, parts);
   const meadows = meadowView(world);
-  let seasonClock = 0;
+  let seasonClock = 0, session;
   function showSeason(elapsed) {
     seasonClock = elapsed;
     snow.step(elapsed);
@@ -572,7 +579,6 @@ export function landscape(world, sun) {
   let ships = () => [];
   const railway = railView(world, batch, parts);
   const wishes = needView(world, batch, parts);
-  const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
   let groundTown;
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
@@ -620,9 +626,14 @@ export function landscape(world, sun) {
   let structures;
   function rebuildStreets(town) {
     const flat = town.edges.filter(e => !e.structure);
+    const atlas = roadTiles(town);
+    weather.resize(atlas, sizeOf(town));
     hasRoads = flat.length > 0;
-    if (hasRoads) redraw(roads, { ...town, edges: flat });
-    else map.dispose();
+    if (hasRoads) {
+      const streets = { ...town, edges: flat };
+      redraw(roads, streets, flat.length === town.edges.length ? atlas : roadTiles(streets));
+      weather.project(roads.geometry);
+    } else map.dispose();
     if (structures) {
       world.remove(structures);
       structures.geometry.dispose();
@@ -643,6 +654,8 @@ export function landscape(world, sun) {
       }));
     }
     structures = batch(group);
+    structures.material = weather.decks;
+    weather.project(structures.geometry);
     structures.name = 'structures';
     world.add(structures);
   }
@@ -719,7 +732,9 @@ export function landscape(world, sun) {
     highlight(selected);
   }
 
-  function rebuild(town, seconds = 0, seasonTime = seasonClock) {
+  function rebuild(town, seconds = 0, elapsed, routes = session) {
+    session = routes;
+    const seasonTime = routes?.seasonTime(elapsed) ?? elapsed ?? seasonClock;
     setEvening(town.evening);
     flights.sync(town.items);
     slopes.sync(town);
@@ -729,11 +744,10 @@ export function landscape(world, sun) {
     ships = fleet(town);
     harbor.sync(town);
     garage.sync(town);
-    winter.sync(town);
+    winter.sync(town, seasonTime, routes ?? undefined);
     music.sync(town);
     balloons.sync(town);
     excavations.sync(town);
-    weather.step();
     wishes.step(0);
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
@@ -756,6 +770,7 @@ export function landscape(world, sun) {
     meadows.sync(town);
     // Also refresh while the simulation is paused or previewing a town.
     showSeason(seasonTime);
+    weather.step(seasonClock, routes);
     const items = JSON.stringify([toys.filter(o => o.type !== 'tree'), town.fences, town.terrain]);
     if (items === toyKey) return showAnimals();
     toyKey = items;
@@ -841,7 +856,7 @@ export function landscape(world, sun) {
     world.add(staticMesh);
   }
 
-  function step(dt, stops, sites, seconds, seasonTime = seconds, routes) {
+  function step(dt, stops, sites, seconds, elapsed = seconds, routes) {
     for (const frame of buildings.children) {
       const site = sites?.get(frame.userData.id);
       if (!site) continue;
@@ -857,11 +872,11 @@ export function landscape(world, sun) {
     flights.step(dt);
     mountain.step(dt);
     water.step(dt);
-    showSeason(seasonTime ?? rideTime);
+    showSeason(routes?.seasonTime(elapsed) ?? elapsed ?? rideTime);
     winter.step(dt, stops, seasonClock, routes);
     balloons.step(dt);
     excavations.step(dt);
-    weather.step(stops);
+    weather.step(seasonClock, routes, stops);
     wishes.step(dt, stops);
     signals.step(seconds ?? rideTime);
     wildlife.step(dt);
@@ -874,10 +889,10 @@ export function landscape(world, sun) {
     railway.step(traffic.rail);
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
-  const materials = [paint, roads.material, selection.material, shadows.material, weather.material, ...wishes.materials,
+  const materials = [paint, roads.material, selection.material, shadows.material, weather.decks, ...wishes.materials,
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
     ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials,
     ...snow.materials, ...trees.materials, ...meadows.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
-    animals: wildlife.poses, showAnimals, showTraffic };
+    get season() { return seasonAt(seasonClock); }, animals: wildlife.poses, showAnimals, showTraffic };
 }

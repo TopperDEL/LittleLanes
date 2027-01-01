@@ -75,7 +75,7 @@ test('switches remove and restore active models, traffic and jobs in the same sc
   const world = new Group(), land = landscape(world, new DirectionalLight());
   const routes = new Services(() => {}, undefined, { random: () => 0 });
   for (const [build, names] of [
-    [showcase, ['aircraft', 'motor', 'seats', 'crane', 'animal/0', 'woodland/1', 'street-weather']],
+    [showcase, ['aircraft', 'motor', 'seats', 'crane', 'animal/0', 'woodland/1']],
     [alpineTown, ['helicopter', 'hiker', 'gondola', 'cables', 'terrain', 'tracks', 'steam', 'diesel']],
     [harborTown, ['balloon-bee', 'dig-sites', 'dig/3', 'docks', 'ferry', 'freighter', 'crossing-lights']],
     [winterTown, ['decks', 'keyboard', 'bells', 'winter-sled', 'winter-tree']],
@@ -97,6 +97,9 @@ test('switches remove and restore active models, traffic and jobs in the same sc
         if (!o.isInstancedMesh || o.count > 0) active.add(o.name);
       });
       for (const name of names) assert.equal(active.has(name), !disabled.length, name);
+      const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+      land.materials.find(m => m.map?.isCanvasTexture).onBeforeCompile(shader);
+      assert.equal(shader.uniforms.streetCover.value !== 0, !disabled.length, 'seasonal road paint');
       if (view.water?.length) assert.ok(active.has('water-surface'));
       if (disabled.length) {
         assert.equal(land.animals.size, 0);

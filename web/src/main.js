@@ -1,6 +1,6 @@
 import { connections, layoutError, roadEdit } from './connections.js';
 import { addMeadow, hitMeadow, meadowGuide } from './meadow.js';
-import { WINTER_TOUR_START, seasonAt, seasonNames } from './seasons.js';
+import { SUMMER_TIME, WINTER_TOUR_START, seasonNames } from './seasons.js';
 import { moveMode } from './move-mode.js';
 import { joinGuide } from './join-guide.js';
 import { pickToy, rotatable, turnGuide } from './placement.js';
@@ -337,13 +337,15 @@ function start() {
   }
 
   function rebuild(resetCars = true, terrain = true, source = town) {
-    // The four guided tours intentionally run their full independent scenes.
+    // Guided tours have their own layout and clock, including the pack's summer fallback.
     const layout = trial ? source : visibleTown(source, disabledPacks);
     if (!sample) visible = layout;
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
-      land.rebuild(layout, resetCars ? 0 : traffic.time, trial?.routes.elapsed ?? (sample ? 0 : routes.elapsed));
+      const active = trial?.routes ?? (sample ? null : routes);
+      const start = enabled('winter') ? 0 : SUMMER_TIME;
+      land.rebuild(layout, resetCars ? 0 : traffic.time, active?.elapsed ?? start, active);
       markSelection();
     }
     if (resetCars) {
@@ -748,8 +750,10 @@ function start() {
     const hit = nearest(town, p),
       obj = plot(p, hit);
     const isCar = obj.type === 'car';
+    if (ghost && obj.type === 'winter' && ghost.userData.season !== land.season) hideGhost();
     if (!ghost) {
-      ghost = batch(makeModel(obj.type, obj.variant));
+      ghost = batch(makeModel(obj.type, obj.variant, land.season));
+      ghost.userData.season = land.season;
       ghost.material = ghostPaint;
       ghost.castShadow = false;
       world.add(ghost);
@@ -937,8 +941,8 @@ function start() {
       edit(next, false);
       if (town !== next) return;
       if (type === 'winter' && variant === 0)
-        notify(enabled('road-crew') ? 'Im Winter geht es los. Der Räumwagen unter Dienste → Straßenpflege bringt Extrarunden.' :
-          'Im Winter startet die Rodelbahn von selbst.');
+        notify(enabled('road-crew') ? 'Der Räumwagen unter Dienste → Straßenpflege bringt schnelle Runden.' :
+          'Die Rodelbahn läuft das ganze Jahr.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
       if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))
         notify('Setze eine Landematte als Ziel für die Ballonpost.');
@@ -1155,8 +1159,12 @@ function start() {
         // driver positions, pause state, history, route progress or save.
         trial = { traffic, routes: new Services(() => {}), paused: false, running: false };
         const build = { harbor: harborTown, winter: winterTown, alpine: alpineTown }[testPacks] ?? showcase;
-        sample = build();
-        if (testPacks === 'winter') {
+        // Tours still demonstrate the other packs, but always respect
+        // the player's choice of year-round summer.
+        const seasons = enabled('winter');
+        trial.routes.setPackFilter(id => id !== 'winter' || seasons);
+        sample = visibleTown(build(), seasons ? [] : ['winter']);
+        if (testPacks === 'winter' && seasons) {
           trial.routes.elapsed = WINTER_TOUR_START;
           tone(395);
         }
@@ -1260,7 +1268,8 @@ function start() {
       hasSave: occupied(saved),
       choices: models,
       disabledPacks,
-      season: seasonNames[seasonAt(trial?.routes.elapsed ?? routes.elapsed)],
+      seasonId: land.season,
+      season: seasonNames[land.season],
       trialTours: trial?.routes.completed,
       trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
