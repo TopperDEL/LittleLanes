@@ -925,3 +925,26 @@ test('the seasons tab updates the same four slots as the town changes', t => {
     assert.deepEqual(variants.tree[state.choices.tree].slice(0, 2), ['winter', 0]);
   }
 });
+
+test('the surface switch toggles the existing seasons pack without changing any other pack', t => {
+  const { tap, hit, menu, labels, state, draw } = canvasUI(t);
+  state.disabledPacks = ['parking'];
+  menu.api.setPacks = ids => { state.disabledPacks = ids; };
+  tap(83, 248);
+  tap(732, 181);
+  assert.equal(hit(560, 575), 'seasons');
+  assert.equal(hit(1160, 575), 'sound');
+  assert.ok(labels.includes('Jahreszeiten an'));
+  tap(560, 575);
+  assert.deepEqual(state.disabledPacks, ['parking', 'winter']);
+  assert.ok(labels.includes('Jahreszeiten aus'));
+  assert.equal(menu.page, 'surface');
+  tap(560, 575);
+  assert.deepEqual(state.disabledPacks, ['parking']);
+  state.disabledPacks = ['winter'];
+  draw();
+  assert.ok(labels.includes('Jahreszeiten aus'));
+  menu.close();
+  menu.choose('seasons');
+  assert.deepEqual(state.disabledPacks, ['winter']);
+});

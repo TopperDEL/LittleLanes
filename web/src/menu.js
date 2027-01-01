@@ -248,6 +248,12 @@ export class BuildMenu {
       case 'evening':
         if (this.page === 'surface') api.toggleEvening();
         return;
+      case 'seasons':
+        if (this.page === 'surface') {
+          const disabled = disabledPacks ?? [];
+          api.setPacks(disabled.includes('winter') ? disabled.filter(id => id !== 'winter') : [...disabled, 'winter']);
+        }
+        return;
       case 'sound':
         return api.toggleSound();
       case 'asphalt':

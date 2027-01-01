@@ -732,8 +732,9 @@ export function landscape(world, sun) {
     highlight(selected);
   }
 
-  function rebuild(town, seconds = 0, seasonTime = seasonClock, routes = session) {
+  function rebuild(town, seconds = 0, elapsed, routes = session) {
     session = routes;
+    const seasonTime = routes?.seasonTime(elapsed) ?? elapsed ?? seasonClock;
     setEvening(town.evening);
     flights.sync(town.items);
     slopes.sync(town);
@@ -855,7 +856,7 @@ export function landscape(world, sun) {
     world.add(staticMesh);
   }
 
-  function step(dt, stops, sites, seconds, seasonTime = seconds, routes) {
+  function step(dt, stops, sites, seconds, elapsed = seconds, routes) {
     for (const frame of buildings.children) {
       const site = sites?.get(frame.userData.id);
       if (!site) continue;
@@ -871,7 +872,7 @@ export function landscape(world, sun) {
     flights.step(dt);
     mountain.step(dt);
     water.step(dt);
-    showSeason(seasonTime ?? rideTime);
+    showSeason(routes?.seasonTime(elapsed) ?? elapsed ?? rideTime);
     winter.step(dt, stops, seasonClock, routes);
     balloons.step(dt);
     excavations.step(dt);

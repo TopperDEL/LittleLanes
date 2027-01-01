@@ -76,6 +76,7 @@ Während du etwas hältst, pausiert die Simulation. Die Vorschau zeigt die gepla
 
 Tippe auf das Zahnrad über der Bauleiste. Der Pfeil führt eine Seite zurück, **×** schließt die Einstellungen. Solange das Menü offen ist, setzt ein versehentlicher Druck neben dem Menü kein Spielzeug auf die Spielfläche.
 
+- **Spielfläche → Jahreszeiten** schaltet das Pack für die laufende XR-Sitzung ein oder aus. Beim nächsten XR-Start ist es wieder aktiv.
 - **Spielfläche → Höhe festlegen** bringt die Stadt etwa auf den Tisch. Halte die Hand oder den Controller auf die gewünschte Höhe, ziele neben das Menü und löse erneut aus. **Boden** setzt die Ebene zurück. Hier kannst du auch die Größe ändern und den **Straßenbelag** ausblenden.
 - **Bedienhand** ist auf **Rechts** voreingestellt. Wähle **Links** für die linke Hand oder den linken Controller. Der Browser merkt sich die Wahl für alle Städte auf diesem Gerät.
 - **Verdeckung** bestimmt, wie echte Gegenstände die Stadt verdecken. **Diagnose öffnen** zeigt die Tiefenmessung an.
@@ -200,11 +201,11 @@ Auf der Teststartseite öffnet **Pack-Infos** dieselben Beschreibungen ohne Head
 3. **Nur dieses Pack** aktiviert genau dieses Zusatzpack und öffnet seine Bauauswahl. **Zum Bauen** öffnet dieselbe Auswahl und aktiviert das Pack bei Bedarf. Alle anderen Schalter bleiben dabei unverändert.
 4. Klappe das Panel ein, wenn du mehr Platz brauchst. Über **Packs** öffnest du es wieder.
 
-Ausgeschaltete Packs verschwinden aus der Bauauswahl. Bereits gesetzte Inhalte dieser Packs werden ausgeblendet und nehmen so lange nicht an der Simulation teil. Beim Speichern bleibt die Stadt vollständig. Belegte Anschlüsse wie Fähranleger bleiben reserviert. Die Probefahrten laufen unabhängig von den Schaltern.
+Ausgeschaltete Packs verschwinden aus der Bauauswahl. Bereits gesetzte Inhalte dieser Packs werden ausgeblendet und nehmen so lange nicht an der Simulation teil. Beim Speichern bleibt die Stadt vollständig. Belegte Anschlüsse wie Fähranleger bleiben reserviert. Der Schalter **Jahreszeiten** im Testpanel steuert dasselbe Pack wie **Zahnrad → Spielfläche → Jahreszeiten** und gilt auch für die Probefahrten im Headset. Ohne dieses Pack bleibt es selbst im Winterdorf Sommer.
 
 ### Probefahrten und Bauauswahl
 
-Auf der Startseite öffnet **Probefahrt** die vier Vorführstädte ohne Headset. Mit der Maus oder einem Finger drehen, per Mausrad oder mit zwei Fingern zoomen. Mit **Pause** hält die Simulation an. Die Vorführung liest und schreibt keine Spielstände.
+Auf der Startseite öffnet **Probefahrt** die vier Vorführstädte ohne Headset. Hier sind alle Packs aktiv. Mit der Maus oder einem Finger drehen, per Mausrad oder mit zwei Fingern zoomen. Mit **Pause** hält die Simulation an. Die Vorführung liest und schreibt keine Spielstände.
 
 Im Headset öffnest du die Vorführstädte über **Zahnrad → Probefahrten**. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. **Zahnrad → Meine Stadt → Beispielstadt öffnen** ersetzt nach Bestätigung und Platzierung die persönliche Stadt.
 
@@ -242,7 +243,9 @@ Bei aktivem **Stadtdienst** helfen auch die Fahrzeuge aus **Verkehr → Garage**
 
 Wähle **Natur → Bäume & Wiese → Wiese**. Tippe auf die Spielfläche oder halte den Pinch und ziehe eine Spur. Mehrere Striche ergeben eine zusammenhängende Wiese. Du kannst auch nachträglich unter Straßen, Flüssen, Seen, Gleisen, Bergen und Häusern malen. Mit dem Radierer triffst du zuerst, was darüber liegt. Ziele auf eine freie Stelle der Wiese, um den ganzen Strich zu entfernen. **Zurück** und **Vor** gelten jeweils für einen Strich.
 
-Das Jahr beginnt beim Laden im Herbst. Nach jeweils 45 Sekunden Spielzeit wechselt die Jahreszeit. Eine Runde dauert drei Minuten. Bei Pause bleibt die Zeit stehen. Während einer Probefahrt läuft nur die Zeit der Vorführstadt. Im Natur-Menü und in den Probefahrten siehst du die Jahreszeit.
+Für dauerhaften Sommer schalte **Zahnrad → Spielfläche → Jahreszeiten** aus. Die Spielzeuge des Packs werden ausgeblendet und bleiben gespeichert. Schaltest du das Pack wieder ein, erscheinen sie an ihrem Platz und das Jahr läuft an derselben Stelle weiter.
+
+Mit aktivem Pack beginnt das Jahr beim Laden im Herbst. Nach jeweils 45 Sekunden Spielzeit wechselt die Jahreszeit. Eine Runde dauert drei Minuten. Bei Pause bleibt die Zeit stehen. Während einer Probefahrt läuft nur die Zeit der Vorführstadt. Im Natur-Menü und in den Probefahrten siehst du die Jahreszeit.
 
 - **Herbst** bringt goldene Wiesen und buntes Laub. Eiche, Linde und Ahorn verlieren ihre Blätter.
 - **Winter** bringt Schneefall über die ganze Stadt. Schnee bleibt auf Dächern, Bergen, Wiesen und Nadelbäumen liegen.
@@ -255,9 +258,9 @@ Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speic
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Mit **Dienste → Straßenpflege** verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Setze im Herbst die **Kehrmaschine** und im Winter den **Räumwagen** auf die Straße. Beim Fahren räumen sie ihre Spur frei. Dort sammeln sich nach und nach wieder Blätter oder Schnee. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt.
+Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Setze im Herbst die **Kehrmaschine** und im Winter den **Räumwagen** auf die Straße. Beim Fahren räumen sie ihre Spur frei. Dort sammeln sich nach und nach wieder Blätter oder Schnee. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt.
 
-Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Der **Abschlepper** findet es von selbst. Mit einem **Betriebshof** kehren die Fahrzeuge nach der Tour dorthin zurück. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
+Auch ohne **Jahreszeiten** gibt es bei aktiver **Straßenpflege** gelegentlich ein Pannenauto am freien Straßenrand. Der **Abschlepper** findet es von selbst. Mit einem **Betriebshof** kehren die Fahrzeuge nach der Tour dorthin zurück. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 
 ## Baustelle
 
@@ -331,7 +334,7 @@ Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Haf
 
 ## Winterdorf, Parkhaus und Musikstraße
 
-Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Die Vorführung startet direkt im Winter.
+Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Mit aktivem Pack **Jahreszeiten** startet die Vorführung direkt im Winter.
 
 - **Verkehr → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
 - Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Setze einen Räumwagen aus **Dienste → Straßenpflege** auf die Straße. Pro Schneeladung fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.

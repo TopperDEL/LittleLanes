@@ -427,6 +427,8 @@ export function makeToolbar() {
             'Kehrt Laub von der Straße.', 'Räumt im Winter den Schnee.', 'Holt liegen gebliebene Autos ab.',
             'Bringt Eis zu allen, die sich eins wünschen.',
           ][variant - firstServiceCar];
+          if ((variant === 17 || variant === 18) && state.disabledPacks?.includes('winter'))
+            tip = 'Für Laub und Schnee schalte unter Spielfläche die Jahreszeiten ein.';
         }
       }
       if (state.tutorial?.action) tip = state.tutorial.done
@@ -538,9 +540,12 @@ export function makeToolbar() {
         text('Straßenbreite   ' + size + ' %', 900, 454, 645, 46);
         label('bigger', '+', 1273, 399, 204, gold, bigger);
         const level = height ? 'Höhe ' + altitude : 'Am Boden';
-        text('Schattenrichtung · ' + (state.light ?? 'Standard'), 900, 666, 1100, 33);
-        text('Straßenbreite ' + widthCm.toFixed(1).replace('.', ',') + ' cm   ·   ' + level, 696, 590, 695, 36);
-        label('sound', state.sound ? 'Ton an' : 'Ton aus', 1080, 536, 397, state.sound ? gold : grey);
+        const seasons = !state.disabledPacks?.includes('winter');
+        label('seasons', 'Jahreszeiten ' + (seasons ? 'an' : 'aus'), 323, 520, 564, seasons ? gold : grey);
+        label('sound', state.sound ? 'Ton an' : 'Ton aus', 913, 520, 564, state.sound ? gold : grey);
+        const width = widthCm.toFixed(1).replace('.', ',') + ' cm';
+        text('Straßenbreite ' + width + '   ·   ' + level + '   ·   Schattenrichtung ' + (state.light ?? 'Standard'),
+          900, 666, 1100, 33);
         break;
       }
       case 'height':

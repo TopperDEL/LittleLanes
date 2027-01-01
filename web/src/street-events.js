@@ -11,7 +11,7 @@ const maxSpots = 16;
 
 // Pick the centres of long stretches first. On a freehand curve, skip
 // neighbouring samples so a dense stroke doesn't create a stop per vertex.
-export function streetEvents(town) {
+export function streetEvents(town, seasonsEnabled = true) {
   const nodes = new Map(town.nodes.map(n => [n.id, n]));
   const roads = town.edges.filter(edge => !edge.structure).map(edge => {
     const a = nodes.get(edge.a), b = nodes.get(edge.b);
@@ -37,7 +37,7 @@ export function streetEvents(town) {
         const u = car.x - x, v = car.z - z;
         return Math.abs(u * dx + v * dz) < 0.6 && Math.abs(u * dz - v * dx) <= half;
       };
-      for (const variant of [6, 7]) {
+      if (seasonsEnabled) for (const variant of [6, 7]) {
         jobs.push({ id: key + ':' + variant, variant, x, z, yaw, near, delay, amount: 0 });
       }
       if (!breakdown) {
@@ -47,6 +47,7 @@ export function streetEvents(town) {
           if (blocked(p, town.items) || streetOverlaps(town, p) || fenceBlocks(town, p) || waterBlocks(town, p) ||
               railBlocks(town, p) || ferryBlocks(town, p)) continue;
           jobs.push({ id: key + ':8', variant: 8, x: p.x, z: p.z, at: { x, z }, yaw, near, amount: 0, next: 24 });
+          if (!seasonsEnabled) return jobs;
           breakdown = true;
           break;
         }

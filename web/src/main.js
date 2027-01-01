@@ -1,6 +1,6 @@
 import { connections, layoutError, roadEdit } from './connections.js';
 import { addMeadow, hitMeadow, meadowGuide } from './meadow.js';
-import { WINTER_TOUR_START, seasonNames } from './seasons.js';
+import { SUMMER_TIME, WINTER_TOUR_START, seasonNames } from './seasons.js';
 import { moveMode } from './move-mode.js';
 import { joinGuide } from './join-guide.js';
 import { pickToy, rotatable, turnGuide } from './placement.js';
@@ -337,14 +337,15 @@ function start() {
   }
 
   function rebuild(resetCars = true, terrain = true, source = town) {
-    // The four guided tours intentionally run their full independent scenes.
+    // Guided tours have their own layout and clock, including the pack's summer fallback.
     const layout = trial ? source : visibleTown(source, disabledPacks);
     if (!sample) visible = layout;
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
       const active = trial?.routes ?? (sample ? null : routes);
-      land.rebuild(layout, resetCars ? 0 : traffic.time, active?.elapsed ?? 0, active);
+      const start = enabled('winter') ? 0 : SUMMER_TIME;
+      land.rebuild(layout, resetCars ? 0 : traffic.time, active?.elapsed ?? start, active);
       markSelection();
     }
     if (resetCars) {
@@ -1158,8 +1159,12 @@ function start() {
         // driver positions, pause state, history, route progress or save.
         trial = { traffic, routes: new Services(() => {}), paused: false, running: false };
         const build = { harbor: harborTown, winter: winterTown, alpine: alpineTown }[testPacks] ?? showcase;
-        sample = build();
-        if (testPacks === 'winter') {
+        // Tours still demonstrate the other packs, but always respect
+        // the player's choice of year-round summer.
+        const seasons = enabled('winter');
+        trial.routes.setPackFilter(id => id !== 'winter' || seasons);
+        sample = visibleTown(build(), seasons ? [] : ['winter']);
+        if (testPacks === 'winter' && seasons) {
           trial.routes.elapsed = WINTER_TOUR_START;
           tone(395);
         }

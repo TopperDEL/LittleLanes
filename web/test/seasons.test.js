@@ -5,6 +5,7 @@ import { blank, point } from '../src/map.js';
 import { addMeadow } from '../src/meadow.js';
 import { landscape } from '../src/land.js';
 import { seasonAt, seasonProgress, snowCover, SEASON_SECONDS } from '../src/seasons.js';
+import { visibleTown } from '../src/pack-filter.js';
 import { Services } from '../src/services.js';
 import { Traffic } from '../src/traffic.js';
 
@@ -85,13 +86,13 @@ test('winter reaches a meadow-only town, follows edits while paused and leaves n
   assert.equal(flakes.count, 0);
 });
 
-test('one year without streets, winter toys or any services, then a trial and return to the same season', t => {
+test('the seasons pack alone runs a full year without streets or seasonal toys and survives a trial', t => {
   const { land, get } = scene(t), town = blank();
   addMeadow(town, [point(0, 0)]);
   town.items.push({ type: 'tree', variant: 0, x: 0, z: 0 }, { type: 'tree', variant: 4, x: 2, z: 0 });
   const saved = structuredClone(town);
   const routes = new Services(() => {});
-  routes.setPackFilter(() => false);
+  routes.setPackFilter(id => id === 'winter');
   const traffic = new Traffic(town);
   routes.sync(town, []);
   land.rebuild(town);
@@ -115,5 +116,60 @@ test('one year without streets, winter toys or any services, then a trial and re
   assert.ok(get('tree-crowns').visible && !get('tree-blossoms').visible);
   tick(36);
   assert.ok(get('tree-leaves').visible);
+  assert.deepEqual(town, saved);
+});
+
+test('turning seasons off gives permanent summer across edits and loads, then resumes the paused year', t => {
+  const { land, get } = scene(t), town = blank(), routes = new Services(() => {});
+  addMeadow(town, [point(2, 0)]);
+  town.items.push({ type: 'tree', variant: 0, x: 0, z: 0 }, { type: 'tree', variant: 1, x: 4, z: 0 },
+    { type: 'winter', variant: 2, id: 1, x: 0, z: 5 });
+  const saved = structuredClone(town);
+  function toggle(enabled) {
+    routes.setPackFilter(id => id !== 'winter' || enabled);
+    const layout = visibleTown(town, enabled ? [] : ['winter']);
+    land.rebuild(layout, 0, routes.elapsed, routes);
+    routes.sync(layout, []);
+    return layout;
+  }
+  function tick(dt) {
+    routes.step(dt, { cars: [] });
+    land.step(dt, routes.stops, routes.sites, 0, routes.elapsed, routes);
+  }
+  function summer() {
+    assert.equal(land.season, 'summer');
+    assert.ok(get('tree-crowns').visible);
+    assert.equal(get('meadow').material.color.getHex(), 0x74c24d);
+    for (const name of ['tree-snow', 'tree-leaves', 'tree-blossoms', 'snowfall', 'meadow-flowers', 'winter-snowman', 'winter-grill'])
+      assert.ok(!get(name)?.visible, name);
+  }
+
+  toggle(true);
+  tick(30);
+  assert.ok(get('tree-leaves').visible);
+  tick(27);
+  assert.ok(get('snowfall').visible && get('tree-snow').visible && get('winter-snowman'));
+  const layout = toggle(false);
+  summer();
+  for (const dt of [50, 45, 45, 45, 90]) {
+    tick(dt);
+    summer();
+  }
+  land.rebuild(structuredClone(layout), 0);
+  summer();
+  toggle(true);
+  assert.equal(routes.seasonTime(), 57);
+  assert.ok(get('snowfall').visible && get('winter-snowman'));
+  tick(53);
+  assert.ok(get('tree-blossoms').visible && get('meadow-flowers').visible);
+  toggle(false);
+  summer();
+  routes.clear();
+  land.rebuild(layout, 0, routes.elapsed, routes);
+  routes.sync(layout, []);
+  tick(55);
+  summer();
+  toggle(true);
+  assert.equal(land.season, 'autumn');
   assert.deepEqual(town, saved);
 });

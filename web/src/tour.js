@@ -1,5 +1,5 @@
 import { alpineTown } from './alpine-town.js';
-import { WINTER_TOUR_START, seasonAt, seasonNames, snowCover } from './seasons.js';
+import { WINTER_TOUR_START, seasonNames, snowCover } from './seasons.js';
 import { winterTown } from './winter-town.js';
 import { score } from './instruments.js';
 import { harborTown } from './harbor-town.js';
@@ -150,8 +150,8 @@ function makeTour(dialog, renderer) {
   let paused = false, previous, frame;
   function draw() {
     if (!dialog.open || document.hidden) return;
-    board.color.copy(grass).lerp(snowy, snowCover(routes.elapsed));
-    const label = seasonNames[seasonAt(routes.elapsed)];
+    board.color.copy(grass).lerp(snowy, snowCover(routes.seasonTime()));
+    const label = seasonNames[land.season];
     if (season.textContent !== label) season.textContent = label;
     land.showTraffic(traffic, play);
     for (const { car, mesh } of cars) {
