@@ -91,7 +91,7 @@ export class BuildMenu {
     }
     // Two select events may arrive before the next XR frame paints the dialog.
     if (this.pending && action !== 'confirm') return;
-    if (['settings', 'depth', 'town', 'surface'].includes(action)) {
+    if (['settings', 'depth', 'town', 'surface', 'tours'].includes(action)) {
       this.page = action;
       return;
     }
@@ -124,7 +124,7 @@ export class BuildMenu {
       }
       return;
     }
-    if (['tour', 'harborTour', 'winterTour', 'alpineTour'].includes(action) && this.page === 'town' && !room.locked) {
+    if (['tour', 'harborTour', 'winterTour', 'alpineTour'].includes(action) && this.page === 'tours' && !room.locked) {
       api.previewSample(action === 'tour' ? true : action.slice(0, -4));
       this.page = 'place';
       return;

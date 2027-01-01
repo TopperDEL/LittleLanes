@@ -53,11 +53,12 @@ test('the market and woodland displays fit on the board, with one string of ligh
   assert.ok(onRoad(nearest(town, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 })));
 });
 
-test('all eight showcase services pick up and return to base in the first 35 seconds', () => {
+test('all eight showcase services respond to spontaneous events and return without collisions', () => {
   const town = showcase();
   const traffic = new Traffic(town, town.cars);
   assert.equal(traffic.cars.length, town.cars.length);
-  const jobs = new Services(() => {});
+  const jobs = new Services(() => {}, undefined, { random: () => 0 });
+  assert.ok(!town.items.some(o => o.type === 'stop'));
   jobs.sync(town, traffic.cars);
   const pickedUp = new Set(), returned = new Set();
   const cars = traffic.cars;
@@ -65,16 +66,19 @@ test('all eight showcase services pick up and return to base in the first 35 sec
   const bounds = cars.map(car => new Box3().setFromObject(makeModel('car', car.variant), true));
   const bodies = cars.map(() => new OBB());
   const rotation = new Matrix4();
-  for (let frame = 0; frame < 35 * 60; frame++) {
+  for (let frame = 0; frame < 135 * 60; frame++) {
     traffic.update(1 / 60);
-    jobs.step(1 / 60, traffic);
     for (const job of jobs.stops.values()) {
-      if (job.car != null) pickedUp.add(job.variant);
-      if (job.cooldown > 0) returned.add(job.variant);
+      if (job.car != null || job.served) pickedUp.add(job.variant);
     }
+    for (const [id, trip] of jobs.returns) {
+      const car = cars.find(c => c.id === id);
+      if (trip.departed && trip.depot.near(car)) returned.add(trip.depot.variant);
+    }
+    jobs.step(1 / 60, traffic);
     for (let i = 0; i < cars.length; i++) {
       const car = cars[i];
-      assert.ok(distance(car, previous[i]) < 0.034);
+      assert.ok(distance(car, previous[i]) <= traffic.drivers[i].cruise * 1.045 / 60 + 1e-8);
       Object.assign(previous[i], car);
       // Measure the actual model, including off-centre utility vehicles.
       // Touching bumpers are allowed, overlapping corners are not.

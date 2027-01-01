@@ -59,19 +59,9 @@ export function roadsHitFences(graph, fences = graph.fences) {
 
 function conflict(town, a, b) {
   if (!validPoint(a) || !validPoint(b) || distance(a, b) < 0.55) return 'Wähle einen weiter entfernten Pfosten.';
-  if (town.items.some(item => touches(item, a, b))) return 'Ein Spielzeug steht im Weg.';
-  if (roadsHitFences(town, [{ ...a, end: b }])) return 'Lass die Straße frei.';
-  for (const fence of town.fences ?? []) {
-    const c = fence, d = fence.end;
-    if (segmentGap(a, b, c, d) >= postRadius * 2) continue;
-    // A shared post is fine. A rail that doubles back along another is not.
-    const shared = [a, b].find(p => !distance(p, c) || !distance(p, d));
-    if (shared) {
-      const u = shared === a ? b : a, v = distance(shared, c) ? c : d;
-      if (gap(u, c, d) >= postRadius * 2 && gap(v, a, b) >= postRadius * 2) continue;
-    }
-    return 'Hier verläuft bereits ein Zaun.';
-  }
+  // Crossings are intentional in free build. Skip only an exact repeat.
+  if (town.fences?.some(f => (!distance(a, f) && !distance(b, f.end)) ||
+      (!distance(b, f) && !distance(a, f.end)))) return 'Hier verläuft bereits ein Zaun.';
   return '';
 }
 
@@ -94,7 +84,7 @@ const ivory = new T.MeshLambertMaterial({ color: 0xffedc5 });
 
 // The local +Z axis runs from the first post to the second. Keep both
 // endpoints solid even for a free-standing rail or after erasing a neighbour.
-export function fenceModel(fence) {
+export function fenceModel(fence, elevation = () => 0) {
   const g = new T.Group(), length = distance(fence, fence.end);
   g.position.set(fence.x, 0, fence.z);
   g.rotation.y = Math.atan2(fence.end.x - fence.x, fence.end.z - fence.z);
@@ -105,12 +95,22 @@ export function fenceModel(fence) {
     g.add(mesh);
     return mesh;
   }
-  for (const y of [0.252, 0.546]) piece(ivory, cube, y, length / 2, 0.091, 0.142, length);
   const sections = Math.min(64, Math.max(1, Math.ceil(length / 1.48)));
+  const step = length / sections;
+  let previous;
   for (let i = 0; i <= sections; i++) {
-    const z = i * length / sections;
-    piece(oak, cube, 0.354, z, 0.162, 0.708, 0.162);
-    piece(honey, cap, 0.774, z, postRadius, 0.132, postRadius).rotation.y = Math.PI / 4;
+    const z = i * step, t = i / sections;
+    const h = elevation({ x: fence.x + (fence.end.x - fence.x) * t, z: fence.z + (fence.end.z - fence.z) * t });
+    piece(oak, cube, h + 0.354, z, 0.162, 0.708, 0.162);
+    piece(honey, cap, h + 0.774, z, postRadius, 0.132, postRadius).rotation.y = Math.PI / 4;
+    if (i) {
+      const rise = h - previous;
+      for (const y of [0.252, 0.546]) {
+        const rail = piece(ivory, cube, h - rise / 2 + y, z - step / 2, 0.091, 0.142, Math.hypot(step, rise));
+        rail.rotation.x = -Math.atan2(rise, step);
+      }
+    }
+    previous = h;
   }
   return g;
 }

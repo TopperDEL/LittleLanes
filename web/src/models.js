@@ -260,6 +260,7 @@ function windmill(g) {
 
 function car(g, variant) {
   if (isBuilder(variant)) return builder(g, variant, parts);
+  if (variant === 21 || variant === 22) variant = 20;
   if (services[variant - firstServiceCar]) {
     const build = variant >= 17 ? specialCar : serviceCar;
     return build(g, variant, parts);
@@ -333,9 +334,9 @@ export function makeModel(type, variant = 0) {
   return model;
 }
 
-export function makeGarland(length) {
+export function makeGarland(length, rise = 0) {
   const model = new THREE.Group();
-  garland(model, length, parts);
+  garland(model, length, parts, rise);
   return model;
 }
 

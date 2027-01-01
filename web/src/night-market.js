@@ -186,13 +186,13 @@ export function lightPost(g, variant, parts) {
 
 const bulbs = [0xff5673, warm, 0x4ff1d6, 0xff9442, 0xb694ff];
 
-export function garland(g, length, { box, leaves }) {
+export function garland(g, length, { box, leaves }, rise = 0) {
   const segments = Math.max(3, Math.min(20, Math.round(length / 0.455)));
   const step = length / segments, sag = Math.min(0.514, length * 0.123);
   let y = 2.6;
   for (let i = 1; i <= segments; i++) {
     const t = i / segments, x = i * step;
-    const next = 2.6 - 4 * sag * t * (1 - t);
+    const next = 2.6 + rise * t - 4 * sag * t * (1 - t);
     const wire = box(g, ink, x - step / 2, (y + next) / 2, 0, Math.hypot(step, next - y), 0.028, 0.028);
     wire.rotation.z = Math.atan2(next - y, step);
     if (i < segments) {

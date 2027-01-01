@@ -25,7 +25,7 @@ export function showcase() {
 
   function put(type, variant, x, z, yaw = 0) {
     const item = { type, variant, x, z, yaw };
-    if (type === 'stop' || type === 'airfield' || type === 'alpine' || isAnimal(item)) item.id = town.serial++;
+    if (type === 'airfield' || type === 'alpine' || isAnimal(item)) item.id = town.serial++;
     town.items.push(item);
   }
   function drive(variant, x, z) {
@@ -36,16 +36,15 @@ export function showcase() {
   const left = -Math.PI / 2,
     back = Math.PI;
   const routes = [
-    // Pickup, depot, vehicle, direction the buildings face.
-    [[-3.9, -8.55], [0.4, -9.2], [-5, -6.08], 0],
-    [[4.2, -8.55], [8.6, -9.2], [-0.6, -6.08], 0],
-    [[14, -2.75], [14.68, 1.65], [2.7, -6.08], left],
-    [[7.9, 8.55], [3.8, 9.2], [8.6, -6.08], back],
-    [[-0.3, 8.55], [-4.5, 9.2], [11.58, -2.8], back],
-    [[-10.05, 2.9], [-5.24, -2.8], [11.58, 3.5], -left],
+    // Depot, vehicle, direction the buildings face.
+    [[0.4, -9.2], [-5, -6.08], 0],
+    [[8.6, -9.2], [-0.6, -6.08], 0],
+    [[14.68, 1.65], [2.7, -6.08], left],
+    [[3.8, 9.2], [8.6, -6.08], back],
+    [[-4.5, 9.2], [11.58, -2.8], back],
+    [[-5.24, -2.8], [11.58, 3.5], -left],
   ];
-  routes.forEach(([stop, depot, vehicle, yaw], i) => {
-    put('stop', i, ...stop, yaw);
+  routes.forEach(([depot, vehicle, yaw], i) => {
     put('depot', i, ...depot, i === 5 ? left : yaw);
     drive(firstServiceCar + i, ...vehicle);
   });
@@ -55,7 +54,6 @@ export function showcase() {
   drive(10, -8.42, -0.6);
   put('depot', 6, -2.31, -9.98);
   drive(firstServiceCar + 6, -3, 6.92);
-  put('stop', 9, 7.79, 4.64);
   put('depot', 9, 9.64, 3.11, -left);
   drive(firstServiceCar + 9, 8.9, -6.92);
 

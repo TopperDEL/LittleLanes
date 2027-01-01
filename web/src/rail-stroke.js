@@ -1,6 +1,6 @@
-import { clamp, distance, point, simplify } from './map.js';
+import { clamp, distance, point, simplify, nearestEnd, pinStroke, SNAP_RADIUS } from './map.js';
 
-const snap = 0.96, epsilon = 1e-6;
+const epsilon = 1e-6;
 const copy = p => point(p.x, p.z);
 const mix = (a, b, t) => point(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t);
 
@@ -25,45 +25,49 @@ function corner(a, b, c) {
   return curve;
 }
 
-function endAt(town, p) {
-  let nearest, best = snap;
+function* ends(town) {
   for (const rail of town.rails ?? []) {
     if (roundTrip(rail.points)) continue;
-    for (const [at, first, branch] of [[rail.points[0], true], [rail.points.at(-1), false],
-      [rail.branch?.at(-1), false, true]]) {
-      if (!at) continue;
-      const d = distance(p, at);
-      if (d < best) {
-        best = d;
-        nearest = { rail, at, first, branch };
-      }
-    }
+    yield { rail, at: rail.points[0], first: true };
+    yield { rail, at: rail.points.at(-1) };
+    if (rail.branch) yield { rail, at: rail.branch.at(-1), branch: true };
   }
-  return nearest;
+}
+
+export function trackEnds(town) {
+  return Array.from(ends(town), end => end.at);
+}
+
+export function trackSnap(town, p, start = null) {
+  return nearestEnd(ends(town), p, start)?.at ?? p;
 }
 
 const bendError = 'Zeichne den Bogen etwas weiter.';
-const joinError = 'Verbinde zwei freie Gleisenden ohne Weiche.';
 
 // The preview follows the new stroke, even when extending from the first
 // buffer. The committed line keeps its original direction for the switch.
 export function draftTrack(town, raw) {
   const n = Math.min(768, raw.length);
-  const picks = Array.from({ length: n }, (_, i) => copy(raw[Math.round(i * (raw.length - 1) / (n - 1))]));
-  let start = endAt(town, picks[0]), end = endAt(town, picks.at(-1));
-  if (start) picks[0] = copy(start.at);
-  if (end) picks[n - 1] = copy(end.at);
-  const reverse = !start && !!end;
+  const samples = Array.from({ length: n }, (_, i) => raw[Math.round(i * (raw.length - 1) / (n - 1))]);
+  let start = nearestEnd(ends(town), samples[0]);
+  let end = nearestEnd(ends(town), samples.at(-1), start?.at);
+  if (start && end) {
+    if (start.at === end.at) return 'Ziehe vom Gleisende weiter weg.';
+    if (start.rail.branch && end.rail.branch)
+      return start.rail === end.rail ? 'Ein Gleis mit Weiche braucht offene Enden.' :
+        'Verbinde eine Strecke mit Weiche mit einer Strecke ohne Weiche.';
+  }
+  const picks = pinStroke(samples, start?.at, end?.at).map(copy);
+  // If either line has a switch, preserve its orientation and branch.
+  const reverse = !!end && (!start || !!end.rail.branch);
   if (reverse) {
     picks.reverse();
-    start = end;
-    end = undefined;
+    [start, end] = [end, start];
   }
-  const closing = !start && n > 2 && distance(picks[0], picks.at(-1)) < snap;
-  if (closing) picks[n - 1] = copy(picks[0]);
+  const closing = !start && picks.length > 2 && distance(picks[0], picks.at(-1)) <= SNAP_RADIUS;
+  if (closing) picks[picks.length - 1] = copy(picks[0]);
   const points = simplify(picks, 0.23);
   if (closing && points.length < 4) return bendError;
-  if (start && end && (start.rail.branch || end.rail.branch || start.at === end.at)) return joinError;
 
   // Concatenate in drawing order. The two outside portions already have
   // smooth rail geometry, so preserve all of their interior vertices.

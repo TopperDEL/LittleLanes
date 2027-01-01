@@ -78,8 +78,6 @@ const designs = {
   18: [winterTruck, orange, 0.401],
   19: [towTruck, yellow, 0.544],
   20: [iceCreamVan, 0xffce4d, 0.544],
-  21: [iceCreamVan, 0xff5182, 0.544],
-  22: [iceCreamVan, 0x39dca3, 0.544],
 };
 
 export function specialCar(g, variant, parts) {

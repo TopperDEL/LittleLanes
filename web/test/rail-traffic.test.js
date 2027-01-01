@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { addPath, blank, distance, point } from '../src/map.js';
 import { addRail } from '../src/rail.js';
 import { Traffic } from '../src/traffic.js';
-import { Services } from '../src/services.js';
+import { access, Services } from '../src/services.js';
 
 const tick = 1 / 60;
 function run(traffic, seconds, check = () => {}) {
@@ -163,23 +163,25 @@ test('only the selected branch closes its crossing, on both the outward and the 
   assert.equal(visits, 2);
 });
 
-test('a fire engine finishing a real pickup on the crossing and a queued car both get through', () => {
+test('a fire engine responding on the crossing and a queued car both get through', () => {
   const town = crossing();
-  const fire = { type: 'stop', variant: 0, id: town.serial++, x: 1.34, z: 2.2 };
-  town.items.push(fire, { type: 'depot', variant: 0, x: 9, z: 2.6 });
+  const fire = { type: 'house', id: 'fire', x: 1.34, z: 2.2 };
+  town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: 9, z: 2.6 });
   const traffic = new Traffic(town, [
     { id: town.serial++, variant: 11, x: -3.48, z: 0.42 },
     { id: town.serial++, variant: 0, x: -8.5, z: 0.42 },
   ]);
-  const jobs = new Services(() => {});
+  const jobs = new Services(() => {}, undefined, { spontaneous: false });
   jobs.sync(town, traffic.cars);
+  const near = access(town, fire);
+  const job = jobs.request({ ...fire, at: near.at, near }, 0);
   const { rail, cars: [truck, follower] } = traffic;
   const [{ id, half }] = rail.crossings;
   const [engine] = rail.trains[0].cars;
   let pickingUp = 0, trainPassed = false;
   run(traffic, 15, () => {
     jobs.step(tick, traffic);
-    if (rail.closed.has(id) && truck.x < 2.22 && jobs.stops.get(fire.id).car === truck.id) {
+    if (rail.closed.has(id) && truck.x < 2.22 && job.served) {
       assert.equal(rail.gate(id), 0);
       assert.ok(engine.z < -half - 0.61);
       pickingUp++;
@@ -191,5 +193,6 @@ test('a fire engine finishing a real pickup on the crossing and a queued car bot
   });
   assert.ok(pickingUp > 30 && trainPassed);
   assert.equal(jobs.completed, 1);
+  assert.equal(jobs.returns.has(truck.id), false);
   assert.ok(follower.x > 1);
 });

@@ -12,6 +12,9 @@ const valid = p => [p?.x, p?.z].every(n => Number.isFinite(n) && Math.abs(n) < 1
 const validRadius = r => Number.isFinite(r) && r >= 0.4 && r <= 24;
 const alpine = o => o.type === 'alpine' && o.variant >= 1 && o.variant <= 3;
 
+const buildings = new Set(['house', 'shop', 'barn', 'neighbourhood', 'depot', 'windmill', 'stall']);
+const foundation = o => alpine(o) || buildings.has(o.type) || (o.type === 'rail' && o.variant === 2);
+
 export function validTerrain(town) {
   if (!town) return false;
   const hills = town.terrain;
@@ -41,14 +44,14 @@ function natural(hills, p) {
   return height;
 }
 
-// Flatten just the patch under a hut, peak or cable tower. The same sampler
+// Flatten just the patch under a building, peak or cable tower. The same sampler
 // drives the mesh and gondola clearance. Never modify the saved brushwork.
 function level(hills, p, items) {
   const h = natural(hills, p);
   if (!h) return 0;
   let amount = 0, plane = h;
   for (const item of items) {
-    if (!alpine(item)) continue;
+    if (!foundation(item)) continue;
     const d2 = (item.x - p.x) ** 2 + (item.z - p.z) ** 2, reach = radius(item) + 0.64;
     if (d2 >= reach ** 2) continue;
     const blend = ease((reach - Math.sqrt(d2)) / 0.56);
@@ -160,7 +163,7 @@ export function addTerrain(town, variant, points, r = BRUSH_RADIUS) {
     town.terrain = next;
     return '';
   }
-  const next = old.slice(), added = [];
+  const next = old.slice();
   let changed = false;
   for (const { x, z } of path) {
     const near = next.findIndex(h => Math.hypot(x - h.x, z - h.z) < Math.min(r, h.r) * 0.275);
@@ -172,13 +175,10 @@ export function addTerrain(town, variant, points, r = BRUSH_RADIUS) {
       if (next.length >= maxHills) return '128 Bergpunkte erreicht. Senke zuerst einen Berg ab.';
       const stamp = { x, z, r, h: Math.min(MAX_HEIGHT, natural(old, { x, z }) + increment) };
       next.push(stamp);
-      added.push(stamp);
     }
     changed = true;
   }
   if (!changed) return 'Hier ist die höchste Stufe erreicht.';
-  const error = conflict(town, added);
-  if (error) return error;
   town.terrain = next;
   return '';
 }
@@ -189,13 +189,8 @@ export function addSummit(town, p) {
   if (!valid(p)) return 'Wähle einen Platz für den Gipfel.';
   if (heightAt(town, p) > 0) return '';
   if (town.terrain?.length >= maxHills) return 'Setze den Gipfel auf einen bestehenden Berg.';
-  for (const r of [BRUSH_RADIUS, 3.4, 2.8]) {
-    const hill = { x: p.x, z: p.z, r, h: 3 };
-    if (conflict(town, [hill])) continue;
-    (town.terrain ??= []).push(hill);
-    return '';
-  }
-  return 'Der Gipfel braucht einen freien Hang. Setze ihn auf einen Berg.';
+  (town.terrain ??= []).push({ x: p.x, z: p.z, r: BRUSH_RADIUS, h: 3 });
+  return '';
 }
 
 const tau = 2 * Math.PI;
@@ -347,7 +342,7 @@ export function terrainView(world, batch, parts) {
   let key, ground, decoration;
   function sync(town) {
     const hills = town.terrain ?? [];
-    const sites = hills.length ? (town.items ?? []).filter(alpine) : [];
+    const sites = hills.length ? (town.items ?? []).filter(foundation) : [];
     const signature = JSON.stringify([hills, sites]);
     if (key === signature) return;
     key = signature;
@@ -410,7 +405,7 @@ export function terrainGuide(world) {
     const path = brushPath(points, r);
     if (!path.length) path.push(points.at(-1));
     const hills = (variant ? town : draft).terrain ?? [];
-    const sites = (town.items ?? []).filter(alpine);
+    const sites = (town.items ?? []).filter(foundation);
     let count = 0;
     const steps = Math.min(12, path.length);
     for (let k = 0; k < steps; k++) {

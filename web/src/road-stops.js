@@ -1,5 +1,4 @@
-// Temporary roadside jobs. The circular plot remains after pickup, so the
-// player can still see where the next load will appear or erase the stop.
+// Roadside scenery for the simulation and optional depots.
 const white = 0xfff9eb,
   ink = 0x253650,
   grey = 0xc3cfda,

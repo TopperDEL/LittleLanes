@@ -49,7 +49,7 @@ test('rejects short tracks, sharp corners, loops and invalid selections atomical
 test('a switch snaps to an interior vertex, splits only its own track and is removable as a spur', () => {
   const town = blank();
   assert.equal(addRail(town, 0, straight), '');
-  const invalid = [[p(-9, 0), p(-4, 5)], [p(0, 0), p(-5, 3)], [p(0, 2), p(4, 5)], [p(0, 0), p(8, 0)]];
+  const invalid = [[p(-9, 0), p(-4, 5)], [p(0, 0), p(0, 6)], [p(0, 2), p(4, 5)], [p(0, 0), p(8, 0)]];
   for (const branch of invalid) {
     const before = structuredClone(town);
     assert.ok(addRail(town, 3, branch));
@@ -96,28 +96,41 @@ test('a road split at a collinear vertex gets one stable perpendicular crossing 
   }
 });
 
-test('crossings require clearance from junctions, end buffers, the switch and other barriers', () => {
+test('awkward crossings can overlap freely but never spawn a misplaced gate', () => {
   for (const roads of [
-    [vertical(5)], [vertical(0), vertical(4)], [[p(0, -1), p(0, 8)]],
+    [vertical(5)], [[p(0, -1), p(0, 8)]],
     [vertical(0), [p(-5, 1.8), p(5, 1.8)]],
     [[p(-6, -8), p(6, 8)]], [[p(-6, 0.8), p(6, 0.8)]], [[p(0, 0.4), p(0, 8)]],
   ]) {
-    const town = blank();
-    for (const road of roads) addPath(town, road);
-    const before = structuredClone(town);
-    assert.ok(addRail(town, 0, straight));
-    assert.deepEqual(town, before);
-    const reverse = blank();
-    assert.equal(addRail(reverse, 0, straight), '');
-    for (const road of roads) addPath(reverse, road);
-    assert.ok(railConflict(reverse));
-    assert.deepEqual(railCrossings(reverse), []);
+    for (const trackFirst of [true, false]) {
+      const town = blank();
+      if (trackFirst) assert.equal(addRail(town, 0, straight), '');
+      for (const road of roads) addPath(town, road);
+      if (!trackFirst) assert.equal(addRail(town, 0, straight), '');
+      assert.equal(railConflict(town), false);
+      assert.deepEqual(railCrossings(town), []);
+    }
   }
   const town = blank();
   addPath(town, vertical());
   assert.equal(addRail(town, 0, straight), '');
-  assert.ok(addRail(town, 3, [p(1, 0), p(9, 8)]));
-  assert.equal(town.rails[0].branch, undefined);
+  assert.equal(railCrossings(town).length, 1);
+  assert.equal(addRail(town, 3, [p(1, 0), p(9, 8)]), '');
+  assert.deepEqual(railCrossings(town), []);
+  assert.ok(removeRail(town, p(9, 8)));
+  assert.equal(railCrossings(town).length, 1);
+});
+
+test('overlap elsewhere on a line leaves its working barrier in place', () => {
+  const town = blank();
+  addPath(town, vertical());
+  assert.equal(addRail(town, 0, straight), '');
+  const original = railCrossings(town);
+  assert.equal(original.length, 1);
+  for (const road of [vertical(4), vertical(-8), [p(5, 0.7), p(9, 0.7)]]) {
+    addPath(town, road);
+    assert.deepEqual(railCrossings(town), original);
+  }
 });
 
 test('two gates have unique IDs and a spur gate reports distance relative to the switch', () => {
@@ -137,22 +150,26 @@ test('two gates have unique IDs and a spur gate reports distance relative to the
   assert.ok(gate.distance >= Math.hypot(8, 8) && gate.distance < 12);
 });
 
-test('bridges and tunnels cross in their clear span without adding a level crossing', () => {
+test('bridges and tunnels can overlap the tracks without adding a level crossing', () => {
   for (const structure of ['bridge', 'tunnel']) {
     const town = blank();
     assert.equal(addStructure(town, p(0, -7), p(0, 7), { structure, lanes: 3 }), '');
     assert.equal(addRail(town, 1, straight), '');
     assert.deepEqual(railCrossings(town), []);
     assert.equal(railConflict(town), false);
-    assert.ok(addRail(town, 0, [p(-10, 4), p(10, 4)]));
-    assert.equal(town.rails.length, 1);
+    assert.equal(addRail(town, 0, [p(-10, 4), p(10, 4)]), '');
+    assert.equal(town.rails.length, 2);
+    assert.deepEqual(railCrossings(town), []);
   }
 });
 
-test('stations, fences, runways, riverbanks and other trains respect the full path', () => {
+test('overlap queries for auto-placed scenery do not limit hand-drawn railways', () => {
   const station = z => ({ type: 'rail', variant: 2, x: 2, z });
   for (const obstacle of [
-    town => town.items.push(station(1.8)),
+    town => town.items.push(station(0)),
+    town => town.items.push({ type: 'house', variant: 1, x: -3, z: 0 }),
+    town => town.items.push({ type: 'lightPost', pair: 1, x: -2, z: 0 }),
+    town => { town.terrain = [{ x: 0, z: 0, r: 4, h: 2 }]; },
     town => town.items.push(runwayFrom(p(2, 4), p(2, 12))),
     town => addWater(town, 'river', vertical(3)),
     town => addFence(town, ...vertical(0)),
@@ -162,8 +179,13 @@ test('stations, fences, runways, riverbanks and other trains respect the full pa
     const town = blank();
     obstacle(town);
     const before = structuredClone(town);
-    assert.ok(addRail(town, 1, straight));
-    assert.deepEqual(town, before);
+    assert.equal(addRail(town, 1, straight), '');
+    assert.equal(railConflict(town), false);
+    assert.deepEqual(town.rails.at(-1).points, straight);
+    assert.deepEqual(town.items, before.items);
+    assert.deepEqual(town.water, before.water);
+    assert.deepEqual(town.fences, before.fences);
+    if (before.rails) assert.deepEqual(town.rails[0], before.rails[0]);
   }
   const town = blank();
   addRail(town, 0, straight);

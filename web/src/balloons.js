@@ -1,3 +1,4 @@
+import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { clamp, distance } from './map.js';
 
@@ -285,7 +286,7 @@ function instances(world, batch, kit) {
 
 export function balloonView(world, batch, kit) {
   const { reserve, put, attach, start, finish, materials } = instances(world, batch, kit);
-  let states = new Map(), pads = [], mats = [], vanes = [], time = 0, sequence = 0;
+  let states = new Map(), pads = [], mats = [], vanes = [], time = 0, sequence = 0, clearance = 0;
 
   // Each journey holds an exclusive reservation through landing. Serve the
   // longest-waiting pilot and prefer a new destination when several are free.
@@ -322,7 +323,7 @@ export function balloonView(world, batch, kit) {
     const scale = 1 - ease((age - dropTime - 1.2) / 0.72);
     if (scale > 0) {
       put('parcel', target.x + offset * Math.sin(heading) + flight.dx * drift,
-        matHeight + (dropHeight + 0.007 - matHeight) * (1 - fall),
+        target.elevation + matHeight + (dropHeight + 0.007 - matHeight) * (1 - fall),
         target.z + offset * Math.cos(heading) + flight.dz * drift,
         heading, drift * 0.6 * Math.sin(tau * u), scale);
       attach('chute', 0, 0, 0, ease((age - 0.64) / 0.56) * (1 - ease((u - 0.865) / 0.135)));
@@ -333,8 +334,9 @@ export function balloonView(world, batch, kit) {
 
   function drawPilot({ item, flight }) {
     const phase = time * 1.45 + item.id, heading = item.yaw + 0.45;
-    let x = item.x, y = padHeight, z = item.z, air = 0, sway = 0, heat = 0, down = 0, age = -1;
-    put('pad', x, 0, z, item.yaw);
+    const deck = item.elevation + padHeight;
+    let x = item.x, y = deck, z = item.z, air = 0, sway = 0, heat = 0, down = 0, age = -1;
+    put('pad', x, item.elevation, z, item.yaw);
     if (flight) {
       const { time: departureTime, mat, travel, drift, dx, dz } = flight;
       const elapsed = time - departureTime, over = elapsed - liftTime - travel;
@@ -348,8 +350,9 @@ export function balloonView(world, batch, kit) {
       sway = Math.sin(Math.PI * away);
       x += (mat.item.x - x) * away + dx * drift * sway;
       z += (mat.item.z - z) * away + dz * drift * sway;
-      const altitude = 4.72 + (item.id % 3) * 0.56;
-      y += (altitude - padHeight) * air - (altitude - dropHeight) * (lower - rise) + 0.21 * sway ** 2;
+      const altitude = Math.max(clearance, Math.max(item.elevation, mat.item.elevation) + 4.72) + (item.id % 3) * 0.56;
+      const release = mat.item.elevation + dropHeight;
+      y += (altitude - deck) * air - (altitude - release) * (lower - rise) + 0.21 * sway ** 2;
       heat = ease(elapsed / 0.48) - lift + 0.46 * sway + ease((age - 2.48) / 0.52) - rise;
     }
     const idle = (1 - air) * Math.sin(phase);
@@ -365,24 +368,28 @@ export function balloonView(world, batch, kit) {
     for (const mat of mats) mat.sign = 0;
     for (const pilot of pads) drawPilot(pilot);
     for (const { item, sign } of mats) {
-      put('mat', item.x, 0, item.z, item.yaw);
+      put('mat', item.x, item.elevation, item.z, item.yaw);
       attach('received', 0.673, 0.73, -0.594, sign);
     }
     for (const { item } of vanes) {
-      put('pole', item.x, 0, item.z, item.yaw);
-      put('vane', item.x, 0, item.z, direction(item, time));
+      put('pole', item.x, item.elevation, item.z, item.yaw);
+      put('vane', item.x, item.elevation, item.z, direction(item, time));
     }
     finish();
   }
 
   function sync(town) {
+    clearance = 0;
+    for (const hill of town.terrain ?? []) clearance = Math.max(clearance, hill.h + 0.75);
     const next = new Map();
     for (const [index, toy] of town.items.entries()) {
       const { type, variant, id = -index - 1, x, z, yaw = 0 } = toy;
       if (type !== 'balloon') continue;
       const old = states.get(id), item = old?.item;
-      next.set(id, item && item.x === x && item.z === z && item.yaw === yaw && item.variant === variant
-        ? old : { item: { variant, id, x, z, yaw }, ready: 0, turn: 0 });
+      const state = item && item.x === x && item.z === z && item.yaw === yaw && item.variant === variant
+        ? old : { item: { variant, id, x, z, yaw }, ready: 0, turn: 0 };
+      state.item.elevation = heightAt(town, toy);
+      next.set(id, state);
     }
     states = next;
     const all = [...states.values()];

@@ -1,3 +1,4 @@
+import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { distance } from './map.js';
 
@@ -361,7 +362,7 @@ export function digView(world, batch, parts) {
     root.add(token);
     const x = field.x + patchX(index) * Math.cos(field.yaw);
     const z = field.z - patchX(index) * Math.sin(field.yaw);
-    action = { elapsed: 0, x, z, yaw: field.yaw, token, gallery };
+    action = { elapsed: 0, x, z, elevation: field.elevation, yaw: field.yaw, token, gallery };
     step(0);
   }
 
@@ -374,19 +375,20 @@ export function digView(world, batch, parts) {
   function step(dt) {
     if (!action || !Number.isFinite(dt) || dt < 0) return;
     action.elapsed += dt;
-    const { elapsed, x, z, yaw, token, gallery } = action;
+    const { elapsed, x, z, elevation, yaw, token, gallery } = action;
     if (elapsed >= 1.24) return finish();
 
     const t = Math.min(1, elapsed / 0.41), sweep = Math.sin(t * Math.PI * 4);
     tool.visible = t < 1;
     tool.scale.setScalar(0.536 * Math.min(1, (1 - t) * 4));
-    tool.position.set(x + 0.118 * sweep * Math.cos(yaw), 0.286, z - 0.118 * sweep * Math.sin(yaw));
+    tool.position.set(x + 0.118 * sweep * Math.cos(yaw), elevation + 0.286, z - 0.118 * sweep * Math.sin(yaw));
     tool.rotation.set(-0.355, yaw, 0.294 + sweep * 0.425, 'YXZ');
 
     const u = Math.max(0, (elapsed - 0.31) / 0.93), arc = Math.sin(u * Math.PI);
     const k = gallery ? u * u * (3 - 2 * u) : 0;
     token.visible = u > 0;
-    token.position.set(x + ((gallery?.x ?? x) - x) * k, 0.286 + arc * (gallery ? 2.602 : 1.117) + k,
+    const ground = elevation + ((gallery?.elevation ?? elevation) - elevation) * k;
+    token.position.set(x + ((gallery?.x ?? x) - x) * k, ground + 0.286 + arc * (gallery ? 2.602 : 1.117) + k,
       z + ((gallery?.z ?? z) - z) * k);
     token.scale.setScalar(Math.min(1, arc * 2.4) * 1.32);
     token.rotation.set(arc * 1.17, yaw + u * Math.PI * 2, 0);
@@ -395,7 +397,7 @@ export function digView(world, batch, parts) {
   function sync(town) {
     const sites = town.items.filter(o => o.type === 'dig' && (o.variant === 0 || o.variant === 2))
       .map(({ id, variant, x, z, yaw = 0, progress = 0, transferred = 0 }) =>
-        ({ id, variant, x, z, yaw, progress, transferred }));
+        ({ id, variant, x, z, yaw, progress, transferred, elevation: heightAt(town, { x, z }) }));
     const next = JSON.stringify(sites);
     if (next === key) return;
     key = next;
@@ -409,7 +411,7 @@ export function digView(world, batch, parts) {
     let field, gallery, index;
     for (const site of sites) {
       const { id, variant, x, z, yaw, progress, transferred } = site;
-      const model = parts.group(group, x, 0, z);
+      const model = parts.group(group, x, site.elevation, z);
       model.rotation.y = yaw;
       if (variant === 0) sandField(model, progress, transferred, parts);
       else museum(model, progress, parts);

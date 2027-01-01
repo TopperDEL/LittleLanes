@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blank, point, distance, addPath } from '../src/map.js';
+import { blank, point, distance, addPath, addStructure } from '../src/map.js';
 import { addWater } from '../src/water.js';
 import { addFreighter, fleet, hitFreighter, validFreight, waterside } from '../src/freight.js';
 import { addFerry } from '../src/ferry.js';
@@ -98,4 +98,15 @@ test('two nearby freighters cannot pick up the same cargo from one crane', () =>
   for (const z of [-1, 1]) assert.equal(addFreighter(town, point(-3, z), point(3, z)), '');
   town.items.push({ type: 'harbor', variant: 2, x: -7, z: 0.3 });
   assert.deepEqual(fleet(town)(4).map(s => s.loaded), [false, true]);
+});
+
+test('bridge and cargo route can cross in either build order', () => {
+  for (const bridgeFirst of [true, false]) {
+    const town = lake();
+    const bridge = () => addStructure(town, point(-12, 0), point(12, 0), { structure: 'bridge' });
+    if (bridgeFirst) assert.equal(bridge(), '');
+    assert.equal(addFreighter(town, point(0, -3), point(0, 3)), '');
+    if (!bridgeFirst) assert.equal(bridge(), '');
+    assert.ok(validFreight(town));
+  }
 });

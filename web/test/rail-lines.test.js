@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, point as p, distance, addPath } from '../src/map.js';
-import { addRail, addTrain, hitRail, planTrain, railConflict, railPath, railTrains,
-  removeRail, removeTrain, validRails } from '../src/rail.js';
+import { addRail, addTrain, canDrawTrack, hitRail, planTrain, railConflict, railPath, railTrains,
+  removeRail, removeTrain, switchSnap, trackEnds, trackSnap, validRails } from '../src/rail.js';
 import { Traffic } from '../src/traffic.js';
 import { resized } from '../src/scale.js';
 
@@ -144,16 +144,22 @@ test('a switch can be extended and takes both coupled trains to the selected spu
   assert.ok(validRails(town));
 });
 
-test('the last train can leave an empty crossing and a short crossing cannot be permanently blocked', () => {
+test('a short crossing is ungated until a coupled pair can clear the road again', () => {
   const town = blank();
   addPath(town, [p(0, -10), p(0, 10)]);
   draw(town, p(-6, 0), p(6, 0));
   assert.equal(addTrain(town, p(0, 0), 0), '');
-  assert.ok(addTrain(town, p(0, 0), 1));
   const traffic = new Traffic(town);
   const [gate] = traffic.rail.crossings;
   assert.equal(traffic.rail.gate(gate.id), 1);
-  assert.ok(removeTrain(town, p(0, 0), traffic.rail));
+  assert.equal(addTrain(town, p(0, 0), 1), '');
+  traffic.syncRails(town);
+  assert.equal(traffic.rail.trains.length, 2);
+  assert.deepEqual(traffic.rail.crossings, []);
+  assert.ok(removeTrain(town, traffic.rail.trains[1].cars[0], traffic.rail));
+  traffic.syncRails(town);
+  assert.deepEqual(traffic.rail.crossings, [gate]);
+  assert.ok(removeTrain(town, traffic.rail.trains[0].cars[0], traffic.rail));
   traffic.syncRails(town);
   assert.equal(traffic.rail.gate(gate.id), 0);
   assert.equal(traffic.rail.closed.size, 0);
@@ -168,4 +174,101 @@ test('invalid train lists, duplicate types, bad fractions and self-crossing stro
     { onSpur: true }, { start: NaN }]) {
     assert.equal(validRails({ ...town, rails: [{ ...town.rails[0], ...extra }] }), false);
   }
+});
+
+test('markers, previews and drawing share the same end magnets on taps and shaky freehand strokes', () => {
+  const town = blank();
+  draw(town, p(-10, 0), p(10, 0));
+  const [first, last] = trackEnds(town);
+  assert.deepEqual([first, last], [p(-10, 0), p(10, 0)]);
+  assert.equal(trackSnap(town, p(-10, 1.35)), first);
+  const miss = p(-10, 1.36);
+  assert.equal(trackSnap(town, miss), miss);
+  const stroke = [p(9.8, 1.3), p(9.4, .7), p(10.2, .3), p(11.25, .4), p(12, 0), p(20, 0)];
+  assert.equal(trackSnap(town, stroke[0]), last);
+  const saved = structuredClone(town);
+  assert.ok(canDrawTrack(town, stroke));
+  const preview = railPath(town, 4, stroke);
+  assert.deepEqual(preview, [last, p(20, 0)]);
+  assert.deepEqual(town, saved);
+  draw(town, ...stroke);
+  assert.deepEqual(town.rails[0].points.slice(1), preview);
+  const short = p(-10.7, 0);
+  assert.equal(trackSnap(town, short, first), short);
+  draw(town, first, short);
+  assert.deepEqual(trackEnds(town), [short, p(20, 0)]);
+  assert.equal(town.rails.length, 1);
+  assert.ok(!canDrawTrack(town, [short, p(-10.8, 0)]));
+});
+
+test('a different end can catch the final drag samples and the seam of a closed circuit has no marker', () => {
+  const town = blank();
+  draw(town, p(-10, 0), p(-5, 0));
+  draw(town, p(5, 0), p(10, 0));
+  const samples = [p(-5, -1.2), p(-4.3, -.9), p(-2, 0), p(3, 0), p(5.3, .8), p(5, 1.2)];
+  assert.ok(canDrawTrack(town, samples));
+  assert.deepEqual(railPath(town, 4, samples), [p(-5, 0), p(5, 0)]);
+  draw(town, ...samples);
+  assert.deepEqual(trackEnds(town), [p(-10, 0), p(10, 0)]);
+  const close = [p(10, .2), p(10, 10), p(-10, 10), p(-10, 1.3)];
+  assert.ok(canDrawTrack(town, close));
+  draw(town, ...close);
+  assert.deepEqual(trackEnds(town), []);
+  const seam = p(10, 0);
+  assert.equal(trackSnap(town, seam), seam);
+  assert.equal(switchSnap(town, p(0, 0)), null);
+});
+
+test('a switch has three usable ends and its guide projects only onto the eligible part of the track', () => {
+  for (const reverse of [true, false]) {
+    const town = blank();
+    draw(town, p(-10, 0), p(10, 0));
+    assert.equal(switchSnap(town, p(-5.1, 0)), null);
+    assert.equal(switchSnap(town, p(0, 2)), null);
+    assert.deepEqual(switchSnap(town, p(0, .7)), p(0, 0));
+    const stroke = [p(0, .7), p(7, 7)];
+    const preview = railPath(town, 3, stroke);
+    assert.equal(addRail(town, 3, stroke), '');
+    assert.deepEqual(town.rails[0].branch, preview);
+    assert.equal(switchSnap(town, p(-4, 0)), null);
+    assert.deepEqual(trackEnds(town), [p(-10, 0), p(10, 0), p(7, 7)]);
+    assert.ok(!canDrawTrack(town, [p(7, 7), p(10, 0)]));
+    assert.equal(addTrain(town, p(-8, 0), 1), '');
+    draw(town, p(12, 12), p(20, 20));
+    assert.equal(addTrain(town, p(14, 14), 0), '');
+    const join = [p(7.7, 6), p(12.3, 12.9)];
+    if (reverse) join.reverse();
+    assert.ok(canDrawTrack(town, join));
+    draw(town, ...join);
+    assert.equal(town.rails.length, 1);
+    assert.deepEqual(trackEnds(town), [p(-10, 0), p(10, 0), p(20, 20)]);
+    assert.deepEqual(town.rails[0].trains, [1, 0]);
+    const traffic = new Traffic(town);
+    for (let frame = 0; frame < 60 * 45; frame++) traffic.update(1 / 60);
+    assert.ok(traffic.rail.trains.every(t => t.cars.every(c => Number.isFinite(c.x + c.z))));
+  }
+});
+
+test('drawing a switch towards the first buffer mirrors the line and keeps the selected train position', () => {
+  const town = blank();
+  draw(town, p(-13, 0), p(13, 0));
+  assert.equal(addTrain(town, p(6, 0), 0), '');
+  const [line] = town.rails;
+  const stroke = [p(0, .78), p(.23, .62), p(-.4, .58), p(-8, 6)];
+  const preview = railPath(town, 3, stroke);
+  assert.equal(addRail(town, 3, stroke), '');
+  const [switched] = town.rails;
+  assert.deepEqual(switched.branch, preview);
+  assert.deepEqual(switched.points[0], line.points.at(-1));
+  assert.equal(switched.start, 1 - line.start);
+  assert.ok(validRails(town));
+  const traffic = new Traffic(town);
+  const [train] = traffic.rail.trains;
+  assert.ok(distance(train.cars[1], p(6, 0)) < 1e-6);
+  let onSpur = false;
+  for (let frame = 0; frame < 60 * 38; frame++) {
+    traffic.update(1 / 60);
+    if (train.cars[0].z > 4) onSpur = true;
+  }
+  assert.ok(onSpur);
 });

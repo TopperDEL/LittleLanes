@@ -1,3 +1,4 @@
+import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { distance } from './map.js';
 import { ferryRoutes } from './ferry.js';
@@ -290,17 +291,17 @@ export function harborView(world, batch, parts) {
     const lamps = layer(beacon, towers.length);
     const pulse = Math.max(0, Math.cos(time * 2.26)) ** 9;
     light.color.setRGB(1, 0.47 + pulse * 0.49, 0.043 + pulse * 0.69);
-    for (const tower of towers) place(lamps, tower.x, 2.351, tower.z, tower.yaw ?? 0);
+    for (const tower of towers) place(lamps, tower.x, tower.elevation + 2.351, tower.z, tower.yaw ?? 0);
     for (const boat of ferries) place(boats, boat.x, 0, boat.z, boat.yaw);
     for (const ship of freighters) place(ships, ship.x, 0, ship.z, ship.yaw);
 
     // Play the same motion in reverse for loading. Lift the actual stack
     // above the deck before retracting the jib toward the warehouse.
     assigned.clear();
-    for (const crane of cranes) {
+    for (const { crane, elevation } of cranes) {
       const ship = freighters.find(s => s.crane === crane);
       const home = crane.yaw ?? 0;
-      let yaw = home, reach = 1.072, lift = 1.642;
+      let yaw = home, reach = 1.072, lift = elevation + 1.642;
       if (ship) {
         assigned.add(ship);
         const t = ship.loading ?? 1;
@@ -311,7 +312,7 @@ export function harborView(world, batch, parts) {
         const angle = Math.atan2(x - crane.x, z - crane.z) - home;
         yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * swing;
         reach += (Math.hypot(x - crane.x, z - crane.z) - reach) * swing;
-        lift -= 0.778 * ease((u - 0.153) / 0.125) * ease((0.437 - u) / 0.141);
+        lift -= (elevation + 0.778) * ease((u - 0.153) / 0.125) * ease((0.437 - u) / 0.141);
         if (u > 0.296 && u < 0.635) {
           const size = ease((0.635 - u) / 0.134);
           const cx = crane.x + Math.sin(yaw) * reach - Math.sin(ship.yaw) * 0.199 * size;
@@ -320,9 +321,9 @@ export function harborView(world, batch, parts) {
         } else if (u <= 0.296) place(loads, ship.x, 0, ship.z, ship.yaw);
       }
       const x = crane.x + Math.sin(yaw) * reach, z = crane.z + Math.cos(yaw) * reach;
-      place(heads, crane.x, 0, crane.z, yaw);
-      place(arms, crane.x, 0, crane.z, yaw, 1, 1, reach / 1.072);
-      place(ropes, x, 2.309, z, yaw, 1, 2.309 - lift);
+      place(heads, crane.x, elevation, crane.z, yaw);
+      place(arms, crane.x, elevation, crane.z, yaw, 1, 1, reach / 1.072);
+      place(ropes, x, elevation + 2.309, z, yaw, 1, elevation + 2.309 - lift);
       place(hooks, x, lift, z, yaw);
     }
     for (const ship of freighters) {
@@ -333,8 +334,9 @@ export function harborView(world, batch, parts) {
 
   function sync(town) {
     const items = town.items.filter(o => o.type === 'harbor');
-    cranes = items.filter(o => o.variant === 2);
-    towers = items.filter(o => o.variant === 3);
+    // Keep the original crane reference used by the ship's assignment.
+    cranes = items.filter(o => o.variant === 2).map(crane => ({ crane, elevation: heightAt(town, crane) }));
+    towers = items.filter(o => o.variant === 3).map(o => ({ ...o, elevation: heightAt(town, o) }));
     const routes = ferryRoutes(town);
     const next = JSON.stringify([cranes, routes]);
     if (key !== next) {
@@ -345,8 +347,8 @@ export function harborView(world, batch, parts) {
         fixed = null;
       }
       const group = new T.Group();
-      for (const crane of cranes) {
-        const base = parts.group(group, crane.x, 0, crane.z);
+      for (const { crane, elevation } of cranes) {
+        const base = parts.group(group, crane.x, elevation, crane.z);
         base.rotation.y = crane.yaw ?? 0;
         craneBase(base, parts);
       }

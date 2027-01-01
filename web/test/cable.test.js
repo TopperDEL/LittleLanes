@@ -71,7 +71,7 @@ test('the 4–22 unit span and two free slots are checked before changing the to
   assert.equal(town.items.length, 200);
 });
 
-test('roads and fences can cross below the line but must stay clear of both towers', () => {
+test('roads and fences can overlap a cable tower as well as a suspended cable', () => {
   for (const fence of [false, true]) {
     const put = (town, x) => (fence ? addFence(town, p(x, -6), p(x, 6))
       : addPath(town, [p(x, -6), p(x, 6)], { lanes: 3 }));
@@ -81,12 +81,12 @@ test('roads and fences can cross below the line but must stay clear of both towe
     assert.equal(cableConflict(town), false);
     const occupied = blank();
     put(occupied, 7);
-    assert.ok(addCable(occupied, a, b));
-    assert.deepEqual(occupied.items, []);
+    assert.equal(addCable(occupied, a, b), '');
+    assert.equal(occupied.items.length, 2);
   }
 });
 
-test('the entire route checks clearance in either placement order, including airborne approaches', () => {
+test('cables can cross other toys and routes in both placement orders', () => {
   const obstacles = [
     town => addStructure(town, c, d, { structure: 'bridge' }),
     town => addGarland(town, p(0, -5), p(0, 5)),
@@ -97,25 +97,25 @@ test('the entire route checks clearance in either placement order, including air
   for (const place of obstacles) {
     const town = blank();
     place(town);
-    const before = structuredClone(town);
-    assert.ok(addCable(town, a, b));
-    assert.deepEqual(town, before);
+    const before = structuredClone(town.items);
+    assert.equal(addCable(town, a, b), '');
+    assert.deepEqual(town.items.slice(0, -2), before);
     const reverse = blank();
     assert.equal(addCable(reverse, a, b), '');
     place(reverse);
-    assert.equal(cableConflict(reverse), true);
+    assert.equal(cableConflict(reverse), false);
   }
   const town = blank();
   assert.equal(addCable(town, a, b), '');
-  assert.ok(addCable(town, c, d));
+  assert.equal(addCable(town, c, d), '');
   assert.ok(cableBlocks(town, alpine(1, 3, 2)));
   assert.ok(!cableBlocks(town, alpine(3, 3, 2)));
   assert.ok(!cableBlocks(town, town.items[0]));
   assert.ok(cableBlocks(town, runwayFrom(p(0, 4), p(0, 15))));
-  assert.equal(cablePairs(town.items).size, 1);
+  assert.equal(cablePairs(town.items).size, 2);
 });
 
-test('both posts stay anchored during resize and out-of-range or blocked spans are flagged', () => {
+test('both posts stay anchored during resize and only out-of-range spans are flagged', () => {
   for (const [length, step] of [[4, 1], [22, -1]]) {
     const town = { ...blank(), size: 35 };
     assert.equal(addCable(town, p(2, 3), p(2, 3 + length)), '');
@@ -131,7 +131,7 @@ test('both posts stay anchored during resize and out-of-range or blocked spans a
   const town = { ...blank(), size: 35 };
   addPath(town, [p(5.3, -6), p(5.3, 6)]);
   assert.equal(addCable(town, a, b), '');
-  assert.ok(cableConflict(resized(town, 1)));
+  assert.ok(!cableConflict(resized(town, 1)));
   assert.ok(!cableConflict(resized(town, -1)));
 });
 
@@ -162,7 +162,7 @@ test('both ends of a saved line snap, extend and join another line without dupli
   assert.ok(!cableConflict(draft));
   assert.ok(cableBlocks(draft, alpine(2, 15, 7)));
   const copy = structuredClone(draft);
-  for (const bad of [[p(-6, 0), p(20, 7)], [p(7, 0), p(11, -6)], [p(20, 7), p(15, 7)]]) {
+  for (const bad of [[p(-6, 0), p(20, 7)], [p(20, 7), p(15, 7)]]) {
     assert.ok(addCablePath(draft, bad));
     assert.deepEqual(draft, copy);
   }
@@ -176,11 +176,11 @@ test('one continuous drag creates supports at turns, on long stretches and on hi
   assert.equal(addCablePath(town, raw), '');
   assert.equal(town.items.length, posts.length);
   assert.ok(!cableConflict(town));
-  assert.ok(cableConflict({ ...town, items: [...town.items, alpine(2, 34, 5)] }));
+  assert.ok(!cableConflict({ ...town, items: [...town.items, alpine(2, 34, 5)] }));
 
   const hills = blank();
   for (let i = 0; i < 2; i++) assert.equal(addTerrain(hills, 0, [p(0, 0)]), '');
-  assert.ok(addCable(hills, a, b));
+  assert.equal(addCable(structuredClone(hills), a, b), '');
   const planned = cablePath(hills, [a, b]);
   assert.equal(planned.length, 3);
   assert.equal(planned[1].y, CABLE_HEIGHT + 3);
@@ -192,7 +192,7 @@ test('one continuous drag creates supports at turns, on long stretches and on hi
   assert.ok(!cableConflict(hills));
 });
 
-test('collisions on later spans reject the entire stroke, including terrain edits, water and tracks', () => {
+test('terrain, water and track overlap does not invalidate later cable spans', () => {
   const path = [p(-8, -8), p(0, -8), p(0, 0), p(8, 0)];
   for (const obstacle of [
     town => addWater(town, 'river', [p(8, -5), p(8, 5)]),
@@ -202,14 +202,14 @@ test('collisions on later spans reject the entire stroke, including terrain edit
   ]) {
     const town = blank();
     obstacle(town);
-    const copy = structuredClone(town);
-    assert.ok(addCablePath(town, path));
-    assert.deepEqual(town, copy);
+    const count = town.items.length;
+    assert.equal(addCablePath(town, path), '');
+    assert.equal(town.items.length, count + path.length);
   }
   const town = blank();
   assert.equal(addCablePath(town, path), '');
   assert.equal(addTerrain(town, 0, [p(4, 0)]), '');
-  assert.ok(cableConflict(town));
+  assert.ok(!cableConflict(town));
 });
 
 test('erasing shortens the route or separates the two surviving runs, without orphan towers', () => {

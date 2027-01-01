@@ -1,3 +1,4 @@
+import { needView } from './need-view.js';
 import { parkingView } from './parking-view.js';
 import { winterView } from './winter.js';
 import { musicView } from './music.js';
@@ -541,8 +542,6 @@ export function landscape(world, sun) {
     return construction;
   }
 
-  const destinations = new T.Group(), stopModels = new Map();
-  world.add(destinations);
   const flights = skyTraffic(world, batch);
   const slopes = terrainView(world, batch, parts);
   const mountain = alpineLife(world, batch, parts);
@@ -555,8 +554,10 @@ export function landscape(world, sun) {
   const harbor = harborView(world, batch, parts);
   let ships = () => [];
   const railway = railView(world, batch, parts);
+  const wishes = needView(world, batch, parts);
   const weather = streetWeather(world, batch);
   const signals = signalDisplay(world, batch);
+  let groundTown;
   const wildlife = new Wildlife(), herd = new T.Group(), animalModels = new Map();
   const pose = new T.Object3D();
   world.add(herd);
@@ -567,7 +568,7 @@ export function landscape(world, sun) {
     for (const mesh of herd.children) {
       mesh.userData.ids.forEach((id, i) => {
         const p = wildlife.poses.get(id);
-        pose.position.set(p.x, p.y, p.z);
+        pose.position.set(p.x, p.y + heightAt(groundTown, p), p.z);
         pose.rotation.set(0, p.yaw, p.roll, 'YXZ');
         pose.updateMatrix();
         mesh.setMatrixAt(i, pose.matrix);
@@ -715,9 +716,11 @@ export function landscape(world, sun) {
     balloons.sync(town);
     excavations.sync(town);
     weather.step();
+    wishes.step(0);
     signals.sync(town, seconds);
     // Older layouts and preview scenes can lack persistent animal IDs.
     const toys = town.items.map((item, i) => isAnimal(item) && item.id == null ? { ...item, id: -1 - i } : item);
+    groundTown = town;
     wildlife.sync({ ...town, items: toys });
     // Don't upload a new road texture for a toy edit, or re-bake all the
     // houses and trees when only a road changes. Undo uses cloned snapshots.
@@ -740,11 +743,10 @@ export function landscape(world, sun) {
       staticMesh = null;
     }
     animated.clear();
-    destinations.clear();
     buildings.clear();
     fair.clear();
     const group = new T.Group();
-    for (const fence of town.fences ?? []) group.add(fenceModel(fence));
+    for (const fence of town.fences ?? []) group.add(fenceModel(fence, p => heightAt(town, p)));
     for (const item of town.items) {
       if (item.type === 'winter' || item.type === 'music' || item.type === 'balloon' || item.type === 'dig') continue;
       if (item.type === 'parking' && item.variant === 0) continue;
@@ -752,7 +754,7 @@ export function landscape(world, sun) {
       if (item.type === 'depot' && item.variant === buildJob) {
         const { plot, levels } = siteParts();
         const base = plot.clone();
-        base.position.set(item.x, 0, item.z);
+        base.position.set(item.x, heightAt(town, item), item.z);
         base.rotation.y = item.yaw ?? 0;
         group.add(base);
         const frame = levels.clone();
@@ -770,7 +772,7 @@ export function landscape(world, sun) {
           (item.type === 'construction' && item.variant === 0)) {
         const { base, rotor } = rideParts(item.type, item.variant);
         const fixed = base.clone();
-        fixed.position.set(item.x, 0, item.z);
+        fixed.position.set(item.x, heightAt(town, item), item.z);
         fixed.rotation.y = item.yaw ?? 0;
         group.add(fixed);
         const frame = new T.Group();
@@ -782,29 +784,9 @@ export function landscape(world, sun) {
         fair.add(frame);
         continue;
       }
-      if (item.type === 'stop') {
-        if (!stopModels.has(item.variant)) {
-          const model = makeModel('stop', item.variant);
-          // Only the flames, letter, passenger etc. disappear at pickup.
-          const load = model.getObjectByName('load');
-          model.remove(load);
-          stopModels.set(item.variant, { plot: model, toy: batch(load) });
-        }
-        const { plot, toy } = stopModels.get(item.variant);
-        const base = plot.clone();
-        base.position.set(item.x, 0, item.z);
-        base.rotation.y = item.yaw ?? 0;
-        group.add(base);
-        const target = toy.clone();
-        target.userData.id = item.id;
-        target.position.set(item.x, 0, item.z);
-        target.rotation.y = item.yaw ?? 0;
-        destinations.add(target);
-        continue;
-      }
       const isMill = item.type === 'windmill';
       const o = isMill ? mill.clone() : makeModel(item.type, item.variant);
-      o.position.set(item.x, item.type === 'alpine' ? heightAt(town, item) : 0, item.z);
+      o.position.set(item.x, item.type === 'airfield' ? 0 : heightAt(town, item), item.z);
       o.rotation.y = item.yaw ?? 0;
       if (item.type === 'airfield') {
         o.remove(o.getObjectByName('plane'));
@@ -823,8 +805,8 @@ export function landscape(world, sun) {
       if (!b) continue;
       const length = distance(a, b);
       if (length < 0.01 || length > 80) continue;
-      const wire = makeGarland(length);
-      wire.position.set(a.x, 0, a.z);
+      const y = heightAt(town, a), wire = makeGarland(length, heightAt(town, b) - y);
+      wire.position.set(a.x, y, a.z);
       wire.rotation.y = Math.atan2(a.z - b.z, b.x - a.x);
       group.add(wire);
     }
@@ -847,13 +829,6 @@ export function landscape(world, sun) {
     }
     rideTime += dt;
     for (const frame of fair.children) spin(frame.children[0]);
-    for (const obj of destinations.children) {
-      const job = stops?.get(obj.userData.id);
-      const active = job?.car == null && !(job?.cooldown > 0);
-      const size = T.MathUtils.damp(obj.scale.x, active ? 1 : 0, 9, dt);
-      obj.visible = size > 0.02;
-      obj.scale.setScalar(size);
-    }
     flights.step(dt);
     mountain.step(dt);
     water.step(dt);
@@ -861,6 +836,7 @@ export function landscape(world, sun) {
     balloons.step(dt);
     excavations.step(dt);
     weather.step(stops);
+    wishes.step(dt, stops);
     signals.step(seconds ?? rideTime);
     wildlife.step(dt);
     showAnimals();
@@ -872,7 +848,7 @@ export function landscape(world, sun) {
     railway.step(traffic.rail);
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
-  const materials = [paint, roads.material, selection.material, shadows.material, weather.material,
+  const materials = [paint, roads.material, selection.material, shadows.material, weather.material, ...wishes.materials,
     ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
     ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials, ...slopes.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,

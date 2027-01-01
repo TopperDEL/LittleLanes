@@ -1,6 +1,7 @@
 import { roomLight } from './light.js';
 import { Room } from './room.js';
 import { HandInput } from './input.js';
+import { turnGesture } from './turn-gesture.js';
 import { menuStand } from './menu-stand.js';
 import { createOcclusion, requestAR } from './occlusion.js';
 import { BuildMenu } from './menu.js';
@@ -70,6 +71,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
   const hover = new Set();
   const head = new THREE.Vector3();
   const forward = new THREE.Vector3();
+  const facing = new THREE.Vector3(0, 0, -1);
   let drag,
     feedback,
     initialized = false;
@@ -95,6 +97,8 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     const { position, orientation } = viewer.transform;
     head.copy(position);
     forward.set(0, 0, -1).applyQuaternion(orientation);
+    // Keep the last clear heading while looking straight down at the table.
+    if (Math.hypot(forward.x, forward.z) > 0.06) facing.copy(forward);
     if (!initialized) {
       world.position.set(position.x, 0, position.z);
       world.rotation.y = Math.atan2(-forward.x, -forward.z);
@@ -120,6 +124,17 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     if (!pose) return;
     const ray = raycaster.ray;
     input.aim(ray, source, pose, performance.now());
+    if (drag?.turn && source === drag.inputSource) {
+      // The physical hand controls yaw. Keep the beam attached to the
+      // initial hit even when the real ray swings past the table or menu.
+      if (draw) {
+        content.localToWorld(point.copy(drag.anchor));
+        const length = ray.origin.distanceTo(point);
+        ray.direction.subVectors(point, ray.origin).normalize();
+        pointer.draw(ray, length, true);
+      }
+      return drag.origin;
+    }
     if (seat.grab) {
       seat.drag(ray, head, seat.grab.direct ? gripPoint(frame, source) : null);
       if (draw && seat.grab && !seat.grab.direct) pointer.draw(ray, seat.grab.distance, true);
@@ -232,15 +247,27 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     }
     if (menu.page === 'models') menu.close();
     drag = { inputSource, origin: hit };
-    api.down(hit);
+    if (api.down(hit)) {
+      drag.anchor = point.clone();
+      drag.turn = turnGesture(frame, inputSource, space, facing, performance.now());
+    }
   }
-  function move(hit, release) {
+  function move(hit, release, frame) {
     if (hit?.tooFar) {
       cancel();
       return outOfReach();
     }
     if (!hit || hit.ui) return cancel();
     const { origin } = drag;
+    if (drag.turn) {
+      const offset = drag.turn(frame, performance.now(), release);
+      if (offset !== undefined) api.turn(offset);
+      if (release) {
+        api.up(origin);
+        drag = null;
+      }
+      return;
+    }
     // At small scales the tap tolerance must still cover a little physical
     // pinch jitter, regardless of how many road units that represents.
     const movement = Math.hypot(hit.x - origin.x, hit.z - origin.z) * content.scale.x;
@@ -256,7 +283,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
       else seat.cancel();
       return;
     }
-    if (drag?.inputSource === inputSource) move(aim(frame, inputSource), true);
+    if (drag?.inputSource === inputSource) move(aim(frame, inputSource), true, frame);
   }
   const events = new AbortController();
   const options = { signal: events.signal };
@@ -338,7 +365,7 @@ function playSession({ renderer, scene, world, content, camera, api, setDirectio
     const hit = active && aim(frame, active, true);
     stand.paint(hit?.action === 'stand', hit?.target);
     if (menu.placing && hit && !hit.ui && !hit.tooFar) api.moveSample(hit);
-    if (drag) move(hit, false);
+    if (drag) move(hit, false, frame);
     if (hit?.action) hover.add(hit.action);
     api.hover(drag || menu.modal || hit?.ui || hit?.tooFar ? null : (hit ?? null));
     if (feedback && now >= feedback.until) feedback = null;

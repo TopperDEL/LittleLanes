@@ -47,13 +47,13 @@ test('each runway is reserved only once, choices vary and unrelated edits preser
   assert.equal(flights.planes.length, 0);
 });
 
-test('legacy cities retain their original runway and only retire artificial weather targets in the working copy', () => {
+test('legacy cities retain their original runway and retire fixed targets only in the working copy', () => {
   const town = blank();
   town.items.push({ type: 'airfield', variant: 1, id: 1, x: 0, z: 0, yaw: 2 });
   for (const variant of [0, 6, 7, 8, 9]) town.items.push({ type: 'stop', variant });
   const active = playableTown(town);
   assert.equal(town.items.length, 6);
-  assert.deepEqual(active.items.map(o => o.variant), [1, 0, 9]);
+  assert.deepEqual(active.items.map(o => o.variant), [1]);
   const flights = new AirTraffic();
   flights.sync(active.items, 0.04375);
   assert.equal(flights.planes[0].variant, 0);

@@ -1,3 +1,4 @@
+import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { clamp } from './map.js';
 import { isWinter } from './street-events.js';
@@ -353,7 +354,7 @@ export function winterView(world, batch, kit) {
 
   function put(name, i, item, x = 0, y = 0, z = 0, yaw = 0, angle = 0, scale = 1) {
     const a = item.yaw ?? 0, sin = Math.sin(a), cos = Math.cos(a);
-    pose.position.set(item.x + x * cos + z * sin, y, item.z + z * cos - x * sin);
+    pose.position.set(item.x + x * cos + z * sin, item.elevation + y, item.z + z * cos - x * sin);
     pose.rotation.set(angle, yaw + a, 0, 'YXZ');
     pose.scale.setScalar(scale);
     pose.updateMatrix();
@@ -393,7 +394,9 @@ export function winterView(world, batch, kit) {
 
   function sync(town) {
     const groups = names.map(() => []);
-    for (const item of town.items) if (item.type === 'winter') groups[item.variant].push(item);
+    for (const item of town.items) {
+      if (item.type === 'winter') groups[item.variant].push({ ...item, elevation: heightAt(town, item) });
+    }
     hills = groups[0];
     figures = groups[2];
     groups.forEach((items, i) => {

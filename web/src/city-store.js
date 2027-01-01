@@ -1,21 +1,22 @@
-import { terrainConflict, validTerrain } from './terrain.js';
+import { site } from './site.js';
+import { validTerrain } from './terrain.js';
 import { validParking } from './parking.js';
 import { validNotes } from './music.js';
 import { ferryConflict } from './ferry.js';
 import { validFreight } from './freight.js';
-import { validRails, railConflict } from './rail.js';
+import { validRails } from './rail.js';
 import { MAX_RUNWAY, MIN_RUNWAY } from './runway.js';
 import { distance, structureConflict } from './map.js';
 import { isAnimal } from './wildlife.js';
 import { garlands } from './garlands.js';
 import { cablePairs, cableConflict } from './cable.js';
-import { validWater, waterConflict } from './water.js';
+import { validWater } from './water.js';
 import { variants } from './packs.js';
 import { buildJob } from './services.js';
 import { MAX_SIZE, MIN_SIZE } from './scale.js';
 
 // One atomic write per named snapshot. Never touch the rolling autosave.
-const prefix = 'littlelanes-city-v1:';
+const prefix = site.cities;
 const toys = Object.values(variants).flat();
 const graphemes = typeof Intl.Segmenter === 'function'
   ? new Intl.Segmenter('de', { granularity: 'grapheme' }) : null;
@@ -43,14 +44,15 @@ function point(p) {
   return [p?.x, p?.z].every(n => Number.isFinite(n) && Math.abs(n) < 1e6);
 }
 
-// Retire legacy weather targets and give older animals stable animation
+// Retire fixed stops and flavour-specific vans and give older animals stable animation
 // IDs on the working copy only. Reopening the snapshot gives the same IDs.
 export function playableTown(town) {
   let serial = town.serial;
   const items = town.items
-    .filter(o => !(o.type === 'stop' && [6, 7, 8].includes(o.variant)))
+    .filter(o => o.type !== 'stop')
     .map(o => isAnimal(o) && o.id == null ? { ...o, id: serial++ } : o);
-  return { ...town, items, serial };
+  const cars = town.cars.map(c => [21, 22].includes(c.variant) ? { ...c, variant: 20 } : c);
+  return { ...town, cars, items, serial };
 }
 
 // Check foreign keys and toy identifiers before handing off to the renderer.
@@ -79,7 +81,8 @@ function valid(town) {
   if (structureConflict(town) || !validWater(town) || !validTerrain(town)) return false;
   if (!validRails(town) || town.rails?.some(line => !unique(line.id))) return false;
   const known = (type, variant) => (type === 'airfield' && variant === 1) ||
-    (type === 'stop' && [6, 7, 8].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
+    (type === 'stop' && Number.isInteger(variant) && variant >= 0 && variant <= buildJob) ||
+    (type === 'car' && [21, 22].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
   if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
   for (const [pair, ends] of garlands(items)) {
     if (!unique(pair) || ends.length !== 2) return false;
@@ -112,8 +115,8 @@ function valid(town) {
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
-  if (!plotsValid || !validParking(town) || cableConflict(town) || waterConflict(town) || railConflict(town)) return false;
-  if (ferryConflict(town) || !validFreight(town) || terrainConflict(town)) return false;
+  if (!plotsValid || !validParking(town) || cableConflict(town)) return false;
+  if (ferryConflict(town) || !validFreight(town)) return false;
   if (!validNotes(town) || town.notes?.some(note => !unique(note.id))) return false;
   return !town.ferries?.some(route => !unique(route.id)) && !town.freighters?.some(route => !unique(route.id));
 }

@@ -4,7 +4,7 @@ import { blank, point as p, addPath, distance } from '../src/map.js';
 import { addWater } from '../src/water.js';
 import { addFerry } from '../src/ferry.js';
 import { Traffic } from '../src/traffic.js';
-import { Services } from '../src/services.js';
+import { access, Services } from '../src/services.js';
 
 function crossing(cars, bank = 7, lanes = 1) {
   const town = blank();
@@ -113,22 +113,30 @@ test('removing the passenger while boarding, sailing or unloading frees the ferr
   }
 });
 
-test('service cargo stays assigned until its vehicle reaches the opposite depot', () => {
+test('a fire engine rides the ferry to a request and back to its station', () => {
   const { town, traffic, car } = crossing([[-14, .42, 11]]);
-  const stop = { type: 'stop', id: town.serial++, variant: 0, x: -12, z: 2 };
-  town.items.push(stop, { type: 'depot', id: town.serial++, variant: 0, x: 12, z: 2.6 });
-  const jobs = new Services(() => {});
+  const fire = { id: 'fire', type: 'house', x: 12, z: 2.6 };
+  town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: -12, z: 2.6 });
+  const jobs = new Services(() => {}, undefined, { spontaneous: false });
   jobs.sync(town, traffic.cars);
-  let loaded = false;
-  run(traffic, 21, () => {
+  const near = access(town, fire);
+  const job = jobs.request({ ...fire, at: near.at, near }, 0);
+  let outbound = false, inbound = false, returned = false;
+  run(traffic, 40, () => {
     jobs.step(1 / 60, traffic);
-    if (car.ferry != null) {
-      loaded = true;
-      assert.equal(jobs.stops.get(stop.id).car, car.id);
+    if (car.ferry != null && !job.served) {
+      outbound = true;
+      assert.equal(job.driver, car.id);
       assert.equal(jobs.completed, 0);
     }
+    if (car.ferry != null && job.served && !returned) {
+      inbound = true;
+      assert.ok(jobs.returns.has(car.id));
+      assert.equal(jobs.completed, 1);
+    }
+    if (inbound && car.x < -11 && !jobs.returns.has(car.id)) returned = true;
   });
-  assert.ok(loaded);
+  assert.ok(outbound && inbound && returned);
   assert.equal(jobs.completed, 1);
 });
 

@@ -42,29 +42,30 @@ test('planning and erasing use the entire road width on both one-way and two-way
     assert.equal(hitNote(town, p(2, offset)), 1);
     assert.equal(hitNote(town, p(1.5, 0)), -1);
     assert.equal(hitNote(town, p(1, 4)), -1);
-    for (const [x, z, v] of [[0, 4, 3], [1.5, 0, 2], [0, 0, 5], [0, 0, 7], [9.5, 0, 6]])
+    for (const x of [1.5, 9.5]) assert.equal(typeof planNote(town, p(x, 0), 2), 'object');
+    for (const [x, z, v] of [[0, 4, 3], [0, 0, 5], [0, 0, 7]])
       assert.equal(typeof planNote(town, p(x, z), v), 'string');
   }
 });
 
-test('junctions, ramps, bridges, tunnels and railway crossings stay clear', () => {
+test('pads can sit at crossings but stay on a ground lane', () => {
   const town = street();
   pad(town, -5);
   addPath(town, [p(0, -6), p(0, 6)]);
   assert.ok(validNotes(town));
-  assert.equal(typeof planNote(town, p(0, 1), 1), 'string');
+  assert.equal(typeof planNote(town, p(0, 1), 1), 'object');
   addPath(town, [p(-5, 0), p(-5, 6)]);
-  assert.equal(validNotes(town), false);
+  assert.equal(validNotes(town), true);
   for (const structure of ['bridge', 'tunnel']) {
     const map = street();
     assert.equal(addStructure(map, p(0, -8), p(0, 8), { structure }), '');
-    assert.equal(typeof planNote(map, p(0, 0), 0), 'string');
+    assert.equal(typeof planNote(map, p(0, 0), 0), 'object');
     assert.equal(typeof planNote(map, p(0, -5), 1), 'string');
     assert.equal(typeof planNote(map, p(5, 0), 3), 'object');
   }
   const rail = street();
   rail.rails = [{ points: [p(0, -8), p(0, 8)] }];
-  assert.equal(typeof planNote(rail, p(0, 0), 0), 'string');
+  assert.equal(typeof planNote(rail, p(0, 0), 0), 'object');
   assert.equal(typeof planNote(rail, p(4, 0), 0), 'object');
 });
 
