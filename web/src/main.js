@@ -1268,6 +1268,7 @@ function start() {
       moveTip: tool === 'move' && editor.tip,
       joinTip,
       roadStarted: !!roadStart,
+      roadOrigin: roadStart,
       roadMode,
       minSpan: Math.ceil(MIN_STRUCTURE * metres(town) * 100) + ' cm',
       evening: !!(sample ?? town).evening,

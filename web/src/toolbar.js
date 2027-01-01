@@ -99,32 +99,56 @@ export function makeToolbar() {
     obj.position.z = z;
     obj.renderOrder = 90 + z;
     obj.userData.action = action;
+    obj.userData.height = h * unit;
     solids.add(obj);
   }
-  const canvas = document.createElement('canvas');
-  canvas.width = 1800;
-  canvas.height = 720;
-  const ctx = canvas.getContext('2d');
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineCap = ctx.lineJoin = 'round';
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  const labels = new T.Mesh(
-    new T.PlaneGeometry(1.5, 0.6).translate(0, 0.05, 0),
-    new T.MeshBasicMaterial({
-      map,
-      transparent: true,
-      toneMapped: false,
-      depthTest: false,
-      depthWrite: false,
-    }),
-  );
-  labels.position.z = 0.028;
-  labels.renderOrder = 95;
-  mesh.add(solids, toys, labels);
+  function labelSheet(top, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1800;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    const labels = new T.Mesh(
+      new T.PlaneGeometry(1.5, height * unit),
+      new T.MeshBasicMaterial({
+        map, transparent: true, toneMapped: false, depthTest: false, depthWrite: false,
+      }),
+    );
+    place(labels, 900, top + height / 2);
+    labels.position.z = 0.028;
+    labels.renderOrder = 95;
+    mesh.add(labels);
+    function text(label, x, y, width, size = 40, color = ink) {
+      ctx.fillStyle = color;
+      ctx.font = '900 ' + size + 'px nunito, sans-serif';
+      ctx.fillText(label, x, y - top, width);
+    }
+    function dispose() {
+      labels.geometry.dispose();
+      labels.material.dispose();
+      map.dispose();
+    }
+    return { canvas, ctx, map, labels, text, dispose };
+  }
+  mesh.add(solids, toys);
+  const sheet = labelSheet(0, 720);
+  const { canvas, ctx, map, text } = sheet;
   mesh.visible = false;
-  let previous, hover;
+  let previous, hover, banner, suggested;
+  // Use the exact painted button, including filtered tabs and the shortened
+  // road palette. The hand can transform the point without moving the slab.
+  function target(action, lowerEdge = false) {
+    if (!action) return;
+    const button = solids.children.findLast(o => o.userData.action === action);
+    if (!button) return;
+    const point = button.position.clone().setZ(0.022);
+    if (lowerEdge) point.y -= button.userData.height / 2 - 0.006;
+    return point;
+  }
   function hit(raycaster) {
     // The transparent label sheet must never block a gap between panels.
     const hit = raycaster.intersectObjects([solids, toys], true)[0];
@@ -133,9 +157,8 @@ export function makeToolbar() {
   function dispose() {
     for (const geometry of shapes.values()) geometry.dispose();
     for (const material of paints.values()) material.dispose();
-    labels.geometry.dispose();
-    labels.material.dispose();
-    map.dispose();
+    sheet.dispose();
+    banner?.dispose();
     previews.dispose();
   }
   function box(x, y, w, h, color, radius = 30) {
@@ -143,11 +166,6 @@ export function makeToolbar() {
     ctx.roundRect(x, y, w, h, radius);
     ctx.fillStyle = color;
     ctx.fill();
-  }
-  function text(label, x, y, width, size = 40, color = ink) {
-    ctx.fillStyle = color;
-    ctx.font = '900 ' + size + 'px nunito, sans-serif';
-    ctx.fillText(label, x, y, width);
   }
   function icon(id, x, y, size, color = ink) {
     ctx.save();
@@ -166,7 +184,8 @@ export function makeToolbar() {
   }
   function button(id, x, y, w, h, color, enabled = true, radius = 30) {
     ctx.globalAlpha = enabled ? 1 : 0.45;
-    if (enabled && hover.has(id)) slab(x, y, w, h, radius, ink, 0.008, 0.012, id);
+    if (enabled && (hover.has(id) || id === suggested))
+      slab(x, y, w, h, radius, hover.has(id) ? ink : '#09a478', 0.008, 0.012, id);
     slab(x + 7, y + 7, w - 14, h - 14, radius - 6, color, 0.01, 0.012, enabled ? id : null);
   }
   function label(id, value, x, y, w, color = grey, enabled = true) {
@@ -267,18 +286,40 @@ export function makeToolbar() {
     label('lanes', count, 792, 198, 491, grey, enabled);
     label('direction', directions[direction], 1288, 198, 489, grey, enabled);
   }
+  function lines(hint, limit) {
+    if (hint.length <= limit) return [hint];
+    const mid = Math.floor(hint.length / 2);
+    const before = hint.lastIndexOf(' ', mid),
+      after = hint.indexOf(' ', mid);
+    const at = after < 0 || (before >= 0 && mid - before < after - mid) ? before : after;
+    return at < 0 ? [hint] : [hint.slice(0, at), hint.slice(at + 1)];
+  }
   function message(hint, y, width) {
     const w = Math.min(width, hint.length * 24 + 105);
     const x = 915;
     slab(x - w / 2, y, w, 92, 40, ink, -0.01, 0.018);
-    if (hint.length > 49) {
-      const mid = Math.floor(hint.length / 2);
-      const before = hint.lastIndexOf(' ', mid),
-        after = hint.indexOf(' ', mid);
-      const at = after < 0 || mid - before < after - mid ? before : after;
-      text(hint.slice(0, at), x, y + 27, w - 50, 35, paper);
-      text(hint.slice(at + 1), x, y + 66, w - 50, 35, paper);
+    const [first, second] = lines(hint, 49);
+    if (second) {
+      text(first, x, y + 27, w - 50, 35, paper);
+      text(second, x, y + 66, w - 50, 35, paper);
     } else text(hint, x, y + 48, w - 50, 43, paper);
+  }
+
+  // Keep the guidance above the tabs so all tools remain in their normal
+  // locations. Allocate the extra texture only after accepting the offer.
+  function lesson({ step, total, title, instruction, done }) {
+    banner ??= labelSheet(-228, 228);
+    banner.labels.visible = true;
+    banner.ctx.clearRect(0, 0, 1800, 228);
+    slab(60, -228, 1680, 205, 48, ink, -0.01, 0.018);
+    slab(97, -183, 199, 115, 40, done ? '#7eefcf' : gold, 0.01, 0.012);
+    banner.text(step + ' / ' + total, 196, -123, 166, 52);
+    banner.text(title, 864, -174, 1060, 49, done ? '#7eefcf' : gold);
+    const rows = lines(instruction, 47);
+    rows.forEach((value, i) => banner.text(value, 864, rows.length > 1 ? -112 + i * 45 : -92, 1060, 40, paper));
+    button('tutorial:stop', 1432, -192, 282, 133, done ? gold : blue);
+    banner.text(done ? 'Weiterbauen' : 'Beenden', 1573, -123, 231, 43);
+    banner.map.needsUpdate = true;
   }
   function build(state, menu, hint) {
     const { tool, paused, redo, locked, canMove, hasSave } = state;
@@ -381,6 +422,9 @@ export function makeToolbar() {
           ][variant - firstServiceCar];
         }
       }
+      if (state.tutorial?.action) tip = state.tutorial.done
+        ? '„Weiterbauen“ beendet die Anleitung.'
+        : 'Ziele mit dem Strahl auf die markierte Taste.';
       message(state.turning && tool !== 'move' ? 'Hand vor oder zurück zum Drehen · Loslassen zum Setzen' :
         state.joinTip || hint || tip, 205, 1100);
     }
@@ -392,9 +436,30 @@ export function makeToolbar() {
       text('Vor', 1680, y + 75, 112);
     }
   }
+  function offerTutorial() {
+    panel(260, 16, 1280, 630, 67);
+    // A tiny street made from the same toys the player will pick below.
+    slab(595, 48, 610, 144, 72, blue, 0.008, 0.006);
+    slab(601, 132, 598, 60, 30, '#83cb75', 0.009, 0.006);
+    slab(621, 157, 558, 35, 18, '#405270', 0.010, 0.006);
+    slab(1057, 64, 56, 56, 28, gold, 0.011, 0.006);
+    preview(variants.tree[1], 698, 106, 104, null);
+    preview(variants.house[0], 822, 102, 150, null);
+    preview(variants.tree[0], 941, 119, 88, null);
+    preview(variants.car[0], 1048, 151, 124, null);
+    text('Wie möchtest du starten?', 900, 254, 1170, 61);
+    text('Eine virtuelle Hand zeigt dir, wie du baust.', 900, 327, 1160, 44);
+    text('Führe Daumen und Zeigefinger zusammen (Pinch)', 900, 395, 1160, 38, '#34597c');
+    text('oder drücke den Auslöser am Controller.', 900, 440, 1160, 38, '#34597c');
+    label('tutorial:skip', 'Selbst bauen', 314, 490, 530, blue);
+    button('tutorial:start', 855, 490, 631, 106, gold);
+    icon('play', 967, 543, 56);
+    text('Tutorial starten', 1224, 545, 451, 44);
+  }
   function dialog(state, menu, hint) {
     const { locked, height, size, smaller, bigger, widthCm, depth, roadsVisible, hasSave } = state;
     if (menu.page === 'cities') return drawCities({ panel, text, label, button, icon }, menu.library);
+    if (menu.page === 'tutorial') return offerTutorial();
     if (menu.page === 'trial') {
       panel(289, 164, 1222, 340);
       text('Probefahrt   ·   ' + state.season + '   ·   Touren ' + state.trialTours, 900, 238, 1120, 46);
@@ -454,7 +519,8 @@ export function makeToolbar() {
           text(name, x + (active ? 131 : 152), 557, 178);
           if (active) check(x + 252, 555);
         }
-        row('exit', 'Beenden', '›', 601);
+        label('tutorial:offer', 'Tutorial', 323, 601, 521, blue, !locked);
+        label('exit', 'Beenden', 853, 601, 624);
         break;
       case 'surface': {
         label('floor', 'Boden', 323, 155, 564, height ? grey : gold);
@@ -541,9 +607,11 @@ export function makeToolbar() {
 
   function paint(state, menu, hovered, hint) {
     const { choices, depth } = state;
+    const guide = !menu.modal && !state.locked && state.tutorial;
     const key = [
       menu.page,
       menu.tab,
+      guide?.step, guide?.total, guide?.title, guide?.instruction, guide?.action, guide?.done,
       menu.page === 'settings' && menu.input.preferred,
       menu.page === 'town' && state.stats,
       menu.page === 'cities' && menu.library.paintKey,
@@ -594,14 +662,17 @@ export function makeToolbar() {
     if (key === previous) return;
     previous = key;
     hover = hovered;
+    suggested = guide?.action;
     solids.clear();
     toys.clear();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (guide) lesson(guide);
+    else if (banner) banner.labels.visible = false;
     if (menu.modal) dialog(state, menu, hint);
     else build(state, menu, hint);
     map.needsUpdate = true;
     // Select events can arrive after repaint and before the next scene render.
     mesh.updateWorldMatrix(true, true);
   }
-  return { mesh, paint, hit, dispose };
+  return { mesh, paint, hit, target, dispose };
 }

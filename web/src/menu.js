@@ -1,5 +1,6 @@
 import { CityLibrary } from './city-library.js';
 import { HandInput } from './input.js';
+import { Tutorial } from './tutorial.js';
 import { packs, variants, wayEnabled } from './packs.js';
 
 export function tabEnabled(tab, disabledPacks) {
@@ -33,11 +34,17 @@ export class BuildMenu {
     this.library = new CityLibrary(api, room);
     this.locked = room.locked;
     this.close();
+    // A town waiting for its anchor is also empty in memory. Only the
+    // initial new-room phase is an invitation to start building.
+    if (room.phase === 'new' && !room.locked && api.state().occupied === false) this.page = 'tutorial';
   }
 
   close() {
     if (this.page === 'place' || this.page === 'trial') this.api.cancel();
-    if (this.page === 'cities') this.library.close();
+    if (this.page === 'cities') {
+      if (this.library.view === 'loaded') this.tutorial = null;
+      this.library.close();
+    }
     this.page = 'build';
     this.tab = 0;
     this.pending = null;
@@ -50,6 +57,11 @@ export class BuildMenu {
 
   get modal() {
     return !['build', 'models', 'road'].includes(this.page);
+  }
+
+  tutorialCue(state, source) {
+    if (this.tutorial && !this.modal && !this.room.locked)
+      return this.tutorial.cue(this.api.snapshot(), state, this, source);
   }
 
   openPack(id) {
@@ -98,11 +110,34 @@ export class BuildMenu {
     if (this.page !== 'place' || this.room.locked) return;
     const result = this.api.placeSample();
     if (result === 'trial') this.page = 'trial';
-    else if (result) this.close();
+    else if (result) {
+      this.tutorial = null;
+      this.close();
+    }
   }
 
   choose(action) {
     const { api, room, depth } = this;
+    if (this.page === 'tutorial') {
+      if (action === 'tutorial:skip' || action === 'close') this.close();
+      if (action === 'tutorial:start' && !room.locked) {
+        this.close();
+        api.setTool('road');
+        this.tutorial = new Tutorial(api.snapshot());
+      }
+      return;
+    }
+    if (action.startsWith('tutorial:')) {
+      if (room.locked) return;
+      if (action === 'tutorial:offer' && this.page === 'settings') {
+        this.tutorial = null;
+        this.page = 'tutorial';
+      } else if (action === 'tutorial:stop' && this.tutorial && !this.modal) {
+        if (this.tutorial.page.done && api.state().tool === 'move') api.setTool('road');
+        this.tutorial = null;
+      }
+      return;
+    }
     if (action === 'close') return this.close();
     if (this.page === 'cities') {
       const next = this.library.choose(action);
@@ -165,13 +200,16 @@ export class BuildMenu {
         api.cancel();
         room.relocate();
       } else if (confirmed === 'restore' && api.state().hasSave) {
+        this.tutorial = null;
         api.cancel();
         room.restore();
       } else if (!room.locked && confirmed === 'sample') {
         api.previewSample();
         this.page = 'place';
       } else if (!room.locked && confirmed === 'empty') {
+        this.tutorial = null;
         api.reset(confirmed);
+        if (!api.state().occupied) this.page = 'tutorial';
       }
       return;
     }
@@ -235,6 +273,7 @@ export class BuildMenu {
       case 'finishMove':
         // A duplicate pinch before the next repaint cannot toggle twice.
         if (this.modal || action !== (tool === 'move' ? 'finishMove' : 'move')) return;
+        if (action === 'finishMove' && this.tutorial?.page.done) this.tutorial = null;
         this.close();
         return api.setTool(action === 'move' ? 'move' : 'road');
       case 'erase':
