@@ -164,15 +164,30 @@ Die Tests unter `test/` verwenden simulierte WebXR-Schnittstellen. Messungen am 
 
 ## Offener Test der Erweiterungen
 
+### Einzelne Packs in XR testen
+
+Auf den Testseiten unter `/test/pr-N/` und auf `localhost` findest du rechts neben dem Menü das Testpanel. Im regulären Spiel gibt es dieses Panel nicht. Jede XR-Sitzung startet mit allen 20 Zusatzpacks. Das Grundspiel samt Flüssen und Seen bleibt immer verfügbar.
+
+Auf der Teststartseite öffnet **Pack-Infos** dieselben Beschreibungen ohne Headset. Mit dem Linkzusatz `#packs` öffnet sich die Übersicht direkt. Im Headset kannst du die Packs so testen.
+
+1. Wähle eine Kategorie und tippe auf den Packnamen. Lies, was enthalten ist und wie du die Spielmechanik ausprobierst.
+2. Schalte einzelne Packs mit **An** oder **Aus** um. **Alle aus** lässt nur das Grundspiel übrig. **Alle an** stellt die volle Auswahl wieder her.
+3. **Nur dieses Pack** aktiviert genau dieses Zusatzpack und öffnet seine Bauauswahl. **Zum Bauen** öffnet dieselbe Auswahl und aktiviert das Pack bei Bedarf. Alle anderen Schalter bleiben dabei unverändert.
+4. Klappe das Panel ein, wenn du mehr Platz brauchst. Über **Packs** öffnest du es wieder.
+
+Ausgeschaltete Packs verschwinden aus der Bauauswahl. Bereits gesetzte Inhalte dieser Packs werden ausgeblendet und nehmen so lange nicht an der Simulation teil. Beim Speichern bleibt die Stadt vollständig. Belegte Anschlüsse wie Fähranleger bleiben reserviert. Die Probefahrten laufen unabhängig von den Schaltern.
+
+### Probefahrten und Bauauswahl
+
 Auf der Startseite öffnet **Probefahrt** die vier Vorführstädte ohne Headset. Mit der Maus oder einem Finger drehen, per Mausrad oder mit zwei Fingern zoomen. Mit **Pause** hält die Simulation an. Die Vorführung liest und schreibt keine Spielstände.
 
 Im Headset öffnest du die Vorführstädte über **Zahnrad → Probefahrten**. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. **Zahnrad → Meine Stadt → Beispielstadt öffnen** ersetzt nach Bestätigung und Platzierung die persönliche Stadt.
 
 Unter **Freizeit → Jahrmarkt** stehen ein Riesenrad mit acht aufrecht hängenden Gondeln, ein Pferdekarussell, die Tassenfahrt und vier Stände. Das Pausensymbol hält die Fahrgeschäfte an.
 
-Die Register über den 3D-Modellen wechseln zwischen den Sets. **Verkehr → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Stadt → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Tiere und einen Zaun. Tiere bewegen sich in der Umgebung ihres Startpunkts und meiden Straßen. Ziehe unter **Natur → Hoftiere → Zaun** einzelne Zaunstücke oder tippe jeweils zwei Pfosten an. Die Enden rasten an benachbarten Pfosten ein. Schließe die letzte Lücke, damit die Tiere im Gehege bleiben. Der Radierer entfernt ein Zaunstück oder ein Tier an seiner aktuellen Position. Das zuletzt gewählte Modell jeder Gruppe bleibt während der Sitzung ausgewählt.
+Die Register über den 3D-Modellen wechseln zwischen den aktiven Sets. **Verkehr → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Stadt → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Tiere und einen Zaun. Tiere bewegen sich in der Umgebung ihres Startpunkts und meiden Straßen. Ziehe unter **Natur → Hoftiere → Zaun** einzelne Zaunstücke oder tippe jeweils zwei Pfosten an. Die Enden rasten an benachbarten Pfosten ein. Schließe die letzte Lücke, damit die Tiere im Gehege bleiben. Der Radierer entfernt ein Zaunstück oder ein Tier an seiner aktuellen Position. Das zuletzt gewählte Modell jeder Gruppe bleibt ausgewählt, solange sein Pack aktiv ist.
 
-**Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es weder Kaufgrenzen noch eine Anmeldung.
+**Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es keinen Shop, keine Kaufgrenzen und keine Anmeldung.
 
 **Verkehr → Fliegerei → Landebahn** zeichnet eine Bahn durch Ziehen oder zwei Punkte. Die Richtung führt vom ersten zum zweiten Punkt. Bei 35 % Größe sind ca. 22 bis 79 cm möglich, ab ca. 44 cm auch für Jets. Die Länge bestimmt die Flugzeuge automatisch. Auch alte Bahnen bleiben an ihrem Platz. Ihre bisherige Länge von 35 cm reicht für Doppeldecker.
 
@@ -196,13 +211,13 @@ Du kannst in Ruhe weiterbauen. Offene Wünsche verschwinden von selbst und haben
 | Alltag | Fahrgäste warten auf den Bus. | Linienbus | Busbahnhof |
 | Eisrunde | Jemand wünscht sich ein Eis. | Eiswagen | Eistheke |
 
-Auch die Fahrzeuge aus **Verkehr → Garage** helfen mit. Der Bus nimmt Fahrgäste mit und der Polizeiwagen folgt Polizeirufen. Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche. Beim Öffnen älterer Städte entfallen die bisher einzeln platzierten Ziele. Vorhandene Eiswagen fahren als einheitliches Modell weiter. Deine benannten Kopien bleiben bis zum Überschreiben unverändert.
+Bei aktivem **Stadtdienst** helfen auch die Fahrzeuge aus **Verkehr → Garage** mit. Der Bus nimmt Fahrgäste mit und der Polizeiwagen folgt Polizeirufen. Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche. Beim Öffnen älterer Städte entfallen die bisher einzeln platzierten Ziele. Vorhandene Eiswagen fahren als einheitliches Modell weiter. Deine benannten Kopien bleiben bis zum Überschreiben unverändert.
 
 ## Stadtpark und Straßenpflege
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Unter **Dienste → Straßenpflege** findest du Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Im offenen Test wechseln sich Herbst und Winter alle 45 Spielsekunden ab. Laub und Schnee sammeln sich auch ohne Fahrzeuge auf der Straße. Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Die Fahrzeuge kümmern sich von selbst darum. Mit einem Betriebshof kehren sie nach der Tour dorthin zurück. Der Räumwagen kann dabei mehrere Schneehaufen auf einer Fahrt einsammeln.
+Unter **Dienste → Straßenpflege** findest du Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Im offenen Test wechseln sich Herbst und Winter alle 45 Spielsekunden ab. Bei aktiver Straßenpflege sammeln sich Laub und Schnee auch ohne Fahrzeuge auf der Straße. Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Die Fahrzeuge kümmern sich von selbst darum. Mit einem Betriebshof kehren sie nach der Tour dorthin zurück. Der Räumwagen kann dabei mehrere Schneehaufen auf einer Fahrt einsammeln.
 
 ## Baustelle
 

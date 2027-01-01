@@ -129,3 +129,22 @@ test('crews above or below a road cannot collect its leaves and spans have no fl
   assert.equal(target.near({ ...target, height: 1.7 }), false);
   assert.equal(target.near({ ...target, height: -1.7 }), false);
 });
+
+test('switching off street maintenance clears snow and breakdowns without resetting the winter clock', () => {
+  const { job, run, routes, sync } = street();
+  run(52);
+  assert.ok(job(7).amount && job(8).amount);
+  const elapsed = routes.elapsed;
+  routes.setPackFilter(id => id === 'winter');
+  sync();
+  assert.equal(routes.stops.size, 0);
+  assert.equal(routes.streetEvents.length, 0);
+  assert.equal(routes.elapsed, elapsed);
+  run(1);
+  routes.setPackFilter(id => id === 'road-crew');
+  sync();
+  run(1);
+  assert.ok(job(7).amount);
+  assert.equal(job(6).amount, 0);
+  assert.ok([...routes.stops.values()].every(j => !j.need));
+});

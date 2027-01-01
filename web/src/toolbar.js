@@ -3,7 +3,7 @@ import { firstServiceCar, isBuilder, buildJob } from './services.js';
 import * as T from 'three';
 import { makePreviews } from './previews.js';
 import { categories, packs, variants } from './packs.js';
-import { confirmations } from './menu.js';
+import { availableChoice, confirmations, tabEnabled } from './menu.js';
 import { depthModes } from './occlusion.js';
 
 const ink = '#203654',
@@ -207,14 +207,16 @@ export function makeToolbar() {
     ctx.restore();
   }
   function bar(state) {
-    tools.forEach(([id, name], i) => {
-      const primary = i < tools.length - 2;
-      const x = primary ? 21 + i * 230 : 1415 + (i - tools.length + 2) * 184;
-      const w = primary ? 224 : 178;
+    const visible = tools.filter(([id]) => !packs[id] || packs[id].some(tab => tabEnabled(tab, state.disabledPacks)));
+    const count = visible.length - 2, step = 1380 / count;
+    visible.forEach(([id, name], i) => {
+      const primary = i < count;
+      const x = primary ? 21 + i * step : 1415 + (i - count) * 184;
+      const w = primary ? step - 6 : 178;
       const active = state.tool === id || (id === 'road' && state.tool === 'edit');
       button(id, x, 402, w, 270, active ? gold : primary ? grey : paper, id !== 'undo' || state.undo, 44);
       const cx = x + w / 2;
-      if (variants[id]) preview(variants[id][state.choices[id]], cx, 493, 155, id);
+      if (variants[id]) preview(variants[id][availableChoice(id, state.choices[id], state.disabledPacks)], cx, 493, 155, id);
       else symbol(id, cx, primary ? 504 : 514);
       const title = id === 'road' && active ? (state.tool === 'edit' ? 'Ändern' : modes[state.roadMode]) : name;
       text(title ?? name, cx, 618, w - 28, primary ? 42 : 36);
@@ -223,14 +225,17 @@ export function makeToolbar() {
     });
     box(1400, 420, 5, 226, '#d4dee8');
   }
-  function picker({ tool, choices }, tab) {
-    const tabs = packs[tool];
-    const tabWidth = Math.min(440, 1780 / tabs.length);
-    tabs.forEach(({ title }, i) => {
-      const x = 900 + (i - tabs.length / 2) * tabWidth;
-      label('tab:' + i, title, x, 0, tabWidth, i === tab ? gold : blue);
+  function picker({ tool, choices, disabledPacks }, tab) {
+    const tabs = packs[tool] ?? [];
+    const visible = tabs.filter(entry => tabEnabled(entry, disabledPacks));
+    if (!visible.length) return;
+    const current = visible.includes(tabs[tab]) ? tabs[tab] : visible[0];
+    const tabWidth = Math.min(440, 1780 / visible.length);
+    visible.forEach((entry, i) => {
+      const x = 900 + (i - visible.length / 2) * tabWidth;
+      label('tab:' + tabs.indexOf(entry), entry.title, x, 0, tabWidth, entry === current ? gold : blue);
     });
-    const { toys: items, start } = tabs[tab],
+    const { toys: items, start } = current,
       slotWidth = Math.min(200, 1400 / items.length),
       width = items.length * slotWidth + 36;
     const left = 1070 - width / 2;
@@ -305,7 +310,7 @@ export function makeToolbar() {
         });
       } else message(hint || (state.selected ? 'Ändere die markierte Straße.' : hints[tool]), 43, redo ? 1100 : 1410);
     } else {
-      const selected = variants[tool]?.[state.choices[tool]];
+      const selected = variants[tool]?.[availableChoice(tool, state.choices[tool], state.disabledPacks)];
       let tip = hints[tool] ?? 'Zum Drehen Pinch halten und die Hand vor oder zurück bewegen.';
       if (tool === 'road') {
         if (state.roadMode === 'signal') tip = 'Tippe auf eine Kreuzung, um Ampeln ein- oder auszuschalten.';
@@ -320,14 +325,18 @@ export function makeToolbar() {
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
         if (type === 'parking' && variant === 0) tip = 'Setze das Parkhaus ans Ende einer Straße mit Gegenverkehr.';
-        if (type === 'winter') tip = 'Geräumter Schnee bringt dem Rodelberg Extrarunden.';
+        if (type === 'winter') tip = state.disabledPacks?.includes('road-crew')
+          ? 'Im Winter läuft der Lift am Rodelberg von allein.'
+          : 'Geräumter Schnee bringt dem Rodelberg Extrarunden.';
         if (type === 'music') tip = variant === 5 ? 'Der Glockenturm reagiert auf die Musikstraße.' :
           'Setze eine Klangplatte auf die Straße. Jedes Auto spielt sie.';
         if (type === 'car' && variant >= 26) tip = 'Die Klangplatten findest du unter Freizeit → Musikstraße.';
         if (type === 'balloon') tip = variant === 4 ? 'Die Windfahne beeinflusst die Flugbahn.' :
           'Setze einen Ballon und eine Landematte für die Post.';
         if (type === 'dig') tip = variant === 1 ? 'Tippe mit dem Pinsel auf das Sandfeld.' :
-          variant <= 2 ? 'Grabe im Sandfeld nach Knochen für das Museum.' : 'Ein Zaun hält die Dinos im Gehege.';
+          variant <= 2 ? 'Grabe im Sandfeld nach Knochen für das Museum.' :
+          state.disabledPacks?.includes('farm-animals') ? 'Deine Dinos laufen frei durch die Stadt.' :
+            'Ein Zaun hält die Dinos im Gehege.';
         if (type === 'harbor') tip = [
           state.lineStarted ? 'Wähle die zweite Straße am Wasser.' : 'Verbinde zwei Straßenenden am Wasser.',
           state.lineStarted ? 'Wähle das Ziel im selben Gewässer.' : 'Tippe zwei Stellen im Fluss oder See an.',
@@ -527,6 +536,7 @@ export function makeToolbar() {
       state.canMove,
       state.occupied,
       state.tool,
+      state.disabledPacks,
       ...Object.values(choices),
       state.paused,
       state.hasSave,

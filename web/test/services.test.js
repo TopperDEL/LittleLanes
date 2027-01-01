@@ -210,3 +210,83 @@ test('a fresh call can divert a returning driver, removing the depot cannot canc
   assert.equal(routes.completed, 2);
   assert.equal(routes.returns.size, 0);
 });
+
+test('solo play draws only the selected kinds, with no incidental work from a loaded town', () => {
+  const town = blank();
+  addPath(town, [point(0, 0), point(18, 0)]);
+  town.items.push({ type: 'depot', id: town.serial++, variant: buildJob, x: 8, z: 2.8, level: 1 });
+  const saved = structuredClone(town);
+  const routes = new Services(assert.fail, assert.fail, { random: () => 0 });
+  for (const [pack, expected] of [
+    ['city-services', [0, 1, 2, 3, 4, 5]],
+    ['ice-cream', [9]],
+    ['road-crew', [6, 7, 8]],
+    ['construction', [buildJob]],
+    ['winter', []],
+    ['base', []],
+  ]) {
+    routes.setPackFilter(id => id === pack);
+    routes.clear();
+    routes.sync(town, []);
+    const seen = new Set();
+    for (let i = 0; i < 180; i++) {
+      routes.step(1, { cars: [] });
+      for (const job of routes.stops.values()) {
+        assert.ok(expected.includes(job.variant), pack + ' started ' + job.variant);
+        if (job.need || job.amount > 0) seen.add(job.variant);
+      }
+    }
+    assert.deepEqual(seen, new Set(expected), pack);
+    assert.equal(routes.sites.size, pack === 'construction' ? 1 : 0);
+    assert.deepEqual(town, saved);
+  }
+  routes.setPackFilter();
+  routes.sync(town, []);
+  routes.step(4, { cars: [] });
+  assert.ok(routes.streetEvents.length && routes.sites.size && routes.neighbourhood.places.length);
+});
+
+test('switching from an active fire call to ice cream frees the driver and the first van serves the new wish', () => {
+  const { town, drive, routes, run, sync, first, traffic, messages } = setup(0);
+  run(3.1);
+  const fireEngine = drive(11);
+  run(0.1);
+  assert.equal(first().driver, fireEngine);
+  assert.ok(traffic.drivers[0].path.route);
+  routes.setPackFilter(id => id === 'ice-cream');
+  sync();
+  assert.equal(traffic.drivers[0].path.route, null);
+  assert.equal(routes.stops.size, 0);
+  run(3.1);
+  assert.equal(first().variant, 9);
+  drive(20, 5);
+  run(4);
+  assert.deepEqual(messages, ['Eis verteilt!']);
+  routes.setPackFilter(() => false);
+  sync();
+  assert.equal(routes.stops.size, 0);
+  assert.equal(routes.returns.size, 0);
+  assert.equal(routes.neighbourhood.places.length, 0);
+  assert.equal(town.items.length, 1);
+});
+
+test('changing unrelated packs keeps a pending request, switching off its pack cancels the return trip', () => {
+  const { drive, routes, traffic, run, sync, first } = setup(9, { station: true });
+  routes.setPackFilter(id => id === 'ice-cream');
+  sync();
+  run(3.1);
+  const waiting = first();
+  routes.setPackFilter(id => id === 'ice-cream' || id === 'aviation');
+  sync();
+  assert.equal(first(), waiting);
+  const van = drive(20, 5);
+  run(2.4);
+  assert.ok(routes.returns.has(van));
+  assert.ok(traffic.drivers[0].path.route);
+  routes.setPackFilter(id => id === 'city-services');
+  sync();
+  assert.equal(routes.returns.size, 0);
+  assert.equal(traffic.drivers[0].path.route, null);
+  assert.equal(routes.depots.length, 0);
+  assert.ok(!routes.stops.has(waiting.id));
+});
