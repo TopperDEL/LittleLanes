@@ -7,7 +7,8 @@ export function rotatable(choice) {
   if (!choice) return false;
   const [type, variant] = choice;
   switch (type) {
-    case 'car': case 'water': case 'terrain': case 'airfield': case 'fence': case 'lightPost': return false;
+    case 'car': case 'water': case 'terrain': case 'meadow':
+    case 'airfield': case 'fence': case 'lightPost': return false;
     case 'alpine': return variant !== 3;
     case 'harbor': return variant >= 2;
     case 'parking': return variant !== 0;

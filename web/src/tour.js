@@ -1,4 +1,5 @@
 import { alpineTown } from './alpine-town.js';
+import { WINTER_TOUR_START, seasonAt, seasonNames, snowCover } from './seasons.js';
 import { winterTown } from './winter-town.js';
 import { score } from './instruments.js';
 import { harborTown } from './harbor-town.js';
@@ -16,6 +17,7 @@ import { Services } from './services.js';
 function makeTour(dialog, renderer) {
   const canvas = renderer.domElement;
   const message = dialog.querySelector('p');
+  const season = dialog.querySelector('.tour-season');
   const evening = dialog.querySelector('.evening-toggle');
   const [pause, , minus, plus, reset] = dialog.querySelectorAll('.tour-bar button');
   const scene = new T.Scene();
@@ -66,7 +68,7 @@ function makeTour(dialog, renderer) {
     town = build();
     music.hidden = !snow || !window.AudioContext;
     routes = new Services(text => { message.textContent = text; });
-    if (snow) routes.elapsed = 45;
+    if (snow) routes.elapsed = WINTER_TOUR_START;
     town.evening = evening.getAttribute('aria-pressed') === 'true';
     message.textContent = tour.value === 'alpine' ? 'Verfolge die Gondel vom Tal bis zum verschneiten Gipfel.' :
       snow ? soundHint() : tour.value === 'harbor' ?
@@ -74,7 +76,7 @@ function makeTour(dialog, renderer) {
       'Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.';
     traffic = new Traffic(town, town.cars);
     routes.sync(town, traffic.cars);
-    land.rebuild(town);
+    land.rebuild(town, 0, routes.elapsed);
     land.showTraffic(traffic);
     for (const car of traffic.cars) {
       if (!models.has(car.variant)) models.set(car.variant, batch(makeModel('car', car.variant)));
@@ -89,12 +91,15 @@ function makeTour(dialog, renderer) {
   selectTown();
 
   // Bevelled play board. Its top sits just below the road and shadow layers.
-  for (const [y, color] of [[-0.31, 0xb9db7a], [-0.73, 0xf3bd70]]) {
+  const board = new T.MeshLambertMaterial();
+  const grass = new T.Color(0xb9db7a), snowy = new T.Color(0xe4f3ff);
+  for (const [y, paint] of [[-0.31, board], [-0.73, new T.MeshLambertMaterial({ color: 0xf3bd70 })]]) {
     const slab = new T.Mesh(
       new RoundedBoxGeometry(35, 0.57, 28, 3, 0.28),
-      new T.MeshLambertMaterial({ color }),
+      paint,
     );
     slab.position.y = y;
+    slab.renderOrder = -10; // Draw the board before the meadow underlay.
     world.add(slab);
   }
 
@@ -145,6 +150,9 @@ function makeTour(dialog, renderer) {
   let paused = false, previous, frame;
   function draw() {
     if (!dialog.open || document.hidden) return;
+    board.color.copy(grass).lerp(snowy, snowCover(routes.elapsed));
+    const label = seasonNames[seasonAt(routes.elapsed)];
+    if (season.textContent !== label) season.textContent = label;
     land.showTraffic(traffic, play);
     for (const { car, mesh } of cars) {
       mesh.visible = !car.hidden;
@@ -237,7 +245,10 @@ export function setupTour() {
         <button class="evening-toggle" aria-pressed="false">Abendlicht</button>
         <button aria-label="Schließen" autofocus>×</button>
       </div>
-      <canvas tabindex="0" aria-label="Stadtansicht mit Maus oder Pfeiltasten drehen"></canvas>
+      <div class="tour-board">
+        <canvas tabindex="0" aria-label="Stadtansicht mit Maus oder Pfeiltasten drehen"></canvas>
+        <span class="tour-season"></span>
+      </div>
       <div class="tour-bar">
         <p>Ziehe zum Drehen. Mit zwei Fingern kannst du zoomen und verschieben.</p>
         <button>Pause</button>

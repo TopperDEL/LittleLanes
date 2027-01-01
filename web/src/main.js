@@ -1,4 +1,6 @@
 import { connections, layoutError, roadEdit } from './connections.js';
+import { addMeadow, hitMeadow, meadowGuide } from './meadow.js';
+import { WINTER_TOUR_START, seasonAt, seasonNames } from './seasons.js';
 import { moveMode } from './move-mode.js';
 import { joinGuide } from './join-guide.js';
 import { pickToy, rotatable, turnGuide } from './placement.js';
@@ -241,7 +243,8 @@ function start() {
   world.add(trace, ring);
   const surface = waterGuide(world), shore = new Shoreline();
   const waterKind = () => current()?.[0] === 'water' ? (current()[1] ? 'lake' : 'river') : null;
-  const mountainBrush = terrainGuide(world);
+  const mountainBrush = terrainGuide(world), grassBrush = meadowGuide(world);
+  const paintingGrass = () => current()?.[0] === 'meadow';
   const sculpting = () => current()?.[0] === 'terrain';
   const trackTool = () => current()?.[0] === 'rail' && current()[1] === 4;
   const trainTool = () => current()?.[0] === 'rail' && current()[1] < 2;
@@ -306,6 +309,7 @@ function start() {
     cancelPosts();
     ferryGuide = null;
     mountainBrush.hide();
+    grassBrush.hide();
     surface.hide();
     shore.clear();
     lineStart = fenceStart = runwayStart = runwayTip = null;
@@ -339,7 +343,7 @@ function start() {
     applyScale(world, layout);
     if (!terrain) land.resizeShadows();
     if (terrain) {
-      land.rebuild(layout, resetCars ? 0 : traffic.time);
+      land.rebuild(layout, resetCars ? 0 : traffic.time, trial?.routes.elapsed ?? (sample ? 0 : routes.elapsed));
       markSelection();
     }
     if (resetCars) {
@@ -449,6 +453,7 @@ function start() {
     handle(null);
     surface.hide();
     mountainBrush.hide();
+    grassBrush.hide();
     shore.clear();
     lineStart = fenceStart = runwayStart = runwayTip = null;
     released = null;
@@ -572,10 +577,11 @@ function start() {
     cancelPosts();
     edit(next, false);
   }
-  function paintMountain(points) {
-    mountainBrush.hide();
+  function paintGround(points) {
+    const grass = paintingGrass();
+    (grass ? grassBrush : mountainBrush).hide();
     const next = structuredClone(town);
-    const error = addTerrain(next, current()[1], points);
+    const error = grass ? addMeadow(next, points) : addTerrain(next, current()[1], points);
     if (error) return notify(error);
     edit(next, false);
   }
@@ -694,6 +700,7 @@ function start() {
       return showConnections(p, start ? [start] : []);
     }
     showConnections(null);
+    if (paintingGrass()) return p ? grassBrush.show([p]) : grassBrush.hide();
     if (sculpting()) {
       if (p && validPoint(p)) mountainBrush.show(visible, current()[1], [p]);
       else mountainBrush.hide();
@@ -848,7 +855,13 @@ function start() {
         next.water.splice(water, 1);
         return edit(next, false);
       }
-      if (!onRoad(hit, 0.08)) return notify('Ziele auf ein Spielzeug, eine Strecke oder ein Gewässer.');
+      // A meadow is always the bottom layer, even if painted last.
+      if (!onRoad(hit, 0.08)) {
+        const stroke = hitMeadow(next, p);
+        if (stroke < 0) return notify('Ziele auf ein Spielzeug, eine Strecke, ein Gewässer oder eine Wiese.');
+        next.meadows.splice(stroke, 1);
+        return edit(next, false);
+      }
       next.edges.splice(next.edges.indexOf(hit.edge), 1);
       prune(next);
       pruneSignals(next);
@@ -957,7 +970,7 @@ function start() {
       return true;
     }
     hideGhost();
-    if (isCable() || sculpting()) {
+    if (isCable() || sculpting() || paintingGrass()) {
       drag = { start: p, points: [cableStart ?? p] };
       return;
     }
@@ -977,10 +990,11 @@ function start() {
       return showConnections(p, points);
     }
     if (drag && current()?.[0] === 'airfield') return previewRunway(runwayStart ?? drag.start, p);
-    if (drag && (isCable() || sculpting())) {
+    if (drag && (isCable() || sculpting() || paintingGrass())) {
       const { points } = drag;
       if (!cableStart && points.length < 200 && distance(points.at(-1), p) > 0.36) points.push(p);
       if (isCable()) return previewCable([...points, p]);
+      if (paintingGrass()) return grassBrush.show([...points, p]);
       return mountainBrush.show(visible, current()[1], [...points, p]);
     }
     if (drag && current()?.[0] === 'fence')
@@ -1021,7 +1035,7 @@ function start() {
     if (current()?.[0] === 'airfield') return placeRunway(start, p);
     if (current()?.[0] === 'fence') return placeFence(start, p);
     if (isCable()) return placeCable(points, p);
-    if (sculpting()) return paintMountain([...points, p]);
+    if (sculpting() || paintingGrass()) return paintGround([...points, p]);
     if (tool !== 'road') return place(start);
     if (roadMode === 'signal') {
       const next = structuredClone(town);
@@ -1065,7 +1079,7 @@ function start() {
       if (tool === 'move' && !sample) return editor.hit(raycaster);
     },
     terrainHit(raycaster) {
-      if (!visible.terrain?.length || sample || joinKind()) return;
+      if (!visible.terrain?.length || sample || joinKind() || paintingGrass()) return;
       const ground = world.getObjectByName('terrain');
       return ground && raycaster.intersectObject(ground, false)[0]?.point;
     },
@@ -1143,7 +1157,7 @@ function start() {
         const build = { harbor: harborTown, winter: winterTown, alpine: alpineTown }[testPacks] ?? showcase;
         sample = build();
         if (testPacks === 'winter') {
-          trial.routes.elapsed = 45;
+          trial.routes.elapsed = WINTER_TOUR_START;
           tone(395);
         }
       } else sample = { ...demo(), size: sizeOf(town) };
@@ -1246,6 +1260,7 @@ function start() {
       hasSave: occupied(saved),
       choices: models,
       disabledPacks,
+      season: seasonNames[seasonAt(trial?.routes.elapsed ?? routes.elapsed)],
       trialTours: trial?.routes.completed,
       trialPaused: trial?.paused,
       stats: routes.completed ? stats + '   ·   Touren ' + routes.completed : stats,
@@ -1281,7 +1296,7 @@ function start() {
     camera,
     button: $('xr'),
     api,
-    materials: [...land.materials, pathMesh.material, ghostPaint, surface.material, mountainBrush.material],
+    materials: [...land.materials, pathMesh.material, ghostPaint, surface.material, mountainBrush.material, grassBrush.material],
   });
   let last = 0;
   renderer.setAnimationLoop((time) => {

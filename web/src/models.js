@@ -5,6 +5,8 @@ import { instrument } from './instruments.js';
 import { balloonBadge } from './balloons.js';
 import { digBadge } from './dig.js';
 import { harborBadge } from './harbor-view.js';
+import { meadowBadge } from './meadow.js';
+import { tree } from './seasonal-trees.js';
 import { terrainBadge } from './terrain.js';
 import { railBadge } from './rail-view.js';
 import { waterBadge } from './water-tools.js';
@@ -90,25 +92,6 @@ function group(parent, x, y, z) {
   child.position.set(x, y, z);
   parent.add(child);
   return child;
-}
-
-function tree(g, variant) {
-  const v = variant % 5;
-  round(g, bark, 0, 0.44, 0, 0.117, 0.88, 0.7, 7);
-  if (v === 1 || v === 4) {
-    // Layered fir, bright new growth on top.
-    const palette = v === 1 ? [0x137856, 0x15935b, 0x39ac59] : [0x186c61, 0x188467, 0x33a578];
-    for (let i = 0; i < 3; i++) {
-      round(g, palette[i], 0, 0.82 + i * 0.36, 0, 0.585 - i * 0.105, 0.87, 0.04, 8).rotation.y = 0.3 * i;
-    }
-  } else {
-    const [main, light] =
-      v === 3 ? [0xf8a827, 0xffd341] : v === 2 ? [0x35a452, 0x65c44a] : [0x77bd35, 0x9bd941];
-    const h = v === 2 ? 1.33 : 1.13;
-    leaves(g, main, 0, h, 0, 1.14, 1.16, 1.1, 1).rotation.y = 0.4;
-    leaves(g, light, -0.27, h + 0.14, 0.12, 0.7, 0.83, 0.84, 1);
-    leaves(g, main, 0.31, h - 0.18, 0.06, 0.62, 0.68, 0.68, 1);
-  }
 }
 
 // Triangle infill below a pitched roof. The profile runs along Z.
@@ -315,7 +298,7 @@ export const parts = { box, round, group, leaves };
 const makers = {
   parking: parkingBadge, winter: winterBadge, music: musicBadge,
   balloon: balloonBadge, dig: digBadge,
-  terrain: terrainBadge, harbor: harborBadge, rail: railBadge, water: waterBadge, alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
+  meadow: meadowBadge, terrain: terrainBadge, harbor: harborBadge, rail: railBadge, water: waterBadge, alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
   aircraft, airport, airfield, ride, stall, park, construction, nightMarket, lightPost, woodland,
   depot: (g, i) => (i === buildJob ? site : i < 6 ? depot : specialDepot)(g, i, parts),
   stop: (g, i) => (i === buildJob ? supplies : i < 6 ? stop : specialStop)(g, i, parts),

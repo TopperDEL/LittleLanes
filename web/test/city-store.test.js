@@ -8,13 +8,16 @@ import { addRail } from '../src/rail.js';
 import { addFerry } from '../src/ferry.js';
 import { addFreighter } from '../src/freight.js';
 import { addWater, lakeFrom } from '../src/water.js';
+import { addMeadow } from '../src/meadow.js';
+import { layoutError } from '../src/connections.js';
+import { packIds, visibleTown } from '../src/pack-filter.js';
 import { addCable } from '../src/cable.js';
 import { isAnimal } from '../src/wildlife.js';
 import { toggleSignal } from '../src/signals.js';
 import { usage } from '../src/usage.js';
 import { variants } from '../src/packs.js';
 import { buildJob, firstServiceCar, Services } from '../src/services.js';
-import { metres, resized, sampleOffset } from '../src/scale.js';
+import { MAX_SIZE, MIN_SIZE, metres, resized, sampleOffset } from '../src/scale.js';
 import { Traffic } from '../src/traffic.js';
 import { showcase } from '../src/showcase.js';
 import { harborTown } from '../src/harbor-town.js';
@@ -152,7 +155,7 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   for (const [type, variant] of Object.values(variants).flat()) {
     if ((type === 'harbor' && variant < 2) || (type === 'dig' && variant === 1) ||
         (type === 'parking' && variant === 0) || (type === 'music' && variant !== 5)) continue;
-    if (type === 'terrain' || type === 'fence' || type === 'alpine' || type === 'water' || (type === 'rail' && variant !== 2)) continue;
+    if (['terrain', 'meadow', 'fence', 'alpine', 'water'].includes(type) || (type === 'rail' && variant !== 2)) continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });
     } else {
@@ -310,6 +313,47 @@ test('named alpine towns preserve rescue sites and cable IDs, rejecting incomple
     assert.throws(() => store.save(first.name, next, first), /Ungültig/);
   }
   assert.deepEqual(store.read(first.id), town);
+});
+
+test('a meadow alone keeps the city, brush footprint and placement with all packs off', () => {
+  const town = { ...blank(), size: MIN_SIZE }, store = new CityStore(new Storage());
+  assert.equal(addMeadow(town, [point(2, 4), point(10, -2)]), '');
+  assert.ok(occupied(town));
+  assert.deepEqual(usage(town), { road: 0, objects: 1, cars: 0 });
+  assert.deepEqual(visibleTown(town, packIds), town);
+  const entry = store.save('Wiesenweg', town), saved = store.read(entry.id);
+  assert.deepEqual(saved, town);
+  const target = point(1, 2), offset = sampleOffset(saved, target);
+  assert.deepEqual(offset, point(1 - 6 * metres(saved), 2 - metres(saved)));
+  const larger = resized(saved, (MAX_SIZE - MIN_SIZE) / 5);
+  assert.equal(larger.size, MAX_SIZE);
+  assert.equal(layoutError(larger), '');
+  assert.deepEqual(store.read(store.save('Wiesental', larger).id), larger);
+  const [before] = saved.meadows, [after] = larger.meadows;
+  assert.ok(Math.abs(before.r * metres(saved) - after.r * metres(larger)) < 1e-10);
+  for (const axis of ['x', 'z']) {
+    assert.ok(Math.abs(sampleOffset(larger, target)[axis] - offset[axis]) < 1e-10);
+    for (const [i, p] of before.points.entries())
+      assert.ok(Math.abs(p[axis] * metres(saved) - after.points[i][axis] * metres(larger)) < 1e-10);
+  }
+  larger.meadows[0].points[0].x = 0;
+  assert.deepEqual(saved, town);
+});
+
+test('malformed brush strokes and loose meadow tools cannot overwrite a named city', () => {
+  const town = blank(), store = new CityStore(new Storage());
+  town.items.push({ type: 'tree', variant: 2, x: 0, z: 0 });
+  const entry = store.save('Dorf', town);
+  for (const meadows of [null, [null], [{ points: [], r: 3 }], [{ points: [point(0, 0)], r: -1 }]]) {
+    const broken = { ...town, meadows };
+    assert.match(layoutError(broken), /Wiesen/);
+    assert.throws(() => store.save(entry.name, broken, entry), /Ungültig/);
+    assert.deepEqual(playableTown(broken), town);
+    assert.equal(broken.meadows, meadows);
+  }
+  const items = [...town.items, { type: 'meadow', variant: 0, x: 0, z: 0 }];
+  assert.throws(() => store.save(entry.name, { ...town, items }, entry), /Ungültig/);
+  assert.deepEqual(store.read(entry.id), town);
 });
 
 test('a water-only city counts each shape once and survives a named save and session switch', () => {
@@ -476,12 +520,13 @@ test('legacy flavours and fixed targets migrate on the working copy without over
   assert.throws(() => store.save('Unbekannt', town), /Ungültig/);
 });
 
-test('named saves keep exact yaw and intentional overlaps on the same road, track, runway and lake', () => {
+test('named saves keep exact yaw and intentional overlaps on the same road, track, runway, lake and meadow', () => {
   const town = { ...blank(), size: 35 };
   const p = point(2, 1);
   addPath(town, [point(-10, 1), point(10, 1)]);
   assert.equal(addRail(town, 4, [point(-10, 1), point(10, 1)]), '');
   assert.equal(addWater(town, 'lake', lakeFrom(p, point(8, 1))), '');
+  assert.equal(addMeadow(town, [p]), '');
   assert.equal(addFence(town, point(2, -4), point(2, 8)), '');
   town.items.push({ type: 'airfield', variant: 0, length: 8, ...p, yaw: 0, id: town.serial++ },
     { type: 'house', variant: 0, ...p, yaw: 1.25 }, { type: 'house', variant: 2, ...p, yaw: -1.32 });

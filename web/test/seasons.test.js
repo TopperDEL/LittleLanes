@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Group, DirectionalLight, Matrix4, Vector3 } from 'three';
+import { blank, point } from '../src/map.js';
+import { addMeadow } from '../src/meadow.js';
+import { landscape } from '../src/land.js';
+import { seasonAt, seasonProgress, snowCover, SEASON_SECONDS } from '../src/seasons.js';
+import { Services } from '../src/services.js';
+import { Traffic } from '../src/traffic.js';
+
+test('four seasons share the play clock, with a continuous freeze and thaw', () => {
+  for (const [i, season] of ['autumn', 'winter', 'spring', 'summer', 'autumn'].entries()) {
+    const start = i * SEASON_SECONDS;
+    assert.equal(seasonAt(start), season);
+    assert.equal(seasonAt(start + SEASON_SECONDS - 0.001), season);
+    assert.equal(seasonProgress(start), 0);
+    assert.equal(seasonProgress(start + SEASON_SECONDS / 2), 0.5);
+  }
+  assert.equal(snowCover(45), 0);
+  assert.ok(snowCover(48) > 0 && snowCover(48) < snowCover(56));
+  assert.equal(snowCover(90), 1);
+  assert.ok(snowCover(91) < 1 && snowCover(91) > snowCover(98));
+  assert.equal(snowCover(98), 0);
+});
+
+function scene(t) {
+  globalThis.document = { createElement: () => ({}) };
+  t.after(() => delete globalThis.document);
+  const world = new Group();
+  const land = landscape(world, new DirectionalLight());
+  const get = name => world.getObjectByName(name);
+  return { land, get };
+}
+
+test('winter reaches a meadow-only town, follows edits while paused and leaves no snow in an empty town', t => {
+  const { land, get } = scene(t), town = blank();
+  addMeadow(town, [point(32, -40), point(58, -40)]);
+  land.rebuild(town, 0, 62);
+  const flakes = get('snowfall');
+  assert.ok(flakes.visible && flakes.count > 0 && land.materials.includes(flakes.material));
+  assert.equal(flakes.position.x, 45);
+  assert.equal(flakes.position.z, -40);
+  const points = Array.from({ length: flakes.count }, (_, i) => {
+    const matrix = new Matrix4();
+    flakes.getMatrixAt(i, matrix);
+    return new Vector3().setFromMatrixPosition(matrix).add(flakes.position);
+  });
+  assert.ok(points.some(p => p.x < 32) && points.some(p => p.x > 58));
+  assert.ok(points.every(p => p.y > 0 && p.y <= 6));
+  const before = flakes.instanceMatrix.array.slice();
+  land.rebuild(structuredClone(town));
+  assert.deepEqual(flakes.instanceMatrix.array, before);
+  land.step(0.1, null, null, 0, 62.1);
+  assert.notDeepEqual(flakes.instanceMatrix.array, before);
+  addMeadow(town, [point(-1000, 600)]);
+  land.rebuild(town);
+  assert.ok(flakes.visible && flakes.count <= 1024);
+  land.rebuild(blank());
+  assert.equal(flakes.visible, false);
+  assert.equal(flakes.count, 0);
+});
+
+test('one year without streets, winter toys or any services, then a trial and return to the same season', t => {
+  const { land, get } = scene(t), town = blank();
+  addMeadow(town, [point(0, 0)]);
+  town.items.push({ type: 'tree', variant: 0, x: 0, z: 0 }, { type: 'tree', variant: 4, x: 2, z: 0 });
+  const saved = structuredClone(town);
+  const routes = new Services(() => {});
+  routes.setPackFilter(() => false);
+  const traffic = new Traffic(town);
+  routes.sync(town, []);
+  land.rebuild(town);
+  const tick = dt => {
+    routes.step(dt, traffic);
+    land.step(dt, routes.stops, routes.sites, 0, routes.elapsed, routes);
+    assert.equal(routes.stops.size, 0);
+  };
+  tick(27);
+  assert.ok(get('tree-leaves').visible);
+  tick(30);
+  assert.ok(get('snowfall').visible && get('tree-snow').visible);
+  assert.ok(!get('tree-crowns').visible && !get('tree-leaves').visible);
+  tick(51);
+  assert.ok(!get('snowfall').visible && get('meadow-flowers').visible && get('tree-blossoms').visible);
+  land.rebuild(town, 0, 66);
+  assert.ok(get('snowfall').visible && !get('meadow-flowers').visible);
+  land.rebuild(town, 0, routes.elapsed);
+  assert.ok(!get('snowfall').visible && get('meadow-flowers').visible);
+  tick(60);
+  assert.ok(get('tree-crowns').visible && !get('tree-blossoms').visible);
+  tick(36);
+  assert.ok(get('tree-leaves').visible);
+  assert.deepEqual(town, saved);
+});

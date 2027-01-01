@@ -3,9 +3,8 @@ import { railBlocks } from './rail.js';
 import { waterBlocks } from './water.js';
 import { fenceBlocks } from './fences.js';
 import { blocked, distance, radius, roadWidth, streetOverlaps } from './map.js';
+import { seasonAt, SEASON_SECONDS } from './seasons.js';
 
-const season = 45;
-export const isWinter = elapsed => Math.floor(elapsed / season) % 2 === 1;
 const maxSpots = 16;
 
 // Pick the centres of long stretches first. On a freehand curve, skip
@@ -57,7 +56,7 @@ export function streetEvents(town) {
   return jobs;
 }
 
-// A complete autumn/winter cycle runs on play time. Collected piles stay
+// Only autumn and winter create piles. Collected piles stay
 // gone until delivery and cooldown, even across a change of season.
 export function accumulate(job, dt, elapsed) {
   if (job.variant === 8) {
@@ -67,8 +66,9 @@ export function accumulate(job, dt, elapsed) {
     } else if (elapsed >= job.next - 45) job.amount = 0;
     return;
   }
-  const phase = elapsed % season;
-  const variant = isWinter(elapsed) ? 7 : 6;
+  const phase = elapsed % SEASON_SECONDS;
+  const season = seasonAt(elapsed);
+  const variant = season === 'winter' ? 7 : season === 'autumn' ? 6 : null;
   if (job.variant !== variant || phase < job.delay) job.amount = 0;
-  else job.amount = Math.min(1, job.amount + dt / 10, (season - phase) / 4);
+  else job.amount = Math.min(1, job.amount + dt / 10, (SEASON_SECONDS - phase) / 4);
 }

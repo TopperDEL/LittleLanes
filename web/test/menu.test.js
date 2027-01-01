@@ -100,7 +100,7 @@ test('direct model selection folds the tray and remembers a different toy in eac
     assert.equal(menu.page, 'build');
   }
   menu.choose('car');
-  assert.deepEqual(state.choices, { car: 4, service: 5, house: 6, tree: 4, play: 6 });
+  assert.deepEqual(state.choices, { car: 4, service: 5, house: 6, tree: 5, play: 6 });
   menu.choose('car');
   assert.equal(menu.page, 'build');
 });
@@ -230,6 +230,19 @@ test('the default bar hides technical controls, consumes disabled areas and pass
   assert.equal(hit(1070, 180), undefined);
   tap(categoryX.house, 525);
   assert.equal(hit(1670, 181), 'model:6');
+});
+
+test('the meadow brush is in the first Nature tray and shows the current season', t => {
+  const { tap, state, labels, draw } = canvasUI(t);
+  state.season = 'Herbst';
+  tap(categoryX.tree, 525);
+  assert.ok(labels.includes('Wiese'));
+  tap(1570, 190);
+  assert.deepEqual(variants.tree[state.choices.tree], ['meadow', 0, 'Wiese']);
+  assert.match(labels.join(' '), /Herbst .*Wiese/);
+  state.season = 'Winter';
+  draw();
+  assert.match(labels.join(' '), /Winter .*Wiese/);
 });
 
 test('move mode is explicit, stays active on undo, and ends with Fertig or another tool', t => {
@@ -456,7 +469,7 @@ test('with no add-ons the bar has no blank slots or hidden category hit targets,
   menu.choose('play');
   assert.equal(state.tool, 'road');
   tap(1042, 525);
-  assert.ok(labels.includes('Bäume') && !labels.includes('Gewässer'));
+  assert.ok(labels.includes('Bäume & Wiese') && !labels.includes('Gewässer'));
   assert.equal(hit(900, 54), 'tab:0');
   tap(192, 525);
   assert.equal(menu.page, 'road');

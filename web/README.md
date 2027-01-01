@@ -18,7 +18,7 @@ Das Spiel verändert die Systemgrenze nicht. Die Karte wächst mit den Straßen.
 
 1. Im normalen Browserprofil des XR-Geräts die HTTPS-Seite öffnen. **In XR starten** wählen und den Zugriff auf Mixed Reality erlauben. Die Spielfläche beginnt leer. Bei bereits gespeichertem Ort kurz im Raum umsehen.
 2. Mit dem Controller oder dem Handstrahl auf den Boden zielen. Mit dem Auslöser oder einem Pinch zwei Punkte setzen oder gedrückt halten und ziehen. Kreuzungen verbinden sich. **Zurück** verwirft auch einen begonnenen Abschnitt.
-3. **Verkehr → Garage** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Wähle **Stadt → Dorf** für ein Haus am Straßenrand oder **Natur → Bäume** für eine Eiche. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
+3. **Verkehr → Garage** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Wähle **Stadt → Dorf** für ein Haus am Straßenrand oder **Natur → Bäume & Wiese** für eine Eiche. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
 4. Mit dem **Radierer** einzelne Spielzeuge oder Straßen entfernen. **Zurück** macht die letzte Änderung rückgängig. Dann erscheint **Vor** zum Wiederholen. Über das Pausensymbol neben dem Zahnrad kannst du den Verkehr anhalten und fortsetzen.
 
 Tippe am Menüständer auf **Wege**, um zwischen **Straße**, **Brücke**, **Tunnel**, **Ampel**, **Gleis**, **Fluss** und **See** zu wechseln. Die Spielzeuge am Menüständer und unter **Spielzeug ansehen** auf der Startseite sind gleich sortiert. Wähle erst den Bereich und dann das Register.
@@ -28,7 +28,7 @@ Tippe am Menüständer auf **Wege**, um zwischen **Straße**, **Brücke**, **Tun
 | Verkehr | Garage, Stadtflitzer, Eisenbahn, Parkhaus, Hafen, Fliegerei |
 | Dienste | Notruf, Alltag, Eisrunde, Straßenpflege, Baustelle |
 | Stadt | Dorf, Lieblingshäuser, Stadtpark, Nachtmarkt |
-| Natur | Bäume, Hoftiere, Waldgeflüster, Bergrettung, Winter |
+| Natur | Bäume & Wiese, Hoftiere, Waldgeflüster, Bergrettung, Winter |
 | Freizeit | Jahrmarkt, Dinos, Ballonpost, Musikstraße, Musikautos |
 
 Sportwagen holen langsamere Busse ein. Auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
@@ -225,11 +225,24 @@ Du kannst in Ruhe weiterbauen. Offene Wünsche verschwinden von selbst und haben
 
 Bei aktivem **Stadtdienst** helfen auch die Fahrzeuge aus **Verkehr → Garage** mit. Der Bus nimmt Fahrgäste mit und der Polizeiwagen folgt Polizeirufen. Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche. Beim Öffnen älterer Städte entfallen die bisher einzeln platzierten Ziele. Vorhandene Eiswagen fahren als einheitliches Modell weiter. Deine benannten Kopien bleiben bis zum Überschreiben unverändert.
 
+## Wiesen und Jahreszeiten
+
+Wähle **Natur → Bäume & Wiese → Wiese**. Tippe auf die Spielfläche oder halte den Pinch und ziehe eine Spur. Mehrere Striche ergeben eine zusammenhängende Wiese. Du kannst auch nachträglich unter Straßen, Flüssen, Seen, Gleisen, Bergen und Häusern malen. Mit dem Radierer triffst du zuerst, was darüber liegt. Ziele auf eine freie Stelle der Wiese, um den ganzen Strich zu entfernen. **Zurück** und **Vor** gelten jeweils für einen Strich.
+
+Das Jahr beginnt beim Laden im Herbst. Nach jeweils 45 Sekunden Spielzeit wechselt die Jahreszeit. Eine Runde dauert drei Minuten. Bei Pause bleibt die Zeit stehen. Während einer Probefahrt läuft nur die Zeit der Vorführstadt. Im Natur-Menü und in den Probefahrten siehst du die Jahreszeit.
+
+- **Herbst** bringt goldene Wiesen und buntes Laub. Eiche, Linde und Ahorn verlieren ihre Blätter.
+- **Winter** bringt Schneefall über die ganze Stadt. Schnee bleibt auf Dächern, Bergen, Wiesen und Nadelbäumen liegen.
+- **Frühling** lässt den Schnee schmelzen. Blüten öffnen sich an den Zweigen und auf den Wiesen.
+- **Sommer** bringt volle Baumkronen. Die Blüten auf der Wiese verblühen allmählich.
+
+Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speichern bleiben die gemalten Flächen erhalten. Die Straßenbreite kannst du ändern, ohne die Wiesen im Raum zu verschieben. In der Probefahrt **Stadtfest** findest du eine Wiese am Bauernhof.
+
 ## Stadtpark und Straßenpflege
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Unter **Dienste → Straßenpflege** findest du Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Im offenen Test wechseln sich Herbst und Winter alle 45 Spielsekunden ab. Bei aktiver Straßenpflege sammeln sich Laub und Schnee auch ohne Fahrzeuge auf der Straße. Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Die Fahrzeuge kümmern sich von selbst darum. Mit einem Betriebshof kehren sie nach der Tour dorthin zurück. Der Räumwagen kann dabei mehrere Schneehaufen auf einer Fahrt einsammeln.
+Unter **Dienste → Straßenpflege** findest du Kehrmaschine, Räumwagen, Abschlepper und Betriebshof. Bei aktiver Straßenpflege sammeln sich im Herbst Laub und im Winter Schnee auch ohne Fahrzeuge auf der Straße. Gelegentlich erscheint ein Pannenauto am freien Straßenrand. Die Fahrzeuge kümmern sich von selbst darum. Mit einem Betriebshof kehren sie nach der Tour dorthin zurück. Der Räumwagen kann dabei mehrere Schneehaufen auf einer Fahrt einsammeln.
 
 ## Baustelle
 

@@ -1,3 +1,4 @@
+import { addMeadow } from './meadow.js';
 import { addFreighter } from './freight.js';
 import { addRail } from './rail.js';
 import { addWater } from './water.js';
@@ -87,6 +88,8 @@ export function showcase() {
   put('nightMarket', 4, 7.47, 12.46, -2.52);
   put('harbor', 2, 12.65, -10.62, 1.88);
 
+  addMeadow(town, [point(-13.8, 10.1), point(-8.1, 8.6), point(-6.5, 5.2)]);
+  addMeadow(town, [point(-5.4, -2.3), point(-5.1, 3.2)]);
   // A small farm south of the airport.
   put('barn', 0, -11.67, 6.39, 0.5);
   put('animal', 0, -8.89, 6.61, 0.31);

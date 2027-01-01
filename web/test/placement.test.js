@@ -8,7 +8,7 @@ test('free objects rotate, line tools, rolling stock and two-step operations kee
   for (const choice of [['house', 0], ['tree', 2], ['depot', 0], ['rail', 2], ['rail', 5], ['harbor', 2],
     ['alpine', 2], ['music', 5], ['parking', 1], ['dig', 2]]) assert.ok(rotatable(choice));
   for (const choice of [undefined, ['car', 0], ['water', 0], ['rail', 0], ['rail', 3], ['rail', 4],
-    ['fence', 0], ['lightPost', 0], ['terrain', 0], ['parking', 0], ['airfield', 0], ['music', 2],
+    ['fence', 0], ['lightPost', 0], ['terrain', 0], ['meadow', 0], ['parking', 0], ['airfield', 0], ['music', 2],
     ['harbor', 0], ['harbor', 1], ['alpine', 3], ['dig', 1]]) assert.ok(!rotatable(choice));
 });
 

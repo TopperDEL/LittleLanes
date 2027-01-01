@@ -6,6 +6,7 @@ import { validParking } from './parking.js';
 import { ferryConflict } from './ferry.js';
 import { validFreight } from './freight.js';
 import { validTerrain } from './terrain.js';
+import { validMeadows } from './meadow.js';
 
 // Decoration can overlap. Functional links must survive a road split,
 // a river merge, an erase or a resize, both in preview and on release.
@@ -13,6 +14,7 @@ export function layoutError(town) {
   if (ferryConflict(town) || !validFreight(town))
     return 'Halte den Schiffsweg und beide Anleger frei. Entferne bei Bedarf zuerst das Schiff.';
   if (!validTerrain(town)) return 'Prüfe die Größe deiner Berge.';
+  if (!validMeadows(town)) return 'Prüfe die Größe deiner Wiesen.';
   if (!validParking(town)) return 'Halte die Zufahrt frei oder entferne zuerst das Parkhaus.';
   if (!validNotes(town)) return 'Entferne zuerst die betroffenen Klangplatten.';
   return '';

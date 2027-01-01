@@ -355,6 +355,7 @@ export function makeToolbar() {
           'Setze den Kran ans Ufer am Ende einer Frachtroute.',
           'Setze den Leuchtturm am Ufer auf.',
         ][variant];
+        if (type === 'meadow') tip = 'Für eine Wiese tippen oder ziehen. Wege und Wasser bleiben oben.';
         if (type === 'terrain') tip = variant ? 'Tippe oder streiche über den Berg, um ihn abzusenken.' :
           'Male einen Berg. Mehrmals über dieselbe Stelle erhöht den Hang.';
         if (type === 'rail') tip = variant < 2 ? 'Setze den Zug aufs Gleis. Gleise zeichnest du unter Wege.' :
@@ -366,6 +367,7 @@ export function makeToolbar() {
           if (variant === 3) tip = state.cableTip || 'Tippe zwei Masten an oder ziehe eine Seilbahn.';
         }
         if (type === 'fence') tip = 'Ziehe einen Zaun oder tippe zwei Pfosten an.';
+        if (state.season && tool === 'tree') tip = state.season + ' · ' + tip;
         if (type === 'airfield') tip = state.runwayTip || 'Ziehe eine Landebahn.';
         if (type === 'depot') tip = variant === buildJob
           ? 'Drei Lieferungen bauen dein Haus. Wähle einen Platz am Straßenrand.'
@@ -395,7 +397,7 @@ export function makeToolbar() {
     if (menu.page === 'cities') return drawCities({ panel, text, label, button, icon }, menu.library);
     if (menu.page === 'trial') {
       panel(289, 164, 1222, 340);
-      text('Probefahrt   ·   Touren ' + state.trialTours, 900, 238, 1120, 46);
+      text('Probefahrt   ·   ' + state.season + '   ·   Touren ' + state.trialTours, 900, 238, 1120, 46);
       label('pause', state.trialPaused ? 'Weiter' : 'Pause', 315, 313, 257, grey);
       label('evening', state.evening ? 'Tageslicht' : 'Abendlicht', 580, 313, 333, blue);
       label('close', 'Zurück zu meiner Stadt', 921, 313, 564, gold);
@@ -545,6 +547,7 @@ export function makeToolbar() {
       menu.page === 'settings' && menu.input.preferred,
       menu.page === 'town' && state.stats,
       menu.page === 'cities' && menu.library.paintKey,
+      state.season,
       state.trialTours,
       state.trialPaused,
       state.sound,
