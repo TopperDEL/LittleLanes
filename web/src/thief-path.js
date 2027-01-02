@@ -35,18 +35,20 @@ export function footways(town) {
       props.push({ ...ferryHousePosition(a, b, port?.half, port?.next), type: 'stop' });
     }
   }
+  const circles = props.filter(o => o.type !== 'airfield').map(o => ({ o, r: radius(o) + body }));
+  const strips = props.filter(o => o.type === 'airfield');
   function clear(a, b, entering) {
-    for (const o of props) {
-      if (o === entering) continue;
-      if (o.type === 'airfield' ? runwayRoadOverlap(o, a, b, body) : gap(o, a, b) < radius(o) + body) return false;
+    const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x), minZ = Math.min(a.z, b.z), maxZ = Math.max(a.z, b.z);
+    for (const { o, r } of circles) {
+      if (o === entering || o.x < minX - r || o.x > maxX + r || o.z < minZ - r || o.z > maxZ + r) continue;
+      if (gap(o, a, b) < r) return false;
     }
+    if (strips.some(o => o !== entering && runwayRoadOverlap(o, a, b, body))) return false;
     if (town.terrain?.some(h => gap(h, a, b) < h.r + body)) return false;
     for (const strip of barriers) {
       const margin = strip.half + body;
-      if (Math.max(a.x, b.x) + margin < Math.min(strip.a.x, strip.b.x) ||
-          Math.min(a.x, b.x) - margin > Math.max(strip.a.x, strip.b.x) ||
-          Math.max(a.z, b.z) + margin < Math.min(strip.a.z, strip.b.z) ||
-          Math.min(a.z, b.z) - margin > Math.max(strip.a.z, strip.b.z)) continue;
+      if (maxX + margin < Math.min(strip.a.x, strip.b.x) || minX - margin > Math.max(strip.a.x, strip.b.x) ||
+          maxZ + margin < Math.min(strip.a.z, strip.b.z) || minZ - margin > Math.max(strip.a.z, strip.b.z)) continue;
       if (segmentGap(a, b, strip.a, strip.b) < margin) return false;
     }
     return !waterCrosses(town, a, b, body + WATER_BANK);
@@ -55,73 +57,103 @@ export function footways(town) {
   return { clear, verge, props };
 }
 
+export function isHome(item) {
+  return item.type === 'house' || (item.type === 'neighbourhood' && (item.variant === 3 || item.variant === 4));
+}
+
 // All front doors face local +Z. The cinema, bookshop and villa have
 // off-centre entrances. Continue just inside the wall before disappearing.
-function entrance(target) {
-  const side = target.type === 'neighbourhood' ? [0, 0.25, 0.684, 0, -0.701][target.variant] : 0;
+export function entrance(target) {
+  const side = target.type === 'neighbourhood' ? [0, 0.25, 0.684, 0, -0.701][target.variant] ?? 0 : 0;
   const yaw = target.yaw ?? 0;
   return [offset(target, yaw, 0, side), offset(target, yaw, 1.6, side)];
 }
 
-export function thiefPathValid(town, route) {
+export function thiefPathValid(town, route, ways = footways(town)) {
   if (!route) return false;
-  const { target, points } = route;
-  const home = town.items.find(o => o.type === target.type && o.variant === target.variant && !distance(o, target));
-  if (!home) return false;
-  const [inside, front] = entrance(home);
-  if (distance(points.at(-1), inside) > 1e-6 || distance(points.at(-2), front) > 1e-6) return false;
-  const { clear, verge } = footways(town);
-  return points.every((p, i) => (i >= points.length - 2 || verge(p)) &&
-    (!i || clear(points[i - 1], p, i === points.length - 1 ? home : null)));
+  const { points } = route;
+  const match = item => town.items.find(o => o.type === item.type && o.variant === item.variant && !distance(o, item));
+  const home = match(route.home), target = match(route.target);
+  if (!home || !target || home === target) return false;
+  const matches = (item, i, j) => {
+    const [inside, front] = entrance(item);
+    return distance(points.at(i), inside) < 1e-6 && distance(points.at(j), front) < 1e-6;
+  };
+  if (!matches(home, 0, 1) || !matches(target, -1, -2)) return false;
+  const { clear, verge } = ways;
+  return points.every((p, i) => (!p.hide || verge(p)) &&
+    (!i || clear(points[i - 1], p, i === 1 ? home : i === points.length - 1 ? target : null)));
 }
 
-// Work backwards from the door. Each dash gets farther from the destination
-// so reversing the route produces a winding approach without backtracking.
-function nextStop(path, target, hidingPlaces, canStop, random) {
-  const from = path.at(-1), previous = distance(from, target);
-  const usable = p => distance(p, target) > previous + 0.8 && distance(p, target) < 14 &&
-    distance(from, p) > 1.4 && distance(from, p) < 6.6 && canStop(from, p);
-  const nearby = hidingPlaces.filter(o => distance(from, o) < 8 && distance(target, o) > previous);
-  // Try both shoulders of nearby trees and building corners first.
-  for (let i = 0; i < 8 && nearby.length; i++) {
-    const [o] = nearby.splice(Math.floor(random() * nearby.length), 1);
-    const yaw = Math.atan2(from.x - o.x, from.z - o.z), sign = random() < 0.5 ? 1 : -1;
+// Look for a short path between the front gates. Try the shoulders of
+// nearby cover first, then the open verge. A turn in a lane is never a stop.
+function sneak(a, b, { props, clear, verge }, random, inBounds) {
+  const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+  const sign = random() < 0.5 ? 1 : -1;
+  const length = distance(a, b);
+  const places = props.filter(o => cover.has(o.type) && gap(o, a, b) < 3.8)
+    .sort((p, q) => gap(p, a, b) - gap(q, a, b)).slice(0, 6);
+  const candidates = [];
+  for (const o of places) {
+    const r = radius(o) + body, angle = buildings.has(o.type) ? o.yaw ?? 0 : yaw;
     for (const side of [sign, -sign]) {
-      const p = offset(o, yaw + side * 1.12, radius(o) + body + 0.07);
-      if (usable(p)) return p;
+      candidates.push(offset(o, angle, 0, side * (r + 0.08)));
+      for (const along of [-1, 1]) candidates.push(offset(o, angle, along * r * 1.1, side * r * 1.1));
     }
   }
-  // With only a single house, alternate short tiptoes and longer crossings
-  // to an open patch or the verge. Bound the search even in a closed yard.
-  const heading = Math.atan2(from.x - target.x, from.z - target.z);
-  const side = path.length % 2 ? 1 : -1;
-  for (let i = 0; i < 16; i++) {
-    const angle = heading + side * (i % 2 ? 1 : -1) * (0.25 + 0.17 * Math.floor(i / 2) + random() * 0.42);
-    const p = offset(from, angle, i % 3 === 2 ? 6.4 : 2.1 + random() * 2);
-    if (usable(p)) return p;
+  for (const sideGap of [1.4, 2.5, 3.5]) {
+    const t = 0.43 + random() * 0.14;
+    for (const side of [sign, -sign]) candidates.push(offset(a, yaw, length * t, side * sideGap));
   }
+
+  // Bounded visibility search. Keep the queue small even in a dense city.
+  const queue = [{ p: a, path: [], cost: 0, score: 0 }];
+  const open = candidates.filter(p => inBounds(p) && distance(p, b) > 0.8 && clear(p, p));
+  const via = p => distance(p, a) + distance(p, b);
+  open.sort((p, q) => via(q) - via(p));
+  let fallback = clear(a, b) ? [] : null;
+  for (let i = 0; i < 10 && queue.length; i++) {
+    queue.sort((l, r) => l.score - r.score);
+    const { p, path, cost } = queue.shift();
+    for (let j = open.length - 1; j >= 0; j--) {
+      const q = open[j], leg = distance(p, q);
+      if (leg < 0.8 || !clear(p, q)) continue;
+      open.splice(j, 1);
+      q.hide = verge(q);
+      const next = [...path, q];
+      if (clear(q, b)) {
+        if (next.some(x => x.hide)) return next;
+        fallback ??= next;
+      }
+      const score = cost + leg + distance(q, b) + (q.hide ? 0 : 1.1);
+      queue.push({ p: q, path: next, cost: cost + leg, score });
+    }
+  }
+  return fallback;
 }
 
 // The desktop tour has a physical board edge. XR cities grow freely.
 export function thiefPath(town, random = Math.random, inBounds = () => true) {
+  const homes = town.items.filter(isHome);
   const targets = town.items.filter(o => buildings.has(o.type));
-  if (!targets.length) return null;
-  const { clear, verge, props } = footways(town);
-  const canStop = (from, p) => inBounds(p) && verge(p) && clear(from, p);
-  for (let i = 0; i < 5 && targets.length; i++) {
-    const [target] = targets.splice(Math.floor(random() * targets.length), 1);
-    const points = entrance(target);
-    if (!points.every(inBounds) || !clear(points[0], points[1], target)) continue;
-    const hidingPlaces = props.filter(o => o !== target && cover.has(o.type));
-    const legs = 3 + Math.floor(random() * 2);
-    for (let j = 0; j < legs; j++) {
-      const p = nextStop(points, target, hidingPlaces, canStop, random);
-      if (!p) break;
-      if (j) points.at(-1).hide = true;
-      points.push(p);
-      if (distance(p, target) >= 10) break;
+  if (!homes.length || targets.length < 2) return null;
+  const ways = footways(town);
+  const door = o => {
+    const pair = entrance(o);
+    return pair.every(inBounds) && ways.clear(...pair, o) ? pair : null;
+  };
+  for (let i = 0; i < 4 && homes.length; i++) {
+    const [home] = homes.splice(Math.floor(random() * homes.length), 1);
+    const start = door(home);
+    if (!start) continue;
+    const nearby = targets.filter(o => o !== home && distance(home, o) < 20);
+    for (let j = 0; j < 5 && nearby.length; j++) {
+      const [target] = nearby.splice(Math.floor(random() * nearby.length), 1);
+      const finish = door(target);
+      if (!finish) continue;
+      const path = sneak(start[1], finish[1], ways, random, inBounds);
+      if (path) return { home, target, points: [...start, ...path, ...finish.reverse()] };
     }
-    if (points.length >= 4) return { target, points: points.reverse() };
   }
   return null;
 }

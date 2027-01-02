@@ -1,7 +1,7 @@
 import { distance, point, project, radius } from './map.js';
-import { Burglary } from './burglar.js';
-import { footways, thiefPath } from './thief-path.js';
-import { spawnGetaway } from './getaway.js';
+import { Burglary, face, run } from './burglar.js';
+import { thiefPath } from './thief-path.js';
+import { Robbery, spawnGetaway } from './robbery.js';
 
 const screens = new Set(['house', 'shop', 'neighbourhood', 'bank', 'barn', 'windmill', 'depot', 'tree',
   'stall', 'ride', 'airport', 'parking', 'construction']);
@@ -21,52 +21,6 @@ export function canSee(town, patrol, target) {
     !town.terrain?.some(h => blocked(h, h.r));
 }
 
-class Robbery {
-  constructor(town, traffic, { car, bank }, random) {
-    this.car = car;
-    this.time = 0;
-    this.limit = 22 + random() * 12;
-    this.start = 0.5;
-    this.car.scale = 0;
-    // At a bank, a second robber runs from the vault to the waiting driver.
-    if (bank) {
-      const yaw = bank.yaw ?? 0;
-      const front = r => point(bank.x + r * Math.sin(yaw), bank.z + r * Math.cos(yaw));
-      if (distance(front(1.6), car) < distance(bank, car) && footways(town).clear(front(0.73), car, bank)) {
-        this.door = front(0.73);
-        this.bank = bank;
-        this.start = 0.4 + distance(this.door, car) / 2.45;
-        this.thief = { ...this.door, yaw: Math.atan2(car.x - this.door.x, car.z - this.door.z),
-          time: 0, distance: 0, scale: 0, full: true, phase: 'back', moving: true };
-      }
-    }
-    traffic.hold(car.id, this.start);
-  }
-
-  valid(town) {
-    if (!this.thief) return true;
-    const bank = town.items.find(o => o.type === 'bank' && !distance(o, this.bank) && o.yaw === this.bank.yaw);
-    return bank && footways(town).clear(this.door, this.car, bank);
-  }
-
-  step(dt) {
-    this.time += dt;
-    const c = this.car;
-    c.scale = Math.min(1, this.time * 4);
-    if (this.thief) {
-      const t = Math.min(1, this.time / this.start);
-      const runner = this.thief;
-      runner.x = this.door.x + (c.x - this.door.x) * t;
-      runner.z = this.door.z + (c.z - this.door.z) * t;
-      runner.time = this.time;
-      runner.distance = distance(runner, this.door);
-      runner.scale = Math.min(1, 7 * t, 5 * (1 - t));
-      if (t === 1) this.thief = null;
-    }
-    if (c.atExit || c.ferry != null || c.parking != null || this.time >= this.limit) return 'escape';
-  }
-}
-
 // Scenes exist only while this town is running. One timer alternates the
 // two stories, and one real police van can take a call away from dispatch.
 export class Crime {
@@ -80,9 +34,12 @@ export class Crime {
 
   sync(town, traffic, enabled) {
     const scene = this.scene;
-    if (scene && (!enabled || !scene.valid(town) ||
+    if (scene && (!enabled || !scene.valid(town, this.walks) ||
         (scene.car && (traffic !== this.traffic || !traffic?.cars.includes(scene.car))))) this.stop();
-    if (this.patrol && !traffic?.cars.includes(this.patrol)) this.release();
+    if (this.patrol && !traffic?.cars.includes(this.patrol)) {
+      if (this.outcome) this.stop();
+      else this.release();
+    }
     this.town = town;
     this.traffic = traffic;
     this.enabled = enabled;
@@ -100,7 +57,7 @@ export class Crime {
   stop() {
     this.release();
     if (this.scene?.car) this.traffic.remove(this.scene.car.id);
-    this.scene = null;
+    this.scene = this.walks = null;
     this.outcome = null;
     this.delay = 48 + this.random() * 34;
   }
@@ -135,11 +92,12 @@ export class Crime {
     car.chasing = true;
     if (!this.scene.car) this.scene.thief.chased = true;
     this.lost = this.pursuing = this.replan = 0;
+    this.lastRoad = null;
   }
 
   pursue(dt, services) {
     const s = this.scene, target = s.car ?? s.thief;
-    if (target.scale < 0.9) return;
+    if (s.exiting || target.scale < 0.9) return;
     const traffic = this.traffic;
     this.scan -= dt;
     this.replan -= dt;
@@ -161,13 +119,17 @@ export class Crime {
       if (!cop) return;
       if (canSee(this.town, cop, target)) {
         this.lost = 0;
-        if (!s.car && distance(cop, target) < 5 && s.dismount(cop)) {
+        const road = s.driver?.occupied[1].road;
+        if (s.car && traffic.turnAfter(cop, target)) this.replan = 0;
+        if (!s.car && distance(cop, target) < 5 && !traffic.drivers.find(d => d.pose === cop)?.pass && s.dismount(cop)) {
           traffic.target(cop.id, null);
-        } else if (this.replan <= 0) {
-          // Replan at junctions towards the last sighting, never towards
-          // an invisible suspect on the other side of a building.
+        } else if (this.replan <= 0 || road !== this.lastRoad) {
+          // Follow the visible turn straight away. On a wide junction
+          // the closest road to an outside lane can be the wrong exit.
+          this.lastRoad = road;
           this.replan = 0.45;
-          traffic.target(cop.id, target);
+          traffic.target(cop.id, road ? point(road.from.x + road.dx * road.length / 2,
+            road.from.z + road.dz * road.length / 2) : target);
         }
       } else if (this.lost > 5) this.release();
     }
@@ -180,8 +142,57 @@ export class Crime {
       const alignment = Math.cos(this.patrol.yaw - target.yaw);
       if (alignment < -0.85) traffic.turnAfter(this.patrol, target);
       // Passing on the opposite side of the road isn't a capture.
-      return this.pursuing >= 4 && alignment > 0.55 && distance(this.patrol, target) < 1.65;
+      return !s.thief && this.pursuing >= 5 && alignment > 0.55 && distance(this.patrol, target) < 1.65 &&
+        !s.driver.pass && !traffic.drivers.find(d => d.pose === this.patrol)?.pass &&
+        !target.height && !this.patrol.height;
     }
+  }
+
+  // Retrace the officer's steps to the parked van. An arrested driver
+  // gets out of the stopped roadster and boards the same van.
+  returnToVan() {
+    const s = this.scene, caught = this.outcome === 'caught';
+    this.walks = [];
+    this.fade = 0.35;
+    if (s.officer) {
+      const path = s.breadcrumbs.slice().reverse();
+      this.walks.push({ actor: s.officer, path, wait: caught ? 0.9 : 0 });
+      if (caught) {
+        const first = point(s.officer.x, s.officer.z);
+        this.walks.push({ actor: s.thief, path: [first, ...path], wait: 0.9 });
+      }
+    } else if (caught) {
+      const { x, z, yaw } = s.car;
+      s.prisoner = { x, z, yaw: yaw + Math.PI, full: true, distance: 0, time: 0, scale: 0 };
+      this.walks.push({ actor: s.prisoner, path: [this.patrol], wait: 0 });
+    }
+    for (const { actor } of this.walks) {
+      actor.moving = false;
+      if (actor !== s.officer) actor.phase = 'caught';
+    }
+  }
+
+  finish(dt) {
+    const { car } = this.scene;
+    if (car) this.traffic.hold(car.id, 0.15);
+    if (this.patrol && (this.outcome === 'caught' || this.scene.officer)) this.traffic.hold(this.patrol.id, 0.15);
+    if (this.walks.length) {
+      for (let i = this.walks.length - 1; i >= 0; i--) {
+        const walk = this.walks[i], { actor, path } = walk;
+        actor.time += dt;
+        actor.scale = Math.min(1, actor.scale + dt * 5, distance(actor, this.patrol) * 2.5);
+        if ((walk.wait -= dt) > 0) continue;
+        face(actor, path[0], dt);
+        if (run(actor, path[0], (car ? 1.05 : 2.1) * dt)) path.shift();
+        if (path.length) continue;
+        actor.scale = 0;
+        this.walks.splice(i, 1);
+      }
+      return;
+    }
+    this.fade -= dt;
+    if (car) car.scale = Math.max(0, this.fade / 0.35);
+    if (this.fade <= 0) this.stop();
   }
 
   step(dt, services) {
@@ -197,23 +208,12 @@ export class Crime {
       return;
     }
     const s = this.scene;
-    if (this.outcome) {
-      this.fade -= dt;
-      if (this.fade <= 0) return this.stop();
-      for (const actor of [s.thief, s.officer, s.car]) {
-        if (!actor) continue;
-        actor.moving = false;
-        actor.scale = Math.min(1, this.fade * 3);
-      }
-      return;
-    }
+    if (this.outcome) return this.finish(dt);
     this.outcome = s.step(dt);
     if (!this.outcome && this.pursue(dt, services)) this.outcome = 'caught';
-    if (!this.outcome) return;
-    const caught = this.outcome === 'caught';
-    this.fade = caught ? 1.65 : 0.38;
-    if (s.thief) s.thief.phase = this.outcome;
-    if (s.car) this.traffic.hold(s.car.id, this.fade);
-    if (this.patrol && caught) this.traffic.hold(this.patrol.id, this.fade);
+    if (this.outcome) {
+      this.returnToVan();
+      this.finish(0);
+    }
   }
 }

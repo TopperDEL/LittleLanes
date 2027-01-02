@@ -243,9 +243,9 @@ Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Lad
 
 Mit dem Paket **Stadtdienst** tauchen gelegentlich Diebe auf. Der erste Besuch kommt nach etwa 20–36 Sekunden Spielzeit. Nach jeder Szene ist 48–82 Sekunden Ruhe. Wenn die Stadt für beide Varianten Platz bietet, wechseln sie sich ab.
 
-- Ein maskierter Dieb huscht von Versteck zu Versteck zu einem Haus oder Laden. Nach ein paar Sekunden kommt er mit vollem Sack heraus und nimmt den gleichen Weg zurück.
-- Stelle unter **Dienste → Notruf** eine **Bank** an die Straße. Bei freiem Zugang läuft ein Räuber mit der Beute zum violetten Fluchtauto. Auch ohne Bank können Räuber durch die Stadt fahren. Auf freien mehrspurigen Straßen wechseln sie die Spur.
-- Baue eine **Polizeiwache** am Straßenrand. Sie schickt eine Streife los. Bei Sichtkontakt schaltet die Streife das Blaulicht ein. Ein Beamter kann aussteigen und dem Dieb zu Fuß folgen. Bei Gegenverkehr kann der Polizeibus auf einem freien Abschnitt wenden.
+- Für einen Einbruch brauchst du ein Wohnhaus als Versteck und ein zweites Haus oder Geschäft als Ziel. Der Dieb schlüpft aus der Haustür und huscht von Versteck zu Versteck. Nach ein paar Sekunden im Zielgebäude macht er sich mit vollem Sack auf den Rückweg bis ins eigene Haus.
+- Stelle unter **Dienste → Notruf** eine **Bank** an die Straße. Ein Räuber läuft mit der Beute aus der Bank zum wartenden Fluchtauto. Auch andere Häuser und Läden mit freiem Zugang zur Straße können als Start dienen. Nach der Flucht steigt er aus und rettet sich durch eine Tür. Ohne erreichbares Gebäude fällt die Fahrt aus.
+- Baue eine **Polizeiwache** am Straßenrand. Bei Sichtkontakt schaltet die Streife das Blaulicht ein. Der Fluchtwagen schlägt Haken und beide Autos überholen langsame Fahrzeuge, auch über die freie Gegenfahrbahn. Die Streife kann auf der Straße wenden und zu Fuß weiterjagen. Festgenommene Diebe steigen in den Polizeibus.
 
 Ohne Wache können die Diebe entkommen. Deiner Stadt geht dabei nichts verloren. Du kannst jederzeit weiterbauen. Die Stadt speichert die Bank und die Wache, laufende Verfolgungen enden beim Laden.
 

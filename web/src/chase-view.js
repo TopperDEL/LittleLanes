@@ -5,12 +5,9 @@ const sides = [-1, 1], ink = 0x141727, rubber = 0x1e2338, chrome = 0xd9e8ed,
 
 function driver(g, { group, leaves, box, round }) {
   // A low open cockpit leaves the mask visible from above.
-  const skin = 0xffbb87, seat = 0x382050;
-  box(g, seat, 0, 0.317, 0, 0.445, 0.054, 0.447, 0.024);
-  box(g, seat, 0, 0.391, -0.164, 0.318, 0.196, 0.085, 0.038).rotation.x = -0.18;
+  const skin = 0xffbb87;
   round(g, cream, 0, 0.382, 0, 0.126, 0.156, 0.84);
   round(g, 0x273049, 0, 0.395, 0, 0.119, 0.037);
-  round(g, ink, 0, 0.391, 0.183, 0.132, 0.025).rotation.x = -0.75;
   const head = group(g, 0, 0.552, 0.022);
   head.rotation.set(-0.45, 0.12, -0.09);
   leaves(head, skin, 0, 0, 0, 0.351, 0.319, 0.319, 1);
@@ -30,10 +27,14 @@ function driver(g, { group, leaves, box, round }) {
 
 // A two-tone roadster. Both the bulging loot and the wheels fit inside
 // the same swept rectangle as a regular car, with the nose along +Z.
-export function getawayCar(g, parts) {
+export function getawayCar(g, parts, occupied = true) {
   const { group, leaves, box, round } = parts;
   box(g, rubber, 0, 0.117, 0, 0.443, 0.105, 0.993, 0.04);
   box(g, plum, 0, 0.218, 0, 0.549, 0.237, 1.097, 0.075);
+  const seat = 0x382050;
+  box(g, seat, 0, 0.317, 0, 0.445, 0.054, 0.447, 0.024);
+  box(g, seat, 0, 0.391, -0.164, 0.318, 0.196, 0.085, 0.038).rotation.x = -0.18;
+  round(g, ink, 0, 0.391, 0.183, 0.132, 0.025).rotation.x = -0.75;
   box(g, lilac, 0, 0.317, 0.349, 0.385, 0.098, 0.329, 0.049);
   box(g, ink, 0, 0.219, 0.547, 0.185, 0.099, 0.032, 0.015);
   for (const s of sides) {
@@ -49,6 +50,7 @@ export function getawayCar(g, parts) {
       round(g, rubber, s * 0.252, 0.117, z, 0.117, 0.081).rotation.z = Math.PI / 2;
       round(g, gold, s * 0.292, 0.117, z, 0.064, 0.014).rotation.z = Math.PI / 2;
     }
+    if (!occupied) continue;
     const bag = group(g, s * 0.118, 0.435, -0.368);
     bag.rotation.z = -s * 0.185;
     leaves(bag, 0xdf9c50, 0, 0, 0, 0.268, 0.283, 0.298, 1);
@@ -58,7 +60,7 @@ export function getawayCar(g, parts) {
       round(bag, gold, i * 0.046, 0.18, i * 0.023, 0.051, 0.024).rotation.x = i * 0.55 + 0.68;
     round(bag, gold, 0, -0.018, -0.14, 0.069, 0.021).rotation.x = Math.PI / 2;
   }
-  driver(g, parts);
+  if (occupied) driver(g, parts);
 }
 
 export function chaseLights(world) {

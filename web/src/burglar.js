@@ -1,12 +1,12 @@
 import { clamp, distance, point } from './map.js';
 import { footways, thiefPathValid } from './thief-path.js';
 
-function face(actor, to, dt) {
+export function face(actor, to, dt) {
   const turn = Math.atan2(to.x - actor.x, to.z - actor.z) - actor.yaw;
   actor.yaw += clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -9 * dt, 9 * dt);
 }
 
-function run(actor, to, step) {
+export function run(actor, to, step) {
   const gap = distance(actor, to);
   const t = gap ? Math.min(1, step / gap) : 1;
   actor.distance += Math.min(gap, step);
@@ -30,16 +30,22 @@ export class Burglary {
     };
   }
 
-  valid(town) {
-    if (!thiefPathValid(town, this.route)) return false;
-    this.clear = footways(town).clear;
+  valid(town, walks) {
+    const ways = footways(town);
+    this.clear = ways.clear;
+    const open = path => path.every((p, i) => !i || this.clear(path[i - 1], p));
+    if (walks) return walks.every(({ actor, path }) => open([actor, ...path]));
+    if (!thiefPathValid(town, this.route, ways)) return false;
     if (!this.officer) return true;
-    const path = [this.officer, ...this.trail, this.atDoor ? this.route.points.at(-2) : this.thief];
-    return path.every((p, i) => !i || this.clear(path[i - 1], p));
+    return open([...this.breadcrumbs, this.officer, ...this.trail, this.porch ?? this.thief]);
   }
 
-  get atDoor() {
-    return this.index >= this.route.points.length - (this.thief.full ? 1 : 2);
+  // Keep the officer outside both doors. A thief who makes it through
+  // the gate on the way home can no longer be arrested inside the house.
+  get porch() {
+    const { points } = this.route;
+    if (this.index <= (this.thief.full ? 1 : 0)) return points[1];
+    if (this.index >= points.length - (this.thief.full ? 1 : 2)) return points.at(-2);
   }
 
   // The stolen goods appear only after a few seconds inside. Keep the
@@ -48,8 +54,8 @@ export class Burglary {
     const t = this.thief, { points } = this.route;
     t.time += dt;
     t.moving = false;
-    t.scale = Math.min(1, t.time * 4);
     if ((this.wait -= dt) > 0) return;
+    t.scale = 1;
     if (t.phase === 'inside') {
       t.full = true;
       t.yaw += Math.PI;
@@ -61,7 +67,11 @@ export class Burglary {
     const ease = Math.min(1, 0.4 - 4 * this.wait, 0.48 + 1.8 * distance(t, to));
     if (!run(t, to, pace * dt * ease)) return;
     this.index = index;
-    if (index === 0) return 'escape';
+    if (index === 0) {
+      t.scale = 0;
+      t.moving = false;
+      return 'escape';
+    }
     if (index === points.length - 1) {
       t.phase = 'inside';
       this.wait = 2.8 + this.random() * 1.4;
@@ -76,8 +86,9 @@ export class Burglary {
   }
 
   dismount(car) {
-    if (this.atDoor || Math.abs(car.height ?? 0) > 0.1 || !this.clear(car, this.thief)) return false;
+    if (this.porch || Math.abs(car.height ?? 0) > 0.1 || !this.clear(car, this.thief)) return false;
     this.officer = { x: car.x, z: car.z, yaw: car.yaw, moving: false, scale: 0, distance: 0, time: 0 };
+    this.breadcrumbs = [point(car.x, car.z)];
     this.trail = [point(this.thief.x, this.thief.z)];
     if (this.thief.phase === 'hide') this.wait = Math.min(0.25, this.wait);
     return true;
@@ -90,18 +101,18 @@ export class Burglary {
     cop.time += dt;
     cop.scale = Math.min(1, cop.time * 5);
     cop.moving = false;
-    const porch = this.route.points.at(-2);
-    const to = this.trail[0] ?? (this.atDoor ? porch : t);
+    const porch = this.porch;
+    const to = this.trail[0] ?? porch ?? t;
     if (distance(cop, to) > 0.01) face(cop, to, dt);
     // Stand back from the door so both figures are visible on the way out.
-    if (!this.atDoor && distance(cop, t) < 0.7 && this.clear(cop, t)) return true;
-    const advance = this.atDoor ? Math.min(2.98 * dt, distance(cop, porch) - 1.24) : 2.98 * dt;
-    if (advance > 0 && run(cop, to, advance)) this.trail.shift();
+    if (!porch && distance(cop, t) < 0.7 && this.clear(cop, t)) return true;
+    const advance = porch ? Math.min(2.98 * dt, distance(cop, porch) - 1.24) : 2.98 * dt;
+    if (advance > 0 && run(cop, to, advance) && this.trail.length) this.breadcrumbs.push(this.trail.shift());
     return false;
   }
 
   release() {
-    this.officer = this.trail = null;
+    this.officer = this.trail = this.breadcrumbs = null;
     this.thief.chased = false;
   }
 }

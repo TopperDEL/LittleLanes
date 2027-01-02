@@ -29,7 +29,7 @@ export const packGuide = {
   'city-services': {
     title: 'Stadtdienst',
     content: 'Sechs Stationen für Notruf und Alltag, dazu eine Bank. Ab und zu schleichen Diebe durch die Stadt.',
-    how: 'Baue eine Polizeiwache an der Straße und eine Bank in der Nähe. Entdeckt die Streife einen Dieb oder ein Fluchtauto, nimmt sie die Verfolgung auf.',
+    how: 'Baue ein Wohnhaus und ein zweites Haus oder einen Laden. Stelle Bank und Polizeiwache an die Straße. Bei Sichtkontakt jagt die Streife Diebe zu Fuß oder mit Blaulicht.',
   },
   'ice-cream': {
     title: 'Eisrunde',

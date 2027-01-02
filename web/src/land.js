@@ -19,7 +19,7 @@ import { seasonAt } from './seasons.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
 import { animalView } from './animal-view.js';
-import { chaseLights } from './chase-view.js';
+import { chaseLights, getawayCar } from './chase-view.js';
 import { thiefView } from './thief-view.js';
 import { Wildlife, isAnimal } from './wildlife.js';
 import { celebrations } from './celebrations.js';
@@ -894,7 +894,7 @@ export function landscape(world, sun, carPaint = paint) {
   // The fleet can change mid-frame when a depot exit clears, a building
   // is finished or the season turns. Both XR and the tour share this view.
   const motorPool = new Map(), vehicles = new Map();
-  let shownTraffic, revision;
+  let shownTraffic, revision, parkedGetaway;
   function showTraffic(traffic, play = () => {}, liftedCar) {
     if (shownTraffic !== traffic || revision !== traffic.revision) {
       shownTraffic = traffic;
@@ -918,9 +918,18 @@ export function landscape(world, sun, carPaint = paint) {
       }
     }
     const scene = session?.crime?.traffic === traffic ? session.crime.scene : null;
-    people.show(scene?.thief, scene?.officer);
+    people.show(scene?.prisoner ?? scene?.thief, scene?.officer);
     sirens.show(traffic.cars, traffic.time, liftedCar);
     for (const [car, mesh] of vehicles) {
+      if (car === scene?.car) {
+        // The driver and loot travel with the runner until they get in.
+        if (!parkedGetaway) {
+          const empty = new T.Group();
+          getawayCar(empty, parts, false);
+          parkedGetaway = batch(empty).geometry;
+        }
+        mesh.geometry = scene.thief || scene.prisoner ? parkedGetaway : motorPool.get(car.variant).geometry;
+      }
       mesh.scale.setScalar(car.scale ?? 1);
       mesh.visible = !car.hidden && car.id !== liftedCar;
       mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);

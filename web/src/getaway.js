@@ -1,81 +1,129 @@
-import { distance, nearest, roadWidth } from './map.js';
+import { LANE_WIDTH, profile } from './map.js';
 
 // Runtime-only vehicle. Slots 26–29 belong to the music cars.
 export const GETAWAY = 30;
 
-// Prefer sharp turns over the straight continuation, but only choose
-// exits available from this lane. Avoid a dead end if there is another way.
-export function escapeTurn(road, draw) {
-  const through = road.next.filter(r => r.next.length);
-  const exits = through.length ? through : road.next;
+// Prefer sharp turns, but leave a way back to the hideout.
+export function escapeTurn(road, draw, reachable) {
+  const options = reachable ? road.next.filter(r => reachable.has(r)) : road.next;
+  const through = options.filter(r => r.next.length);
+  const exits = through.length ? through : options.length ? options : road.next;
   const bends = exits.filter(r => road.dx * r.dx + road.dz * r.dz < 0.75);
   if (bends.length && draw < 0.8) return bends[Math.floor(draw * bends.length / 0.8)];
   const choice = bends.length ? (draw - 0.8) / 0.2 : draw;
   return exits[Math.floor(choice * exits.length)];
 }
 
-// Sample an S-curve into the real path. The collision, rail and braking
-// checks all see the same manoeuvre as the player. Return to the original
-// lane before the next bend. Only use a second lane of the SAME direction.
-export function swerve(path, road, end, laneWidth) {
-  const start = path.samples.at(-1), length = distance(start, end);
-  if (length < 4 || road.edge.structure || road.port != null || road.departure != null) return;
-  // Reserve the broad weave for a clear stretch. Trying to rejoin a
-  // queue halfway through a pass can lock two cars against each other.
-  const change = road.count > 1 && length >= 9 && !path.getaway.drivers.some(driver => {
-    const p = driver.occupied[1];
-    return p.edge === road.edge && driver.pose.variant !== GETAWAY &&
-      (p.x - start.x) * road.dx + (p.z - start.z) * road.dz > -12;
-  });
-  const amplitude = change ? (road.lane === road.count - 1 ? -laneWidth : laneWidth) : 0.095;
-  const waves = Math.min(7, Math.max(1, Math.floor(length / (change ? 9 : 4))));
-  const slices = waves * 16;
-  for (let i = 1; i < slices; i++) {
-    const t = i / slices, a = t * Math.PI * waves;
-    const s = Math.sin(a), c = Math.cos(a);
-    // Zero offset and tangent at either end of the run.
-    const offset = amplitude * (change ? s * s : 2.5 * s ** 3 * c);
-    const slope = amplitude * Math.PI * waves / length * (change ? 2 * s * c : 2.5 * s * s * (3 * c * c - s * s));
+const along = (p, q, road) => (q.x - p.x) * road.dx + (q.z - p.z) * road.dz;
+const across = (p, q, road) => (q.z - p.z) * road.dx - (q.x - p.x) * road.dz;
+
+// Splice a real, arc-length sampled lane change into the uncommitted
+// straight. Keep all junction decisions, stop lines and grades downstream.
+function changeLane(driver, offset, length, leaders) {
+  const { path } = driver, p = driver.occupied[1], r = p.road;
+  const tail = path.samples.slice(1);
+  path.samples = [{ x: p.x, z: p.z, dx: r.dx, dz: r.dz, road: r, s: path.at }];
+  const ramp = Math.min(length / 2, 1.7);
+  const count = Math.ceil(length * 6);
+  for (let i = 1; i <= count; i++) {
+    const x = length * i / count;
+    const t = Math.min(1, x / ramp, (length - x) / ramp);
+    const y = offset * t * t * (3 - 2 * t);
+    const slope = offset * 6 * t * (1 - t) / ramp * (x > length / 2 ? -1 : 1);
     const k = Math.hypot(1, slope);
     path.append({
-      x: start.x + t * (end.x - start.x) - road.dz * offset,
-      z: start.z + t * (end.z - start.z) + road.dx * offset,
-    }, (road.dx - slope * road.dz) / k, (road.dz + slope * road.dx) / k, road);
+      x: p.x + x * r.dx - y * r.dz,
+      z: p.z + x * r.dz + y * r.dx,
+    }, (r.dx - slope * r.dz) / k, (r.dz + slope * r.dx) / k, r);
   }
+  const merge = path.samples.at(-1), end = merge.s, extra = end - path.at - length;
+  path.limit += extra;
+  for (const sample of tail) {
+    sample.s += extra;
+    path.samples.push(sample);
+  }
+  for (const signal of path.signals) {
+    signal.s += extra;
+    signal.mark += extra;
+  }
+  driver.pass = { end, leaders, lane: r, merge };
+  for (const car of leaders) car.yieldTo = driver;
 }
 
-// A bank is an invitation, not a prerequisite. Small towns can get a
-// getaway outside a shop, or a passing robber on an ordinary street.
-export function spawnGetaway(town, traffic, id, random) {
-  if (traffic.cars.length >= 32 || !traffic.roads?.length) return;
-  const shops = town.items.filter(o => o.type === 'bank' || o.type === 'shop' ||
-    (o.type === 'neighbourhood' && o.variant < 3));
-  const banks = shops.filter(o => o.type === 'bank');
-  const streets = traffic.roads.filter(r => !r.edge.structure && r.port == null);
-  const patrols = traffic.cars.filter(c => c.variant === 12 && !c.hidden && c.ferry == null && c.parking == null);
-  // A patrol or a residential block is enough to attract passing robbers,
-  // even when the town has no shops yet.
-  if (!patrols.length && !shops.length && !town.items.some(o => o.type === 'house' || o.type === 'neighbourhood')) return;
-  function tryPlaces(items, at) {
-    if (!items.length) return;
-    const start = Math.floor(random() * items.length);
-    for (let i = 0; i < Math.min(items.length, 10); i++) {
-      const item = items[(start + i) % items.length];
-      const origin = at(item);
-      const near = nearest(town, origin, true);
-      if (!near.edge || near.edge.structure || near.d > roadWidth(near.edge) / 2 + 3.2) continue;
-      if (traffic.add({ id, variant: GETAWAY, ...near.at }, { item: origin, near }))
-        return { car: traffic.cars.at(-1), bank: item.type === 'bank' ? item : null };
+// Leave a gap for the returning vehicle, even if a slow truck accelerates
+// during the pass. A deleted or relocated overtaker immediately frees it.
+export function yieldSpeed(driver) {
+  const pass = driver.yieldTo.pass;
+  if (!pass?.leaders.includes(driver)) {
+    driver.yieldTo = null;
+    return Infinity;
+  }
+  const left = along(driver.pose, pass.merge, pass.lane) - 3.3;
+  return Math.min(1.05, Math.max(0, 3 * left));
+}
+
+// Both a getaway and a responding patrol may pull out. Check the entire
+// pass including the return gap and the distance oncoming traffic can
+// cover. Single-lane two-way streets can briefly lend the opposing lane.
+export function manoeuvre(driver, traffic) {
+  const { path } = driver, p = driver.occupied[1], r = p.road;
+  if ((path.getaway && path.route?.edge === p.edge) || p.uTurn || r.edge.structure || r.port != null || r.departure != null ||
+      !path.samples[1] || path.samples[1].road !== r ||
+      Math.abs(across(r.start, p, r)) > 1e-5 || p.dx * r.dx + p.dz * r.dz < 0.99999) return;
+  const room = Math.min(path.samples[1].s - path.at - 0.2, r.length - along(r.start, p, r) - r.to.clearance);
+  if (room < 3 || (driver.checkAt ?? 0) > traffic.ticks) return;
+  driver.checkAt = traffic.ticks + 5;
+  const nearby = [];
+  let ahead = Infinity;
+  for (const other of traffic.drivers) {
+    if (other === driver || other.pose.ferry != null || other.pose.parking != null) continue;
+    const q = other.occupied[1], x = along(p, q, r), y = across(p, q, r);
+    if (x < -6 || x > 32 || Math.abs(y) > 2 || Math.abs(q.grade?.height ?? 0) >= 1) continue;
+    nearby.push({ other, x, y });
+    if (x > 0 && Math.abs(y) < 0.5) ahead = Math.min(x, ahead);
+  }
+  const passing = ahead <= 4.2;
+  if (passing && (ahead < 2.3 || room < ahead + 3.65)) return;
+  if (!passing && (!path.getaway || path.route)) return;
+  // Break up consecutive feints with unequal stretches of straight driving.
+  const length = passing ? Math.min(room, ahead + 4.65) : Math.min(room, 4.2 + 0.75 * Math.sin(path.at));
+  if (traffic.rail.crossings.some(c => Math.abs(across(p, c, r)) < c.half + 1 &&
+      along(p, c, r) > -2.5 && along(p, c, r) < length + 2.5)) return;
+
+  const choices = [];
+  if (r.lane > 0) choices.push(-LANE_WIDTH);
+  if (r.lane + 1 < r.count) choices.push(LANE_WIDTH);
+  if (!choices.length && profile(r.edge).direction === 'both') choices.push(-LANE_WIDTH);
+  if (choices.length === 2 && Math.sin(path.at) > 0) choices.reverse();
+  for (const offset of choices) {
+    const leaders = [];
+    const conflict = nearby.some(({ other, x, y }) => {
+      if (Math.abs(y) >= 0.65 && Math.abs(y - offset) >= 0.72 && !other.pass) return false;
+      const q = other.occupied[1], alignment = q.dx * r.dx + q.dz * r.dz;
+      if (alignment < 0.9 || other.pass) {
+        const approach = Math.max(0, -alignment) * other.cruise * (0.6 + length / 3.8);
+        return x > -1.65 && x < length + 3.2 + approach;
+      }
+      // A faster suspect pulling away past the same obstacle leaves
+      // room for the patrol to follow as soon as the first pass ends.
+      if (passing && driver.pose.chasing && other.path.getaway && other.speed > 3 &&
+          x > ahead + 1.6 && Math.abs(y) < 0.1) return false;
+      if (x < -2.1 || x > length + 1.8 || (x < -1.35 && Math.abs(y) < 0.1)) return false;
+      if (passing && x >= 2.3 && x < length - 3.35 && Math.abs(y) < 0.1 &&
+          !other.pose.chasing && !other.path.getaway && !other.yieldTo) {
+        leaders.push(other);
+        return false;
+      }
+      return true;
+    });
+    if (!conflict && (!passing || leaders.length)) {
+      changeLane(driver, offset, length, leaders);
+      return;
     }
   }
-  // Occasionally pick the next block along a patrol route. A corner or
-  // obstruction can still hide the getaway until the patrol rounds it.
-  const alongPatrol = () => tryPlaces(patrols, car => ({
-    x: car.x + Math.sin(car.yaw) * 5.7, z: car.z + Math.cos(car.yaw) * 5.7,
-  }));
-  return tryPlaces(banks, o => o) || (random() < 0.7 && alongPatrol()) ||
-    tryPlaces(shops, o => o) || alongPatrol() || tryPlaces(streets, r => {
-      const t = r.length * (0.25 + 0.5 * random());
-      return { x: r.start.x + r.dx * t, z: r.start.z + r.dz * t };
-    });
+  // Even with no space for a lane change, dart around within the lane.
+  if (!passing && ahead > length + 2 && !nearby.some(({ x }) => x > -2 && x < length + 6)) {
+    driver.swing = -(driver.swing || 1);
+    changeLane(driver, 0.24 * driver.swing, length, []);
+  }
 }
