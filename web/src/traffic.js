@@ -1,6 +1,7 @@
 // Fixed-step traffic simulation on a directed lane graph.
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
 import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
+import { GETAWAY, escapeTurn, swerve } from './getaway.js';
 import { structureJoins } from './road-joins.js';
 import { structureGrade } from './structures.js';
 import { RailTraffic } from './rail-traffic.js';
@@ -36,6 +37,7 @@ export function signalState(node, dx, dz, seconds) {
 }
 
 function cruiseSpeed(variant) {
+  if (variant === GETAWAY) return 4.6;
   if (variant === 1) return 2.65; // sports car
   if (variant === 2 || variant === 9) return 1.34; // bus, delivery van
   if ([14, 16, 17, 18, 19, 23, 24, 25].includes(variant)) return 1.69; // heavy service vehicles
@@ -111,7 +113,8 @@ function sourceFor(road) {
 // Keep a short, arc-length parameterized path ahead of each car. Unlike a
 // pre-planned trip, the route continues indefinitely on loops and tiny islands.
 class Path {
-  constructor(road, t, seed, route = null) {
+  constructor(road, t, seed, route = null, getaway = null) {
+    this.getaway = getaway;
     this.road = road;
     this.seed = seed;
     this.route = route;
@@ -126,6 +129,11 @@ class Path {
     const last = this.samples.at(-1);
     const length = dist(p, last);
     if (length > 1e-6) this.samples.push({ ...p, dx, dz, road, uTurn, s: last.s + length });
+  }
+
+  straight(end, road) {
+    if (this.getaway) swerve(this, road, end, LANE_WIDTH);
+    this.append(end, road.dx, road.dz);
   }
 
   setRoute(route) {
@@ -150,7 +158,7 @@ class Path {
       // The sampled preview may already contain the next junction even
       // when the car is far away. Keep the point shared by all legal turns.
       if (r.fork && dist(this.samples.at(-1), r.end) > r.fork)
-        this.append(along(r.end, r, -r.fork), r.dx, r.dz);
+        this.straight(along(r.end, r, -r.fork), r);
       const last = this.samples.at(-1);
       // Keep approach positions even before a light is installed. A live
       // toggle can then use the existing route without resetting the town.
@@ -162,41 +170,59 @@ class Path {
       // A local PRNG keeps the same scene reproducible across refresh rates.
       this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
       if (!r.next.length) {
-        this.append(r.end, r.dx, r.dz);
+        this.straight(r.end, r);
         this.limit = this.samples.at(-1).s;
         return;
       }
-      const next = this.route?.steps.get(r)?.next ?? r.next[Math.floor((this.seed / 2 ** 32) * r.next.length)];
+      const draw = this.seed / 2 ** 32;
+      const next = this.getaway ? escapeTurn(r, draw) : this.route?.steps.get(r)?.next ?? r.next[Math.floor(draw * r.next.length)];
       const reverse = next.to === r.from;
       const radius = Math.max(bend(r.side), bend(next.side));
       const trim = reverse ? 0 : Math.min(radius, dist(this.samples.at(-1), r.end));
       const a = along(r.end, r, -trim);
       const d = along(next.start, next, reverse ? 0 : Math.min(radius, next.length * 0.48));
-      this.append(a, r.dx, r.dz);
-      // Cubic fillets meet both lanes tangentially. U-turns stay on the
-      // rounded asphalt cap, even when the whole street is one short edge.
-      const k = dist(a, d) * (reverse ? 2 / 3 : 0.39);
-      const b = along(a, r, k),
-        c = along(d, next, -k);
-      for (let i = 1; i <= 12; i++) {
-        const t = i / 12,
-          u = 1 - t;
-        const axis = (key) =>
-          u ** 3 * a[key] + 3 * u * u * t * b[key] + 3 * u * t * t * c[key] + t ** 3 * d[key];
-        const tangent = (key) =>
-          u * u * (b[key] - a[key]) + 2 * u * t * (c[key] - b[key]) + t * t * (d[key] - c[key]);
-        const dx = tangent('x'),
-          dz = tangent('z'),
-          length = Math.hypot(dx, dz);
-        this.append(
-          { x: axis('x'), z: axis('z') },
-          length ? dx / length : next.dx,
-          length ? dz / length : next.dz,
-          i <= 6 ? r : next, reverse && r.to,
-        );
-      }
+      this.straight(a, r);
+      this.connect(a, d, r, next, reverse);
       this.road = next;
     }
+  }
+
+  connect(a, d, r, next, reverse) {
+    // Cubic fillets meet both lanes tangentially. U-turns stay on the
+    // rounded asphalt cap, even when the whole street is one short edge.
+    const k = dist(a, d) * (reverse ? 2 / 3 : 0.39);
+    const b = along(a, r, k),
+      c = along(d, next, -k);
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12,
+        u = 1 - t;
+      const axis = (key) =>
+        u ** 3 * a[key] + 3 * u * u * t * b[key] + 3 * u * t * t * c[key] + t ** 3 * d[key];
+      const tangent = (key) =>
+        u * u * (b[key] - a[key]) + 2 * u * t * (c[key] - b[key]) + t * t * (d[key] - c[key]);
+      const dx = tangent('x'),
+        dz = tangent('z'),
+        length = Math.hypot(dx, dz);
+      this.append(
+        { x: axis('x'), z: axis('z') },
+        length ? dx / length : next.dx,
+        length ? dz / length : next.dz,
+        i <= 6 ? r : next, reverse && r.to,
+      );
+    }
+  }
+
+  reverseAt(p, road, next) {
+    // Replace only the future path, starting exactly at the patrol's nose
+    // direction. The real lane and the usual reservation checks still apply.
+    const d = along(next.start, next, (p.x - next.start.x) * next.dx + (p.z - next.start.z) * next.dz);
+    this.samples = [{ x: p.x, z: p.z, dx: p.dx, dz: p.dz, road, s: this.at }];
+    this.signals = [];
+    this.limit = Infinity;
+    this.route = null;
+    this.connect(p, d, road, next, true);
+    this.road = next;
+    this.extend();
   }
 
   sample(offset, out) {
@@ -340,7 +366,8 @@ function accept(driver) {
 // Match the speed of a slower car on the same lane before the hard stop.
 function speedFor(driver, traffic, time) {
   const p = driver.occupied[1];
-  const desired = driver.cruise * (1 + 0.045 * Math.sin(time * 0.9 + driver.pose.id));
+  const desired = driver.cruise * (driver.path.getaway ? 0.79 + 0.21 * Math.sin(time * 2.95 + driver.pose.id)
+    : 1 + 0.045 * Math.sin(time * 0.9 + driver.pose.id));
   let speed = Math.min(desired, driver.speed + TICK * 4);
   for (const other of traffic) {
     if (other === driver || (!onLane(other) && !other.ramp)) continue;
@@ -404,6 +431,7 @@ export class Traffic {
       proposed: discs(),
       occupied: discs(),
     };
+    driver.normalCruise = driver.cruise;
     if (!this.place(driver, deck, depot)) return false;
     this.revision++;
     this.drivers.push(driver);
@@ -464,6 +492,29 @@ export class Traffic {
     const reachable = Number.isFinite(travelDistance(driver.path, plan));
     driver.path.setRoute(reachable ? plan : null);
     return point == null || reachable;
+  }
+
+  // Turn in behind an oncoming getaway only after it has passed. Never
+  // cross a one-way street, a ramp, a junction or another driver's path.
+  turnAfter(car, target) {
+    const driver = this.drivers.find(d => d.pose === car);
+    const suspect = this.drivers.find(d => d.pose === target);
+    if (!driver || !suspect || !onLane(driver) || !onLane(suspect)) return false;
+    const p = driver.occupied[1], q = suspect.occupied[1];
+    if (p.edge !== q.edge || p.edge.structure || p.uTurn || q.uTurn ||
+        p.dx * q.dx + p.dz * q.dz > -0.85 || (q.x - p.x) * p.dx + (q.z - p.z) * p.dz > -1.35) return false;
+    const road = this.roads.find(r => r.edge === p.edge && r.lane === 0 && r.dx * p.dx + r.dz * p.dz > 0.9999);
+    if (!road || road.port != null || road.departure != null) return false;
+    const at = (p.x - road.start.x) * road.dx + (p.z - road.start.z) * road.dz;
+    if (at < 3 || road.length - at < 3) return false;
+    // Join the lane the suspect actually occupies, including the outer
+    // lane of a boulevard. Keep the entire turn free of other vehicles.
+    const next = this.roads.find(r => r.edge === p.edge && r.from === road.to &&
+      Math.abs((q.x - r.start.x) * r.dz - (q.z - r.start.z) * r.dx) <= LANE_WIDTH / 2);
+    if (!next || this.drivers.some(d => d !== driver && d !== suspect && dist(d.pose, p) < 6)) return false;
+    driver.path.reverseAt(p, road, next);
+    driver.speed = Math.min(2.6, driver.speed);
+    return true;
   }
 
   // Service stops use simulation time and preserve both pose and planned turns.
@@ -532,7 +583,8 @@ export class Traffic {
 
   enter(driver, road, at) {
     const previous = driver.path;
-    driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761, previous?.route);
+    driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761, previous?.route,
+      driver.pose.variant === GETAWAY ? { drivers: this.drivers } : null);
     preview(driver, 0);
     if (this.rail.blocked(driver.proposed[1]) || blocker(driver, this.drivers)) {
       driver.path = previous;
@@ -556,6 +608,7 @@ export class Traffic {
       this.garages.step(TICK, this);
       for (const driver of this.drivers) {
         if (!onLane(driver)) continue;
+        driver.cruise = driver.pose.chasing ? 4.85 : driver.normalCruise;
         if (driver.holdTicks > 0) {
           driver.holdTicks--;
           continue;
@@ -564,6 +617,11 @@ export class Traffic {
         // upstream only when there is enough room for both body and route.
         if (driver.path.at >= driver.path.limit) {
           driver.speed = 0;
+          // A robber disappears at a one-way exit instead of respawning upstream.
+          if (driver.path.getaway) {
+            driver.pose.atExit = true;
+            continue;
+          }
           if (driver.path.road.port != null) continue;
           driver.wait += TICK;
           if (driver.wait >= 0.65 && !this.enter(driver, sourceFor(driver.spawn), 0)) driver.wait = 0.4;

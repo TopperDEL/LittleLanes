@@ -239,6 +239,16 @@ Auch für die anderen Dienste baust du nur die passende Station. Wenn du sie ent
 
 Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche.
 
+### Auf der Spur der Diebe
+
+Mit dem Paket **Stadtdienst** tauchen gelegentlich Diebe auf. Der erste Besuch kommt nach etwa 20–36 Sekunden Spielzeit. Nach jeder Szene ist 48–82 Sekunden Ruhe. Wenn die Stadt für beide Varianten Platz bietet, wechseln sie sich ab.
+
+- Ein maskierter Dieb huscht von Versteck zu Versteck zu einem Haus oder Laden. Nach ein paar Sekunden kommt er mit vollem Sack heraus und nimmt den gleichen Weg zurück.
+- Stelle unter **Dienste → Notruf** eine **Bank** an die Straße. Bei freiem Zugang läuft ein Räuber mit der Beute zum violetten Fluchtauto. Auch ohne Bank können Räuber durch die Stadt fahren. Auf freien mehrspurigen Straßen wechseln sie die Spur.
+- Baue eine **Polizeiwache** am Straßenrand. Sie schickt eine Streife los. Bei Sichtkontakt schaltet die Streife das Blaulicht ein. Ein Beamter kann aussteigen und dem Dieb zu Fuß folgen. Bei Gegenverkehr kann der Polizeibus auf einem freien Abschnitt wenden.
+
+Ohne Wache können die Diebe entkommen. Deiner Stadt geht dabei nichts verloren. Du kannst jederzeit weiterbauen. Die Stadt speichert die Bank und die Wache, laufende Verfolgungen enden beim Laden.
+
 ## Wiesen und Jahreszeiten
 
 Wähle **Natur → Bäume & Wiese → Wiese**. Tippe auf die Spielfläche oder halte den Pinch und ziehe eine Spur. Mehrere Striche ergeben eine zusammenhängende Wiese. Du kannst auch nachträglich unter Straßen, Flüssen, Seen, Gleisen, Bergen und Häusern malen. Mit dem Radierer triffst du zuerst, was darüber liegt. Ziele auf eine freie Stelle der Wiese, um den ganzen Strich zu entfernen. **Zurück** und **Vor** gelten jeweils für einen Strich.
