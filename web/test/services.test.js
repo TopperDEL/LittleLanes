@@ -262,7 +262,7 @@ test('solo play draws only the selected kinds, with no incidental work from a lo
   for (const [pack, expected] of [
     ['city-services', [0, 1, 2, 3, 4, 5]],
     ['ice-cream', [9]],
-    ['road-crew', [8]],
+    ['road-crew', []],
     ['construction', [buildJob]],
     ['winter', []],
     ['base', []],

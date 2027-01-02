@@ -26,6 +26,7 @@ test('both parking decks fill, the plough unloads and all four instruments play'
   const town = winterTown(), traffic = new Traffic(town, town.cars);
   const routes = new Services(), music = musicView(new Group(), batch, parts);
   const players = new Set(), keys = new Set();
+  routes.nextBreakdown = Infinity; // Keep the timed plough run uninterrupted.
   routes.elapsed = WINTER_TOUR_START;
   assert.ok(!town.cars.some(c => c.variant === 18));
   routes.sync(town, traffic);

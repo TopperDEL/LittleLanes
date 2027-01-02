@@ -45,6 +45,7 @@ export function resized(town, step, liveCars = []) {
     // A car on a crossing retains its last land-based spawn.
     if (!pose || pose.ferry != null || pose.parking != null) return convert(car);
     const current = convert({ ...car, ...pose });
+    delete current.breakdown;
     if (car.deck) current.deck = pose.height > 0 ? 'bridge' : pose.height < 0 ? 'tunnel' : 'ground';
     return current;
   });

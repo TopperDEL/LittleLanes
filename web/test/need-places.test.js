@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from 'three';
-import { addPath, addStructure, blank, distance, nearest, point, radius, streetOverlaps } from '../src/map.js';
+import { addPath, addStructure, blank, distance, nearest, point, streetOverlaps } from '../src/map.js';
 import { makeModel } from '../src/models.js';
 import { needPlaces } from '../src/need-places.js';
-import { streetEvents } from '../src/street-events.js';
 import { Traffic } from '../src/traffic.js';
 
 function street(length, options) {
@@ -13,13 +12,11 @@ function street(length, options) {
   return town;
 }
 
-test('one short street can host any request without a single toy or a collision with the breakdown', () => {
+test('one short street can host any request without a single toy or an occupied lane', () => {
   const town = street(4);
-  const events = streetEvents(town), parked = events.find(job => job.variant === 8);
-  const [site] = needPlaces(town, events);
+  const [site] = needPlaces(town);
   assert.ok(site.curb && site.y === 0);
   assert.deepEqual(site.kinds, [0, 1, 2, 3, 4, 5, 9]);
-  assert.ok(distance(site, parked) >= 2 * radius('stop'));
   assert.ok(!streetOverlaps(town, { type: 'stop', ...site }));
   assert.deepEqual(site.at, point(2, 0));
   assert.ok(Math.cos(site.yaw) * site.z < 0);

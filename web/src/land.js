@@ -16,6 +16,7 @@ import { snowfall } from './snowfall.js';
 import { seasonalTrees } from './seasonal-trees.js';
 import { meadowView } from './meadow.js';
 import { seasonAt } from './seasons.js';
+import { breakdownView } from './breakdown-view.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
 import { animalView } from './animal-view.js';
@@ -423,7 +424,7 @@ export function landscape(world, sun, carPaint = paint) {
   // MSAA only smooths the boundary of the road plane. Integrate the paint
   // inside it over a rotated four-point grid in screen space, keeping the
   // mip derivatives for oblique views and averaging premultiplied colours.
-  const weather = streetWeather(world, batch);
+  const weather = streetWeather();
   roads.material.onBeforeCompile = function streetPaint(shader) {
     filterRoadPaint(shader);
     weather.shader(shader);
@@ -614,6 +615,7 @@ export function landscape(world, sun, carPaint = paint) {
   const signals = signalDisplay(world, batch);
   let groundTown;
   const cheers = celebrations(world, batch, parts);
+  const roadside = breakdownView(world, batch, parts);
   const people = thiefView(world, batch, parts), sirens = chaseLights(world);
   const wildlife = new Wildlife(), herd = animalView(world, batch, wildlife);
   function showAnimals(liftedId) {
@@ -784,7 +786,7 @@ export function landscape(world, sun, carPaint = paint) {
     const group = new T.Group();
     for (const fence of town.fences ?? []) group.add(fenceModel(fence, p => heightAt(town, p)));
     for (const item of town.items) {
-      if (item.type === 'tree') continue;
+      if (item.type === 'tree' || (item.type === 'stop' && item.variant === 8)) continue;
       if (item.type === 'winter' || item.type === 'music' || item.type === 'balloon' || item.type === 'dig') continue;
       if (item.type === 'parking' && item.variant === 0) continue;
       if (isAnimal(item) || (item.type === 'harbor' && item.variant === 2)) continue;
@@ -884,7 +886,7 @@ export function landscape(world, sun, carPaint = paint) {
     winter.step(dt, stops, seasonClock, routes);
     balloons.step(dt);
     excavations.step(dt);
-    weather.step(seasonClock, routes, stops);
+    weather.step(seasonClock, routes);
     wishes.step(dt, stops);
     signals.step(seconds ?? rideTime);
     wildlife.step(dt);
@@ -894,7 +896,7 @@ export function landscape(world, sun, carPaint = paint) {
   // The fleet can change mid-frame when a depot exit clears, a building
   // is finished or the season turns. Both XR and the tour share this view.
   const motorPool = new Map(), vehicles = new Map();
-  let shownTraffic, revision, parkedGetaway;
+  let shownTraffic, revision, parkedGetaway, loadedGetaway;
   function showTraffic(traffic, play = () => {}, liftedCar) {
     if (shownTraffic !== traffic || revision !== traffic.revision) {
       shownTraffic = traffic;
@@ -920,6 +922,7 @@ export function landscape(world, sun, carPaint = paint) {
     const scene = session?.crime?.traffic === traffic ? session.crime.scene : null;
     people.show(scene?.prisoner ?? scene?.thief, scene?.officer);
     sirens.show(traffic.cars, traffic.time, liftedCar);
+    const outside = roadside.show(traffic.cars, liftedCar);
     for (const [car, mesh] of vehicles) {
       if (car === scene?.car) {
         // The driver and loot travel with the runner until they get in.
@@ -928,7 +931,14 @@ export function landscape(world, sun, carPaint = paint) {
           getawayCar(empty, parts, false);
           parkedGetaway = batch(empty).geometry;
         }
-        mesh.geometry = scene.thief || scene.prisoner ? parkedGetaway : motorPool.get(car.variant).geometry;
+        // A stranded robber keeps the loot in the open car while setting up the triangle.
+        if (outside === car && !loadedGetaway) {
+          const loaded = new T.Group();
+          getawayCar(loaded, parts, false, true);
+          loadedGetaway = batch(loaded).geometry;
+        }
+        mesh.geometry = scene.thief || scene.prisoner ? parkedGetaway :
+          outside === car ? loadedGetaway : motorPool.get(car.variant).geometry;
       }
       mesh.scale.setScalar(car.scale ?? 1);
       mesh.visible = !car.hidden && car.id !== liftedCar;
@@ -941,8 +951,8 @@ export function landscape(world, sun, carPaint = paint) {
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
   const materials = [paint, herd.paint, roads.material, selection.material, shadows.material, weather.decks, ...wishes.materials,
-    ...people.materials, ...sirens.materials, ...lighting.materials, ...signals.materials, ...water.materials, ...railway.materials, ...harbor.materials,
-    ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials,
+    ...people.materials, ...sirens.materials, ...roadside.materials, ...lighting.materials, ...signals.materials, ...water.materials,
+    ...railway.materials, ...harbor.materials, ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials,
     ...snow.materials, ...trees.materials, ...meadows.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,
     get season() { return seasonAt(seasonClock); }, animals: wildlife.poses, showAnimals, showTraffic };

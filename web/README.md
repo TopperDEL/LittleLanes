@@ -268,7 +268,9 @@ Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speic
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Sein **Abschlepper** holt Pannenautos ab. Das funktioniert auch ohne **Jahreszeiten**.
+Mit **Straßenpflege** kann jedes fahrende Straßenfahrzeug eine Panne haben. Es bleibt mit Warnblinker auf seiner Spur stehen. Ein Männchen in Warnweste steigt aus und stellt hinter dem Fahrzeug ein Warndreieck auf. Die Autos dahinter fahren einzeln vorbei, sobald die Nachbarspur frei ist und vor dem Pannenauto genug Platz zum Einscheren bleibt. Bei Gegenverkehr oder auf einer einspurigen Einbahnstraße staut es sich.
+
+Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Sein **Abschlepper** fährt zur Panne und hilft vor Ort. Ohne Hilfe ist das Fahrzeug nach 45 Spielsekunden wieder fahrbereit. Der Fahrer holt das Dreieck zurück, steigt ein und setzt die Fahrt fort. Das funktioniert auch ohne **Jahreszeiten**.
 
 Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Vom Betriebshof startet im Herbst die **Kehrmaschine** und im Winter der **Räumwagen**. Beim Fahren räumen sie ihre Spur frei. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 

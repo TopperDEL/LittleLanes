@@ -46,29 +46,6 @@ function snow(g, { leaves, box, round }) {
   snowball(0, 1.269, 0, 0.162);
 }
 
-function breakdown(g, { box, round, group }) {
-  const car = group(g, -0.027, 0.08, -0.127);
-  car.rotation.y = Math.PI / 2;
-  box(car, blue, 0, 0.193, 0, 0.437, 0.221, 0.842, 0.06);
-  box(car, ink, 0, 0.345, -0.1, 0.407, 0.187, 0.486, 0.042);
-  box(car, white, 0, 0.451, -0.099, 0.414, 0.073, 0.465, 0.034);
-  box(car, white, 0, 0.359, -0.156, 0.419, 0.16, 0.034);
-  for (const s of sides) {
-    for (const end of sides) {
-      round(car, ink, s * 0.198, 0.096, end * 0.267, 0.096, 0.084).rotation.z = Math.PI / 2;
-      round(car, grey, s * 0.239, 0.096, end * 0.267, 0.053, 0.021).rotation.z = Math.PI / 2;
-    }
-    box(car, gold, s * 0.121, 0.215, 0.416, 0.086, 0.062, 0.038);
-  }
-  box(car, ink, 0, 0.306, 0.263, 0.337, 0.048, 0.207);
-  box(car, blue, 0, 0.422, 0.22, 0.403, 0.042, 0.318).rotation.x = -1.033;
-  // Reflective warning triangle in front of the propped hood.
-  box(g, ink, 0.205, 0.125, 0.275, 0.441, 0.088, 0.142);
-  box(g, red, 0.205, 0.195, 0.275, 0.43, 0.06, 0.066);
-  for (const s of sides)
-    box(g, red, 0.205 + s * 0.098, 0.355, 0.275, 0.062, 0.419, 0.066).rotation.z = s * 0.557;
-}
-
 function customers(g, { group, box, leaves, round }, variant) {
   for (const side of sides) {
     const person = group(g, side * 0.209, 0.08, -side * 0.069);
@@ -112,7 +89,7 @@ function customers(g, { group, box, leaves, round }, variant) {
 }
 
 export function specialStop(g, variant, kit) {
-  const build = variant >= 9 && variant <= 11 ? customers : [autumn, snow, breakdown][variant - 6];
+  const build = variant >= 9 && variant <= 11 ? customers : [autumn, snow][variant - 6];
   if (!build) throw new RangeError('Unknown destination: ' + variant);
   kit.round(g, 0xd7d5c6, 0, 0.04, 0, 0.622, 0.08, 1, 16);
   const load = kit.group(g, 0, 0, 0);

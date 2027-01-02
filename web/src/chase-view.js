@@ -3,13 +3,22 @@ import * as T from 'three';
 const sides = [-1, 1], ink = 0x141727, rubber = 0x1e2338, chrome = 0xd9e8ed,
   plum = 0x6825be, lilac = 0x9c5dfb, gold = 0xffc328, red = 0xf03936, cream = 0xfff9e9;
 
-function driver(g, { group, leaves, box, round }) {
+function driver(g, parts) {
+  const { group, leaves, round } = parts;
   // A low open cockpit leaves the mask visible from above.
-  const skin = 0xffbb87;
   round(g, cream, 0, 0.382, 0, 0.126, 0.156, 0.84);
   round(g, 0x273049, 0, 0.395, 0, 0.119, 0.037);
   const head = group(g, 0, 0.552, 0.022);
   head.rotation.set(-0.45, 0.12, -0.09);
+  getawayHead(head, parts);
+  for (const s of sides) {
+    leaves(g, cream, 0.126 * s, 0.391, 0.076, 0.088, 0.093, 0.192);
+    leaves(g, ink, 0.12 * s, 0.404, 0.156, 0.096, 0.098, 0.111, 1);
+  }
+}
+
+export function getawayHead(head, { leaves, box, round }) {
+  const skin = 0xffbb87;
   leaves(head, skin, 0, 0, 0, 0.351, 0.319, 0.319, 1);
   leaves(head, red, 0, 0.124, -0.021, 0.346, 0.195, 0.339, 1);
   round(head, 0xd42837, 0, 0.092, -0.013, 0.188, 0.061, 0.967, 16);
@@ -18,8 +27,6 @@ function driver(g, { group, leaves, box, round }) {
     leaves(head, skin, 0.166 * s, -0.018, 0, 0.073, 0.093, 0.05);
     leaves(head, cream, 0.074 * s, 0.014, 0.166, 0.083, 0.073, 0.026, 1);
     leaves(head, ink, 0.074 * s - 0.014, 0.006, 0.178, 0.033, 0.047, 0.017, 1);
-    leaves(g, cream, 0.126 * s, 0.391, 0.076, 0.088, 0.093, 0.192);
-    leaves(g, ink, 0.12 * s, 0.404, 0.156, 0.096, 0.098, 0.111, 1);
   }
   leaves(head, 0xff9261, 0, -0.043, 0.164, 0.08, 0.06, 0.057, 1);
   box(head, cream, 0.018, -0.084, 0.13, 0.084, 0.029, 0.027, 0.012).rotation.z = 0.16;
@@ -27,7 +34,7 @@ function driver(g, { group, leaves, box, round }) {
 
 // A two-tone roadster. Both the bulging loot and the wheels fit inside
 // the same swept rectangle as a regular car, with the nose along +Z.
-export function getawayCar(g, parts, occupied = true) {
+export function getawayCar(g, parts, occupied = true, loaded = occupied) {
   const { group, leaves, box, round } = parts;
   box(g, rubber, 0, 0.117, 0, 0.443, 0.105, 0.993, 0.04);
   box(g, plum, 0, 0.218, 0, 0.549, 0.237, 1.097, 0.075);
@@ -50,7 +57,7 @@ export function getawayCar(g, parts, occupied = true) {
       round(g, rubber, s * 0.252, 0.117, z, 0.117, 0.081).rotation.z = Math.PI / 2;
       round(g, gold, s * 0.292, 0.117, z, 0.064, 0.014).rotation.z = Math.PI / 2;
     }
-    if (!occupied) continue;
+    if (!loaded) continue;
     const bag = group(g, s * 0.118, 0.435, -0.368);
     bag.rotation.z = -s * 0.185;
     leaves(bag, 0xdf9c50, 0, 0, 0, 0.268, 0.283, 0.298, 1);

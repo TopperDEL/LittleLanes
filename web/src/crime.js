@@ -110,7 +110,7 @@ export class Crime {
       let cop = this.patrol;
       if (!cop) {
         for (const car of traffic.cars) {
-          if (car.variant !== 12 || !services.fleet.home(car.id) || !canSee(this.town, car, target)) continue;
+          if (car.variant !== 12 || car.breakdown || !services.fleet.home(car.id) || !canSee(this.town, car, target)) continue;
           if (s.car && !Number.isFinite(traffic.travelDistance(car.id, target))) continue;
           if (!cop || distance(car, target) < distance(cop, target)) cop = car;
         }

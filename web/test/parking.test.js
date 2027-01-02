@@ -211,7 +211,7 @@ test('a fire is dealt with immediately and the return to the station survives pa
   assert.equal(addParking(town, p(0, 0)), '');
   const fire = { id: 'fire', type: 'house', x: 2.6, z: 3 };
   town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: 2.6, z: 8 });
-  const traffic = new Traffic(town), jobs = new Services({ spontaneous: false });
+  const traffic = new Traffic(town), jobs = new Services({ roadCrew: false, spontaneous: false });
   jobs.sync(town, traffic);
   const [car] = traffic.cars;
   const near = access(town, fire);

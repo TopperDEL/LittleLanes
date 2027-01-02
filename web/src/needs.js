@@ -21,12 +21,12 @@ export class Neighbourhood {
     this.last = undefined;
   }
 
-  sync(town, streetEvents, available) {
+  sync(town, available) {
     const next = available ? kinds.filter(k => available[k]) : kinds;
     // A changed selection starts a fresh draw. Ordinary edits (including
     // adding a responding vehicle) keep the active bag and timer.
     if (next.length !== this.kinds.length || next.some((k, i) => k !== this.kinds[i])) this.resetDraw(next);
-    this.places = next.length ? needPlaces(town, streetEvents) : [];
+    this.places = next.length ? needPlaces(town) : [];
   }
 
   step(dt, stops, cars, serves) {

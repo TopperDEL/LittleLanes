@@ -36,7 +36,7 @@ function place({ type, variant = 0, x, z }, y, at, { dx, dz, half }) {
   return { id, x, y, z, yaw, at, near, curb: type === 'stop', kinds: preferences[type] ?? all };
 }
 
-export function needPlaces(town, streetEvents = []) {
+export function needPlaces(town) {
   const nodes = new Map(town.nodes.map(n => [n.id, { ...n, degree: 0, half: 0 }]));
   const roads = [];
   for (const edge of town.edges) {
@@ -69,13 +69,10 @@ export function needPlaces(town, streetEvents = []) {
     if (best && safe(best.at)) places.push(place(item, y + heightAt(town, item), best.at, best.road));
   }
 
-  // Also let a single bare street attract every kind of request. Keep
-  // these temporary props off the footprint of a future breakdown.
-  const breakdown = streetEvents.find(job => job.variant === 8);
+  // Also let a single bare street attract every kind of request.
   const strings = [...garlands(town.items).values()];
   const size = radius('stop');
-  const clear = p => !(breakdown && distance(p, breakdown) < 2 * size) &&
-    !blocked(p, town.items) && !fenceBlocks(town, p) && !waterBlocks(town, p) &&
+  const clear = p => !blocked(p, town.items) && !fenceBlocks(town, p) && !waterBlocks(town, p) &&
     !terrainBlocks(town, p) && !ferryBlocks(town, p) && !cableBlocks(town, p) &&
     !rails.some(({ a, b }) => distance(p, project(p, a, b)) < RAIL_WIDTH / 2 + size) &&
     !strings.some(([a, b]) => b && distance(p, project(p, a, b)) < size) &&

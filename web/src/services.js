@@ -3,7 +3,7 @@ import { sizeOf } from './scale.js';
 import { heightAt } from './terrain.js';
 import { Neighbourhood, successDuration } from './needs.js';
 import { distance, nearest, radius, roadWidth } from './map.js';
-import { accumulate, streetEvents, StreetTracks } from './street-events.js';
+import { accumulate, streetEvents, StreetTracks, towCall } from './street-events.js';
 
 import { Crime } from './crime.js';
 import { CargoDeliveries } from './cargo-deliveries.js';
@@ -68,6 +68,8 @@ export class Services {
   clear() {
     if (this.crime?.scene) this.crime.stop();
     this.crime = new Crime(this.random);
+    this.stops?.get('breakdown')?.end();
+    this.nextBreakdown = 24;
     this.cancelTrips();
     this.elapsed = this.summerSeconds = this.retry = 0;
     this.streetEvents = [];
@@ -136,12 +138,17 @@ export class Services {
     }
     this.tracks.size = sizeOf(town);
     if (!this.seasonsEnabled) this.tracks.update(SUMMER_TIME, []);
+    const call = old.get('breakdown');
+    if (call) {
+      if (this.roadCrew && this.available[8] && cars.includes(call.vehicle) && call.vehicle.breakdown)
+        this.stops.set(call.id, call);
+      else call.end();
+    }
     this.streetEvents = this.roadCrew && this.available[6] ? streetEvents(town, this.seasonsEnabled) : [];
     for (const job of this.streetEvents) {
       const previous = old.get(job.id);
       job.cooldown = previous?.cooldown ?? 0;
       job.amount = previous?.amount ?? 0;
-      if (previous?.next != null) job.next = previous.next;
       job.car = previous?.car ?? null;
       if (job.car != null && !cars.some(c => c.id === job.car && serves(c.variant, job.variant))) {
         job.car = null;
@@ -150,7 +157,7 @@ export class Services {
       this.stops.set(job.id, job);
     }
     if (this.spontaneous) {
-      this.neighbourhood.sync(town, this.streetEvents, this.available);
+      this.neighbourhood.sync(town, this.available);
       for (const place of this.neighbourhood.places) {
         const job = old.get(place.id);
         if (job && this.available[job.variant]) this.stops.set(place.id, Object.assign(job, place));
@@ -174,7 +181,7 @@ export class Services {
   }
 
   syncFleet(traffic) {
-    this.fleet.sync(this.depots, seasonAt(this.seasonTime()), traffic, this.elapsed, this.buildAfter);
+    this.fleet.sync(this.depots, this.seasonsEnabled && seasonAt(this.seasonTime()), traffic, this.elapsed, this.buildAfter);
     // Retiring a seasonal vehicle releases both the outbound job and
     // any loads assigned to its return journey.
     for (const id of this.returns.keys()) if (!this.fleet.home(id)) this.returns.delete(id);
@@ -196,7 +203,7 @@ export class Services {
   assign(job, traffic, busy) {
     let best = Infinity, driver;
     for (const car of traffic.cars) {
-      if (car.chasing || busy.has(car.id) || !serves(car.variant, job.variant)) continue;
+      if (car.breakdown || car.chasing || busy.has(car.id) || !serves(car.variant, job.variant)) continue;
       const home = this.fleet.home(car.id);
       if (!home || (job.site && home.item !== job.site)) continue;
       const cost = job.near(car) ? 0 : traffic.travelDistance(car.id, job.at ?? job);
@@ -222,7 +229,7 @@ export class Services {
     for (const [id, trip] of this.returns) {
       const car = traffic.cars.find(c => c.id === id);
       const { depot } = trip;
-      const arrived = car && trip.departed && depot.near(car);
+      const arrived = car && !car.breakdown && trip.departed && depot.near(car);
       if (car && !arrived && this.elapsed < trip.until) {
         if (!depot.near(car)) trip.departed = true;
         if (!trip.replan || !onLane(car)) continue;
@@ -290,15 +297,45 @@ export class Services {
     }
   }
 
+  stepBreakdown(dt, traffic) {
+    if (!this.roadCrew || !this.available[8]) return;
+    // A town can stay empty for a long time. Give the first car time to drive.
+    if (traffic.cars.length) this.nextBreakdown -= dt;
+    const call = this.stops.get('breakdown');
+    if (call) {
+      if (call.update(dt)) return;
+      if (call.driver != null) traffic.target(call.driver, null);
+      call.end();
+      this.stops.delete(call.id);
+    }
+    if (!traffic.cars.length || this.nextBreakdown > 0) return;
+    const vehicle = traffic.startBreakdown?.(this.random);
+    // Retry on a quiet street or if everyone is turning, parked or on a ferry.
+    this.nextBreakdown = vehicle ? 90 : 1;
+    if (!vehicle) return;
+    if (vehicle === this.crime.patrol) this.crime.release();
+    // A stranded service vehicle cannot take its own call or keep another
+    // crew from answering a pending request.
+    for (const job of this.stops.values()) {
+      if (job.driver !== vehicle.id) continue;
+      traffic.target(vehicle.id, null);
+      job.driver = null;
+    }
+    const job = towCall(traffic, vehicle);
+    this.stops.set(job.id, job);
+    this.retry = 0;
+  }
+
   step(dt, traffic) {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     this.traffic = traffic;
     this.elapsed += dt;
     if (!this.seasonsEnabled) this.summerSeconds += dt;
     const seasonTime = this.seasonTime();
-    if (this.fleet.due(traffic, seasonAt(seasonTime), this.elapsed)) this.syncFleet(traffic);
+    if (this.fleet.due(traffic, this.seasonsEnabled && seasonAt(seasonTime), this.elapsed)) this.syncFleet(traffic);
     if (this.seasonsEnabled) this.tracks.update(seasonTime, this.roadCrew && this.available[6] ? traffic.cars : []);
     this.crime.step(dt, this);
+    this.stepBreakdown(dt, traffic);
     this.stepReturns(traffic);
     const next = this.neighbourhood.step(dt, this.stops, traffic.cars, serves);
     if (next) this.request(next.place, next.variant);
@@ -331,7 +368,7 @@ export class Services {
 
       // Street maintenance can clear several stretches in a single sweep home.
       if (job.car != null) {
-        if (!this.returns.has(job.car)) {
+        if (!job.vehicle && !this.returns.has(job.car)) {
           job.car = null;
           job.cooldown = 5;
         }
@@ -341,19 +378,21 @@ export class Services {
         job.cooldown -= dt;
         continue;
       }
-      accumulate(job, dt, job.variant === 8 ? this.elapsed : seasonTime);
+      if (!job.vehicle) accumulate(job, dt, seasonTime);
       if (!job.amount) {
         if (job.driver != null) traffic.target(job.driver, null);
         job.driver = null;
         continue;
       }
       if (job.driver == null && busy) this.assign(job, traffic, busy);
-      const car = traffic.cars.find(c => this.fleet.home(c.id) && onLane(c) && serves(c.variant, job.variant) && job.near(c));
+      const car = traffic.cars.find(c => !c.breakdown && this.fleet.home(c.id) && onLane(c) &&
+        serves(c.variant, job.variant) && job.near(c));
       if (!car) continue;
       if (job.driver != null) traffic.target(job.driver, null);
       job.driver = null;
       job.car = car.id;
       job.amount = 0;
+      if (job.vehicle) traffic.hold(car.id, job.help());
       if (this.returns.has(car.id)) continue;
       // A closer job can lie on the planned route. Release the old
       // assignment before setting a new goal for this same vehicle.
@@ -362,7 +401,6 @@ export class Services {
         other.driver = null;
         traffic.target(car.id, null);
       }
-      if (job.variant === 8) traffic.hold(car.id, 1.25);
       this.returnHome(car, job.variant, traffic);
       if (!this.returns.has(car.id)) this.completed++;
     }

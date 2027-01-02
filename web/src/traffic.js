@@ -1,7 +1,9 @@
 // Fixed-step traffic simulation on a directed lane graph.
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
 import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
-import { GETAWAY, escapeTurn, manoeuvre, yieldSpeed } from './getaway.js';
+import { GETAWAY, escapeTurn, manoeuvre } from './getaway.js';
+import { yieldSpeed } from './lane-change.js';
+import { canBreakDown, passBreakdown, queueGap, reservedByPass } from './breakdown-traffic.js';
 import { structureJoins } from './road-joins.js';
 import { structureGrade } from './structures.js';
 import { RailTraffic } from './rail-traffic.js';
@@ -317,6 +319,7 @@ function blocker(driver, traffic) {
   const candidate = driver.proposed;
   for (const other of traffic) {
     if (other === driver || (!onLane(other) && !other.ramp)) continue;
+    if (other.pass?.bypass && reservedByPass(other.pass, candidate[1])) return other;
     const dx = other.occupied[1].x - candidate[1].x,
       dz = other.occupied[1].z - candidate[1].z;
     if (dx * dx + dz * dz > 20) continue;
@@ -390,6 +393,10 @@ function speedFor(driver, traffic, time) {
     if (ahead <= 0 || ahead >= 4.2 || Math.abs(dx * p.dz - dz * p.dx) > 0.5) continue;
     if (q.dx * p.dx + q.dz * p.dz <= 0.92) continue;
     if (Math.abs((p.grade?.height ?? 0) - (q.grade?.height ?? 0)) >= 1) continue;
+    if (other.pose.breakdown) {
+      speed = Math.min(speed, Math.max(0, 3 * (ahead - queueGap)));
+      continue;
+    }
     // Hang back just enough to swing out past slower traffic.
     if (!driver.pass && (driver.pose.chasing || driver.path.getaway) && p.road === q.road &&
         !other.path.getaway && !other.pose.chasing && !p.uTurn && !q.uTurn && ahead < 2.45)
@@ -432,6 +439,25 @@ export class Traffic {
     for (const road of this.roads) road.to.signal = active.has(road.to.id);
   }
 
+  startBreakdown(random = Math.random) {
+    if (this.broken) return null;
+    const ready = this.drivers.filter(d => canBreakDown(d, this));
+    if (!ready.length) return null;
+    const driver = ready[Math.floor(random() * ready.length)];
+    const { road } = driver.occupied[1];
+    this.broken = driver;
+    driver.speed = driver.wait = 0;
+    driver.pose.breakdown = { age: 0, inner: road.lane < road.count - 1 };
+    return driver.pose;
+  }
+
+  endBreakdown(pose) {
+    if (this.broken && this.broken.pose === pose) {
+      delete pose.breakdown;
+      this.broken = null;
+    }
+  }
+
   // Car edits keep every other driver's exact position, speed and planned turns.
   add({ id, variant, x, z, deck }, depot) {
     if (![id, x, z].every(Number.isFinite) || this.cars.some((c) => c.id === id)) return false;
@@ -462,6 +488,7 @@ export class Traffic {
     const before = { x: driver.pose.x, z: driver.pose.z };
     Object.assign(driver.pose, { x, z });
     if (this.place(driver, deck)) {
+      this.endBreakdown(driver.pose);
       driver.holdTicks = 0;
       return true;
     }
@@ -472,6 +499,7 @@ export class Traffic {
   remove(id) {
     const index = this.cars.findIndex((c) => c.id === id);
     if (index < 0) return false;
+    this.endBreakdown(this.cars[index]);
     this.shuttles.remove(this.drivers[index]);
     this.garages.remove(this.drivers[index]);
     this.drivers[index].pass = null;
@@ -516,7 +544,7 @@ export class Traffic {
   turnAfter(car, target) {
     const driver = this.drivers.find(d => d.pose === car);
     const suspect = this.drivers.find(d => d.pose === target);
-    if (!driver || !suspect || driver.pass || driver.holdTicks || !onLane(driver) || !onLane(suspect)) return false;
+    if (!driver || !suspect || car.breakdown || driver.pass || driver.holdTicks || !onLane(driver) || !onLane(suspect)) return false;
     const p = driver.occupied[1], q = suspect.occupied[1];
     const road = p.road;
     if (p.edge.structure || q.edge.structure || p.uTurn || q.uTurn || driver.path.samples[1]?.uTurn ||
@@ -565,7 +593,8 @@ export class Traffic {
   hold(id, seconds) {
     if (!Number.isFinite(seconds) || seconds <= 0) return false;
     const driver = this.drivers.find((d) => d.pose.id === id);
-    if (!driver || !onLane(driver)) return false;
+    // A drive-by pickup must not stop a vehicle in the oncoming lane.
+    if (!driver || !onLane(driver) || driver.pass?.bypass) return false;
     driver.holdTicks = Math.max(driver.holdTicks, Math.ceil(seconds / TICK));
     driver.speed = driver.wait = 0;
     return true;
@@ -630,7 +659,10 @@ export class Traffic {
     driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761, previous?.route,
       driver.pose.variant === GETAWAY ? (previous?.getaway ?? {}) : null);
     preview(driver, 0);
-    if (this.rail.blocked(driver.proposed[1]) || blocker(driver, this.drivers)) {
+    const stopped = this.broken?.occupied[1], p = driver.proposed[1];
+    const behind = stopped && (stopped.x - p.x) * stopped.dx + (stopped.z - p.z) * stopped.dz;
+    if ((driver !== this.broken && stopped && stopped.road === p.road && behind > 0 && behind < queueGap) ||
+        this.rail.blocked(p) || blocker(driver, this.drivers)) {
       driver.path = previous;
       return false;
     }
@@ -652,7 +684,7 @@ export class Traffic {
       this.shuttles.step(TICK, this);
       this.garages.step(TICK, this);
       for (const driver of this.drivers) {
-        if (!onLane(driver)) continue;
+        if (!onLane(driver) || driver.pose.breakdown) continue;
         driver.cruise = driver.pose.chasing ? 5.55 : driver.normalCruise;
         if (driver.holdTicks > 0) {
           driver.holdTicks--;
@@ -676,6 +708,7 @@ export class Traffic {
           driver.pass = null;
           driver.checkAt = this.ticks + 9;
         }
+        if (!driver.pass && this.broken) passBreakdown(driver, this.broken, this);
         if (!driver.pass && (driver.path.getaway || driver.pose.chasing)) manoeuvre(driver, this);
         const stop = Math.min(driver.path.stopDistance(this.time), this.rail.stopDistance(driver.occupied[1]),
           driver.path.road.port != null ? driver.path.limit - driver.path.at : Infinity);

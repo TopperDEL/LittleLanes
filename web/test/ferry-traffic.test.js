@@ -117,7 +117,7 @@ test('a fire engine rides the ferry to a request and back to its station', () =>
   const { town, traffic } = crossing([]);
   const fire = { id: 'fire', type: 'house', x: 12, z: 2.6 };
   town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: -12, z: 2.6 });
-  const jobs = new Services({ spontaneous: false });
+  const jobs = new Services({ roadCrew: false, spontaneous: false });
   jobs.sync(town, traffic);
   const [car] = traffic.cars;
   const near = access(town, fire);
