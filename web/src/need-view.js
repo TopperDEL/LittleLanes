@@ -1,3 +1,4 @@
+import { appearance, addHair, addGlasses } from './appearance.js';
 import { successDuration } from './needs.js';
 import * as T from 'three';
 import { stop } from './depots.js';
@@ -83,27 +84,34 @@ function bubble(g, kind, { box, round, leaves }) {
   }
 }
 
-function roadside(g, variant, kit) {
+function roadside(g, variant, kit, seed) {
   // The models from old saves can briefly reappear as sidewalk vignettes.
   if (variant !== 9) {
     if (variant === 12) supplies(g, variant, kit);
-    else stop(g, variant, kit);
+    else stop(g, variant, kit, seed);
     g.scale.setScalar(0.73);
     return;
   }
   const { box, round, leaves } = kit;
+  const look = appearance(seed);
   for (const s of sides) {
     box(g, ink, s * 0.083, 0.099, 0, 0.106, 0.197, 0.142);
     box(g, paper, s * 0.083, 0.047, 0.031, 0.128, 0.094, 0.205);
     const y = s < 0 ? 0.3 : 0.474;
-    round(g, mint, s * 0.213, y, 0, 0.068, 0.249).rotation.z = -0.7;
-    leaves(g, 0xc77a4b, s * 0.305, 2 * y - 0.383, 0, 0.139, 0.16, 0.146, 1);
+    round(g, look.shirt, s * 0.213, y, 0, 0.068, 0.249).rotation.z = -0.7;
+    leaves(g, look.skin, s * 0.305, 2 * y - 0.383, 0, 0.139, 0.16, 0.146, 1);
   }
-  round(g, mint, 0, 0.313, 0, 0.178, 0.338, 0.8);
-  leaves(g, 0xc77a4b, 0, 0.628, 0, 0.443, 0.46, 0.43, 1);
+  round(g, look.shirt, 0, 0.313, 0, 0.178, 0.338, 0.8);
+  leaves(g, look.skin, 0, 0.628, 0, 0.443, 0.46, 0.43, 1);
   for (const s of sides) leaves(g, ink, s * 0.08, 0.629, 0.19, 0.053, 0.061, 0.044);
-  round(g, gold, 0, 0.797, 0, 0.228, 0.18, 0.656);
-  round(g, gold, 0, 0.719, 0.139, 0.209, 0.041);
+  round(g, look.accent, 0, 0.271, 0, 0.174, 0.06, 0.98);
+  const cap = look.index % 3 === 0;
+  addHair(g, kit, look, 0, 0.628, 0, 0.443, 0.46, 0.43, cap);
+  addGlasses(g, kit, look, 0, 0.629, 0.218, 0.443);
+  if (cap) {
+    round(g, look.accent, 0, 0.797, 0, 0.228, 0.18, 0.656);
+    round(g, look.accent, 0, 0.719, 0.139, 0.209, 0.041);
+  }
 }
 
 // Face each eye even in a rotated XR space. Only the marker turns, the
@@ -123,7 +131,16 @@ export function needView(world, batch, parts) {
   // separate fade materials up front so XR room occlusion still applies.
   const fades = Array.from({ length: 3 }, () =>
     [paperPaint, toyPaint].map(paint => Object.assign(paint.clone(), { transparent: true })));
-  const templates = new Map(), active = new Map();
+  const templates = new Map(), active = new Map(), residents = new WeakMap();
+  let nextResident = 56;
+  function figure(job) {
+    // A repeat request at the same address may be from another person.
+    // Preserve the actor when a preview temporarily hides the streets.
+    if (!residents.has(job)) residents.set(job, nextResident++);
+    const group = new T.Group();
+    roadside(group, job.variant, parts, residents.get(job));
+    return batch(group).geometry;
+  }
   function geometry(kind, curbVariant) {
     const key = curbVariant == null ? kind : 'prop-' + kind;
     if (!templates.has(key)) {
@@ -141,18 +158,20 @@ export function needView(world, batch, parts) {
     sign.onBeforeRender = faceViewer;
     world.add(sign);
     let prop;
+    const customer = job.curb && (kind === 'bus' || kind === 'ice');
     if (job.curb) {
-      prop = new T.Mesh(geometry(kind, job.variant), toyPaint);
+      prop = new T.Mesh(customer ? figure(job) : geometry(kind, job.variant), toyPaint);
       prop.name = 'curb-' + kind;
       prop.castShadow = prop.receiveShadow = true;
       world.add(prop);
     }
-    return { sign, prop, kind, age: 0, reward: null };
+    return { sign, prop, customer, kind, age: 0, reward: null };
   }
 
   function remove(entry, key) {
     entry.sign.removeFromParent();
     entry.prop?.removeFromParent();
+    if (entry.customer) entry.prop.geometry.dispose();
     active.delete(key);
   }
 

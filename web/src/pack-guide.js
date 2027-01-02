@@ -38,7 +38,7 @@ export const packGuide = {
   },
   'road-crew': {
     title: 'Straßenpflege',
-    content: 'Pannen mit Warnblinker und Warndreieck. Betriebshof mit Abschlepper, Kehrmaschine und Räumwagen.',
+    content: 'Pannen, Warndreiecke und kleine Blechschäden. Betriebshof mit Abschlepper, Kehrmaschine und Räumwagen.',
     how: 'Baue den Betriebshof an eine Straße. Der Abschlepper hilft bei Pannen. Mit „Jahreszeiten“ fährt im Herbst die Kehrmaschine und im Winter der Räumwagen.',
   },
   construction: {

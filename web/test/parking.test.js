@@ -217,7 +217,8 @@ test('a fire is dealt with immediately and the return to the station survives pa
   const near = access(town, fire);
   const job = jobs.request({ ...fire, at: near.at, near }, 0);
   let parked = false, returned = false;
-  for (let i = 0; i < 36 * 60; i++) {
+  // Allow for braking into the call and depot, and leaving the lift from rest.
+  for (let i = 0; i < 38 * 60; i++) {
     traffic.update(1 / 60);
     jobs.step(1 / 60, traffic);
     if (car.parking != null) {

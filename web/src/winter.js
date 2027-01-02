@@ -1,3 +1,5 @@
+import { appearance, addHair, addGlasses } from './appearance.js';
+import { figureBatches } from './figure-batches.js';
 import { heightAt } from './terrain.js';
 import * as T from 'three';
 import { clamp } from './map.js';
@@ -148,24 +150,27 @@ function sled(g, { box, round }, season) {
   box(g, red, 0, 0.16, 0, 0.422, 0.066, 0.446);
 }
 
-function rider(g, { box, leaves, round }, season) {
-  const winter = season === 'winter';
-  const coat = 0xff6d21, skin = 0xffbc8e;
+function rider(g, parts, season, seed = 0) {
+  const { box, leaves, round } = parts;
+  const winter = season === 'winter', look = appearance(seed + 80);
+  const { skin, shirt: coat, accent } = look;
   for (const s of sides) {
     leaves(g, coat, s * 0.149, 0.41, 0.018, 0.126, 0.142, 0.262, 1).rotation.x = 0.464;
-    leaves(g, mint, s * 0.162, 0.361, 0.146, 0.124, 0.119, 0.135, 1);
+    leaves(g, winter ? accent : skin, s * 0.162, 0.361, 0.146, 0.124, 0.119, 0.135, 1);
   }
   leaves(g, coat, 0, 0.373, -0.057, 0.34, 0.404, 0.295, 1);
-  round(g, mint, 0, 0.518, -0.048, 0.169, 0.077);
-  if (winter) box(g, mint, 0, 0.504, -0.236, 0.109, 0.049, 0.296).rotation.x = 0.23;
+  round(g, accent, 0, 0.518, -0.048, 0.169, 0.077);
+  if (winter) box(g, accent, 0, 0.504, -0.236, 0.109, 0.049, 0.296).rotation.x = 0.23;
   leaves(g, skin, 0, 0.685, -0.033, 0.424, 0.407, 0.441, 2);
   for (const s of sides) {
     leaves(g, navy, s * 0.076, 0.693, 0.166, 0.042, 0.06, 0.036, 1);
     leaves(g, red, s * 0.122, 0.625, 0.132, 0.056, 0.036, 0.022);
     box(g, bark, s * 0.024, 0.614, 0.168, 0.052, 0.014, 0.018).rotation.z = s * 0.442;
   }
-  leaves(g, red, 0, 0.805, -0.044, 0.461, 0.309, 0.466, 1);
-  round(g, gold, 0, 0.775, -0.043, 0.232, 0.074, 0.99);
+  addHair(g, parts, look, 0, 0.685, -0.033, 0.424, 0.407, 0.441, true);
+  addGlasses(g, parts, look, 0, 0.693, 0.194, 0.424);
+  leaves(g, coat, 0, 0.805, -0.044, 0.461, 0.309, 0.466, 1);
+  round(g, accent, 0, 0.775, -0.043, 0.232, 0.074, 0.99);
   if (winter) leaves(g, snow, 0.061, 0.961, -0.079, 0.149, 0.149, 0.149, 1);
 }
 
@@ -349,6 +354,7 @@ export function winterView(world, batch, kit) {
   const glow = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const templates = new Map(), meshes = new Map(), pose = new T.Object3D();
   const hinge = new T.Matrix4(), lean = new T.Matrix4();
+  const riders = figureBatches(world, batch, 'winter-rider', (g, seed, season) => rider(g, kit, season, seed));
   // The same renderer shows both the player's layout and temporary trials.
   // Service sessions survive layout edits. A trial's state can be collected
   // as soon as the game drops that session, without touching the real one.
@@ -426,11 +432,9 @@ export function winterView(world, batch, kit) {
     // keep looking ahead on the descent and on the uphill conveyor.
     hinge.makeTranslation(0, 0.25, -0.057).multiply(lean.makeRotationX(-0.74 * sled.tilt));
     hinge.multiply(lean.makeTranslation(0, -0.25, 0.057));
-    const riders = meshes.get('rider');
-    riders.instanceMatrix.needsUpdate = true;
     hills.forEach((item, i) => {
       put('sled', i, item, sled.x, sled.y, sled.z, sled.yaw, sled.tilt);
-      riders.setMatrixAt(i, pose.matrix.multiply(hinge));
+      riders.put(item, pose.matrix.multiply(hinge));
       for (let j = 0; j < slats; j++) {
         const u = ((j + 0.5) / slats + sled.up) % 1;
         const z = half * (1 - 2 * u);
@@ -454,7 +458,7 @@ export function winterView(world, batch, kit) {
     lit.forEach((item, i) => put('lights', i, item));
     const hills = groups[0].length, look = season === 'winter' ? 'winter' : 'summer';
     resize('sled', sled, hills, look);
-    resize('rider', rider, hills, look);
+    riders.sync(groups[0], look);
     resize('slat', slat, hills * slats);
     resize('credit', credit, hills * 3, '', true);
   }
@@ -463,7 +467,9 @@ export function winterView(world, batch, kit) {
     if (Number.isFinite(seconds)) setClock(seconds, session);
     groups = names.map(() => []);
     for (const item of town.items) {
-      if (item.type === 'winter') groups[item.variant].push({ ...item, elevation: heightAt(town, item) });
+      if (item.type !== 'winter') continue;
+      const items = groups[item.variant];
+      items.push({ ...item, elevation: heightAt(town, item), look: (item.id ?? items.length) % 16 });
     }
     showSeason();
     draw();

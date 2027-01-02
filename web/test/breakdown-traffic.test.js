@@ -26,8 +26,19 @@ function street(cars, settings, end = 40) {
   return { town, traffic, stopped, run };
 }
 
-test('every road vehicle can stop on its own route, retain its identity and resume from rest', () => {
+test('the tow truck stays available even as the last or only eligible vehicle', () => {
+  const town = blank();
+  addPath(town, [point(-20, 0), point(20, 0)]);
+  const traffic = new Traffic(town, [{ id: 1, variant: 19, x: -9, z: 0.42 }]);
+  assert.equal(traffic.startBreakdown(() => 0), null);
+  traffic.add({ id: 2, variant: 4, x: 0, z: 0.42 });
+  assert.equal(traffic.startBreakdown(() => 0), traffic.cars[1]);
+  assert.ok(!traffic.cars[0].breakdown);
+});
+
+test('every other road vehicle can stop on its own route, retain its identity and resume from rest', () => {
   for (let variant = 0; variant <= GETAWAY; variant++) {
+    if (variant === 19) continue;
     const { traffic, town, stopped, run } = street([[0, -0.42, variant]]);
     const { path } = traffic.drivers[0], saved = structuredClone(town);
     const at = point(stopped.x, stopped.z);

@@ -1,7 +1,8 @@
 import * as T from 'three';
+import { addGlasses, addHair, appearance } from './appearance.js';
 
 const ink = 0x141727, navy = 0x273049, white = 0xfff9e9, red = 0xf03936, gold = 0xffc328;
-const blue = 0x156adc, skin = 0xffbb87, leather = 0x874325, canvas = 0xdf9c50;
+const blue = 0x156adc, leather = 0x874325, canvas = 0xdf9c50;
 const sides = [-1, 1];
 
 // Match the eight-point badge on the police station.
@@ -11,10 +12,13 @@ function badge(g, box, x, y, z, size) {
   box(g, blue, x, y, z + 0.008, size * 0.44, size * 0.44, 0.008, 0.003);
 }
 
-function face(g, { box, leaves, round }, officer) {
+function face(g, parts, officer, look) {
+  const { box, leaves, round } = parts;
+  const { skin } = look;
+  addHair(g, parts, look, 0, 0, 0, 0.412, 0.37, 0.383, true);
   leaves(g, skin, 0, 0, 0, 0.412, 0.37, 0.383, 2);
   if (officer) {
-    leaves(g, 0x673c33, 0, 0.003, -0.07, 0.414, 0.323, 0.29, 1);
+    addGlasses(g, parts, look, 0, 0.013, 0.192, 0.412);
     round(g, navy, 0, 0.12, 0, 0.205, 0.084, 1.06, 18);
     round(g, blue, 0, 0.19, 0.015, 0.238, 0.082, 0.95, 18);
     leaves(g, ink, 0, 0.091, 0.145, 0.383, 0.045, 0.219, 1);
@@ -23,8 +27,8 @@ function face(g, { box, leaves, round }, officer) {
   } else {
     round(g, ink, 0, 0.019, 0, 0.207, 0.064, 1, 18).scale.z = 0.195;
     leaves(g, red, -0.02, 0.128, -0.012, 0.444, 0.257, 0.414, 2);
-    leaves(g, 0xd42837, -0.023, 0.248, -0.018, 0.085, 0.047, 0.089, 1);
-    round(g, 0xd42837, 0, 0.112, 0, 0.229, 0.073, 0.976, 20).scale.z = 0.218;
+    leaves(g, look.accent, -0.023, 0.248, -0.018, 0.085, 0.047, 0.089, 1);
+    round(g, look.accent, 0, 0.112, 0, 0.229, 0.073, 0.976, 20).scale.z = 0.218;
     box(g, white, -0.119, 0.111, 0.188, 0.041, 0.045, 0.01).rotation.y = -0.576;
   }
   for (const s of sides) {
@@ -37,7 +41,7 @@ function face(g, { box, leaves, round }, officer) {
     leaves(g, ink, x * 0.91, 0.015, z + 0.018, 0.065, 0.076, 0.039, 1);
     leaves(g, 0xffffff, x * 0.91 - 0.011, 0.031, z + 0.035, 0.021, 0.023, 0.013);
   }
-  leaves(g, 0xf68963, 0, -0.046, 0.19, 0.085, 0.068, 0.076, 1);
+  leaves(g, look.nose, 0, -0.046, 0.19, 0.085, 0.068, 0.076, 1);
   // A crooked little grin.
   box(g, leather, 0.012, -0.1, 0.157, 0.076, 0.017, 0.013, 0.006).rotation.z = 0.06;
   box(g, leather, 0.057, -0.09, 0.155, 0.034, 0.015, 0.013, 0.006).rotation.z = 0.83;
@@ -81,11 +85,11 @@ function sack(g, { box, round, leaves }, full) {
   }
 }
 
-function figure(root, batch, parts, officer) {
+function figure(root, batch, parts, officer, look) {
   const { group, round, leaves, box } = parts;
   function bake(draw) {
     const g = new T.Group();
-    draw(g, parts, officer);
+    draw(g, parts, officer, look);
     return batch(g);
   }
   // Both sides use one draw per moving part. The head turns independently
@@ -117,8 +121,8 @@ function figure(root, batch, parts, officer) {
     leaves(g, officer ? blue : white, 0, -0.048, 0, 0.11, 0.181, 0.112, 1);
     round(g, officer ? 0xd7e936 : navy, 0, -0.056, 0, 0.056, 0.039);
     box(g, officer ? blue : navy, 0, -0.118, 0.043, 0.092, 0.096, 0.152, 0.041);
-    leaves(g, officer ? skin : ink, 0, -0.115, 0.134, 0.113, 0.12, 0.119, 1);
-    leaves(g, officer ? skin : ink, 0, -0.077, 0.108, 0.072, 0.078, 0.074);
+    leaves(g, officer ? look.skin : ink, 0, -0.115, 0.134, 0.113, 0.12, 0.119, 1);
+    leaves(g, officer ? look.skin : ink, 0, -0.077, 0.108, 0.072, 0.078, 0.074);
   });
   const legs = limbs(root, g => leaves(g, navy, 0, -0.06, 0, 0.12, 0.198, 0.121, 1), 4);
   const boots = limbs(root, g => {
@@ -180,11 +184,20 @@ export function thiefView(world, batch, parts) {
     root.name = officer ? 'officer' : 'thief';
     root.visible = false;
     world.add(root);
-    let pose;
-    return actor => {
+    let pose, previous;
+    return (actor, seed) => {
       root.visible = !!actor && actor.phase !== 'inside' && actor.scale !== 0;
       if (!root.visible) return;
-      pose ??= figure(root, batch, parts, officer);
+      const look = appearance(seed);
+      if (look !== previous) {
+        root.traverse(o => {
+          if (o.isInstancedMesh) o.dispose();
+          if (o.isMesh) o.geometry.dispose();
+        });
+        root.clear();
+        pose = figure(root, batch, parts, officer, look);
+        previous = look;
+      }
       root.position.set(actor.x, actor.y ?? 0, actor.z);
       root.rotation.y = actor.yaw ?? 0;
       root.scale.setScalar(actor.scale ?? 1);
@@ -194,9 +207,9 @@ export function thiefView(world, batch, parts) {
   const suspect = person(false), officer = person(true);
   // Every mesh uses the existing batched paint registered for room depth.
   return {
-    show(thief, cop) {
-      suspect(thief);
-      officer(cop);
+    show(thief, cop, seed = 0) {
+      suspect(thief, seed);
+      officer(cop, seed + 37);
     },
     materials: [],
   };

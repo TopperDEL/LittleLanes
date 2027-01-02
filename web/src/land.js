@@ -20,7 +20,9 @@ import { breakdownView } from './breakdown-view.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
 import { animalView } from './animal-view.js';
-import { chaseLights, getawayCar } from './chase-view.js';
+import { accidentView } from './accident-view.js';
+import { indicators } from './indicators.js';
+import { chaseLights, getawayGeometry } from './chase-view.js';
 import { thiefView } from './thief-view.js';
 import { Wildlife, isAnimal } from './wildlife.js';
 import { celebrations } from './celebrations.js';
@@ -616,6 +618,7 @@ export function landscape(world, sun, carPaint = paint) {
   let groundTown;
   const cheers = celebrations(world, batch, parts);
   const roadside = breakdownView(world, batch, parts);
+  const damage = accidentView(world, batch, parts);
   const people = thiefView(world, batch, parts), sirens = chaseLights(world);
   const wildlife = new Wildlife(), herd = animalView(world, batch, wildlife);
   function showAnimals(liftedId) {
@@ -896,7 +899,8 @@ export function landscape(world, sun, carPaint = paint) {
   // The fleet can change mid-frame when a depot exit clears, a building
   // is finished or the season turns. Both XR and the tour share this view.
   const motorPool = new Map(), vehicles = new Map();
-  let shownTraffic, revision, parkedGetaway, loadedGetaway;
+  const getaway = getawayGeometry(batch, parts), blinkers = indicators(world);
+  let shownTraffic, revision;
   function showTraffic(traffic, play = () => {}, liftedCar) {
     if (shownTraffic !== traffic || revision !== traffic.revision) {
       shownTraffic = traffic;
@@ -920,38 +924,25 @@ export function landscape(world, sun, carPaint = paint) {
       }
     }
     const scene = session?.crime?.traffic === traffic ? session.crime.scene : null;
-    people.show(scene?.prisoner ?? scene?.thief, scene?.officer);
+    people.show(scene?.prisoner ?? scene?.thief, scene?.officer, scene?.look);
+    blinkers.show(traffic, liftedCar);
     sirens.show(traffic.cars, traffic.time, liftedCar);
     const outside = roadside.show(traffic.cars, liftedCar);
     for (const [car, mesh] of vehicles) {
-      if (car === scene?.car) {
-        // The driver and loot travel with the runner until they get in.
-        if (!parkedGetaway) {
-          const empty = new T.Group();
-          getawayCar(empty, parts, false);
-          parkedGetaway = batch(empty).geometry;
-        }
-        // A stranded robber keeps the loot in the open car while setting up the triangle.
-        if (outside === car && !loadedGetaway) {
-          const loaded = new T.Group();
-          getawayCar(loaded, parts, false, true);
-          loadedGetaway = batch(loaded).geometry;
-        }
-        mesh.geometry = scene.thief || scene.prisoner ? parkedGetaway :
-          outside === car ? loadedGetaway : motorPool.get(car.variant).geometry;
-      }
+      if (car === scene?.car) mesh.geometry = getaway(scene, outside === car);
       mesh.scale.setScalar(car.scale ?? 1);
       mesh.visible = !car.hidden && car.id !== liftedCar;
       mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
       mesh.rotation.set(car.pitch ?? 0, car.yaw, 0, 'YXZ');
     }
+    damage(traffic.accident, vehicles, liftedCar);
     music.step(traffic.cars, traffic.time, play);
     garage.step(traffic.parking, traffic.time);
     railway.step(traffic.rail);
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
   const materials = [paint, herd.paint, roads.material, selection.material, shadows.material, weather.decks, ...wishes.materials,
-    ...people.materials, ...sirens.materials, ...roadside.materials, ...lighting.materials, ...signals.materials, ...water.materials,
+    ...people.materials, ...sirens.materials, ...blinkers.materials, ...roadside.materials, ...lighting.materials, ...signals.materials, ...water.materials,
     ...railway.materials, ...harbor.materials, ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials,
     ...snow.materials, ...trees.materials, ...meadows.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,

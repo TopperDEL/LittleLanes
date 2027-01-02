@@ -79,3 +79,33 @@ test('driver and triangle stay clear of both neighbouring lanes throughout an in
     }
   }
 });
+
+test('the driver walks forward to the planted triangle, picks it up and turns to carry it back to the door', () => {
+  for (const inner of [false, true]) {
+    const world = new Group(), view = breakdownView(world, batch, parts);
+    const show = t => view.show([{ ...car, breakdown: { age: 5 + t, remaining: 3 - t, inner } }]);
+    show(0);
+    const driver = world.getObjectByName('driver'), sign = world.getObjectByName('warning-triangle');
+    const before = driver.position.clone(), planted = sign.position.clone();
+    let towardSign = 0, towardCar = 0;
+    for (let frame = 1; frame <= 180; frame++) {
+      const t = frame / 60;
+      show(t);
+      const { x, z } = driver.position, yaw = driver.rotation.y;
+      const dx = x - before.x, dz = z - before.z;
+      if (Math.hypot(dx, dz) > 0.001) {
+        assert.ok(dx * Math.sin(yaw) + dz * Math.cos(yaw) > 0, 'forward motion at ' + t);
+        if (t <= 0.75) towardSign -= dz;
+        if (t >= 1.8) towardCar += dz;
+      }
+      before.copy(driver.position);
+      if (t < 0.75) assert.deepEqual(sign.position, planted);
+      if (t > 1.16 && t < 2.55) {
+        assert.ok(sign.position.y > 0.08);
+        assert.ok((sign.position.x - x) * Math.sin(yaw) + (sign.position.z - z) * Math.cos(yaw) > 0.1);
+      }
+    }
+    assert.ok(towardSign > 0.18 && towardCar > 0.95);
+    assert.ok(!driver.visible && !sign.visible);
+  }
+});

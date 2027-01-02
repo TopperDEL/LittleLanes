@@ -5,6 +5,7 @@ import { Neighbourhood, successDuration } from './needs.js';
 import { distance, nearest, radius, roadWidth } from './map.js';
 import { accumulate, streetEvents, StreetTracks, towCall } from './street-events.js';
 
+import { startAccident } from './accidents.js';
 import { Crime } from './crime.js';
 import { CargoDeliveries } from './cargo-deliveries.js';
 import { buildHeight } from './build-site.js';
@@ -69,6 +70,8 @@ export class Services {
     if (this.crime?.scene) this.crime.stop();
     this.crime = new Crime(this.random);
     this.stops?.get('breakdown')?.end();
+    this.traffic?.accident?.cancel();
+    this.nextAccident = 54;
     this.nextBreakdown = 24;
     this.cancelTrips();
     this.elapsed = this.summerSeconds = this.retry = 0;
@@ -96,9 +99,11 @@ export class Services {
   }
 
   sync(town, traffic) {
+    if (traffic !== this.traffic || !this.available[8] || !this.roadCrew) this.traffic?.accident?.cancel();
     // A changed street can make a previously valid turn impossible. Match
     // requests to the new scenery, then plan again from the current poses.
     this.cancelTrips();
+    this.traffic = traffic;
     this.retry = 0;
     const old = this.stops;
     this.stops = new Map();
@@ -212,7 +217,8 @@ export class Services {
         driver = car.id;
       }
     }
-    if (driver == null || (best > 0 && !traffic.target(driver, job.at ?? job))) return;
+    const stopRadius = job.need || job.vehicle ? 0.85 : 0;
+    if (driver == null || (best > 0 && !traffic.target(driver, job.at ?? job, stopRadius))) return;
     this.returns.delete(driver);
     busy.add(driver);
     job.driver = driver;
@@ -221,7 +227,7 @@ export class Services {
 
   returnHome(car, variant, traffic) {
     const depot = this.fleet.home(car.id);
-    if (!depot || !traffic.target(car.id, depot.at)) return;
+    if (!depot || !traffic.target(car.id, depot.at, 0.85)) return;
     this.returns.set(car.id, { depot, variant, until: this.elapsed + 75, departed: !depot.near(car) });
   }
 
@@ -234,7 +240,7 @@ export class Services {
         if (!depot.near(car)) trip.departed = true;
         if (!trip.replan || !onLane(car)) continue;
         trip.replan = false;
-        if (traffic.target(id, depot.at)) continue;
+        if (traffic.target(id, depot.at, 0.85)) continue;
       }
       this.returns.delete(id);
       traffic.target(id, null);
@@ -297,8 +303,18 @@ export class Services {
     }
   }
 
+  stepAccident(dt, traffic) {
+    if (!this.spontaneous || !this.roadCrew || !this.available[8] || traffic.cars.length < 2 ||
+        traffic.accident || traffic.broken) return;
+    this.nextAccident -= dt;
+    if (this.nextAccident > 0) return;
+    // Keep the street quiet for a while after each incident. If no pair
+    // is in range, check the routes again in a quarter of a second.
+    this.nextAccident = startAccident(traffic, this.random) ? 95 + 40 * this.random() : 0.25;
+  }
+
   stepBreakdown(dt, traffic) {
-    if (!this.roadCrew || !this.available[8]) return;
+    if (!this.roadCrew || !this.available[8] || traffic.accident) return;
     // A town can stay empty for a long time. Give the first car time to drive.
     if (traffic.cars.length) this.nextBreakdown -= dt;
     const call = this.stops.get('breakdown');
@@ -336,6 +352,7 @@ export class Services {
     if (this.seasonsEnabled) this.tracks.update(seasonTime, this.roadCrew && this.available[6] ? traffic.cars : []);
     this.crime.step(dt, this);
     this.stepBreakdown(dt, traffic);
+    this.stepAccident(dt, traffic);
     this.stepReturns(traffic);
     const next = this.neighbourhood.step(dt, this.stops, traffic.cars, serves);
     if (next) this.request(next.place, next.variant);

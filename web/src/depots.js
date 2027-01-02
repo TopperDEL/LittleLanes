@@ -1,3 +1,4 @@
+import { appearance, addHair, addGlasses } from './appearance.js';
 // One station and one destination per service, in matching save-file order.
 const cream = 0xfff3d9,
   white = 0xfcfbef,
@@ -224,11 +225,20 @@ function mailbox(g, kit, load) {
   envelope(load, 0, 0.853, 0.273, 0.52, kit).rotation.x = -0.884;
 }
 
-function busStop(g, kit, load) {
-  // A tiny waiting passenger with a yellow cap.
-  kit.round(load, 0x366acc, 0.198, 0.298, -0.164, 0.138, 0.439, 0.74, 8);
-  kit.leaves(load, 0xbf7449, 0.198, 0.611, -0.164, 0.296, 0.319, 0.296, 1);
-  kit.round(load, gold, 0.198, 0.737, -0.145, 0.165, 0.089, 0.72, 10);
+function busStop(g, kit, load, seed = 0) {
+  const look = appearance(seed + 192);
+  const { round, leaves, box } = kit;
+  const person = kit.group(load, 0.198, 0, -0.164);
+  round(person, look.shirt, 0, 0.298, 0, 0.138, 0.439, 0.74, 8);
+  round(person, look.accent, 0, 0.283, 0, 0.139, 0.056, 0.94, 8);
+  leaves(person, look.skin, 0, 0.611, 0, 0.296, 0.319, 0.296, 1);
+  addHair(person, kit, look, 0, 0.611, 0, 0.296, 0.319, 0.296);
+  addGlasses(person, kit, look, 0, 0.61, 0.15, 0.296);
+  for (const s of sides) {
+    leaves(person, slate, s * 0.052, 0.61, 0.136, 0.032, 0.045, 0.025);
+    box(person, look.shirt, s * 0.124, 0.376, 0, 0.067, 0.184, 0.085).rotation.z = 0.186 * s;
+    leaves(person, look.skin, s * 0.141, 0.275, 0, 0.089, 0.092, 0.091);
+  }
   busSign(g, -0.253, -0.164, kit);
   bench(g, 0.177, 0.156, 0.668, kit);
 }
@@ -243,11 +253,11 @@ export function depot(g, variant, kit) {
   build(g, kit);
 }
 
-export function stop(g, variant, kit) {
+export function stop(g, variant, kit, seed) {
   const build = destinations[variant];
   if (!build) throw new RangeError('Unknown destination: ' + variant);
   kit.round(g, variant === 0 ? 0xb79579 : 0xd7d5c6, 0, 0.04, 0, 0.622, 0.08, 1, 16);
   const load = kit.group(g, 0, 0, 0);
   load.name = 'load';
-  build(variant === 1 || variant === 2 ? load : g, kit, load);
+  build(variant === 1 || variant === 2 ? load : g, kit, load, seed);
 }

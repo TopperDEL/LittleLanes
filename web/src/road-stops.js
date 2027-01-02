@@ -1,3 +1,4 @@
+import { appearance, addHair, addGlasses } from './appearance.js';
 // Roadside scenery for the simulation and optional depots.
 const white = 0xfff9eb,
   ink = 0x253650,
@@ -46,12 +47,13 @@ function snow(g, { leaves, box, round }) {
   snowball(0, 1.269, 0, 0.162);
 }
 
-function customers(g, { group, box, leaves, round }, variant) {
+function customers(g, parts, variant) {
+  const { group, box, leaves, round } = parts;
   for (const side of sides) {
     const person = group(g, side * 0.209, 0.08, -side * 0.069);
     person.rotation.y = -side * 0.145;
-    const skin = side < 0 ? 0xb76945 : 0xffbe83;
-    const coat = side < 0 ? mint : pink;
+    const look = appearance(2 * variant + (side > 0 ? 1 : 0));
+    const { skin, shirt: coat, accent } = look;
     if (side > 0) person.scale.setScalar(0.82);
     for (const s of sides) {
       box(person, ink, s * 0.072, 0.13, 0, 0.101, 0.189, 0.12);
@@ -67,12 +69,13 @@ function customers(g, { group, box, leaves, round }, variant) {
       leaves(person, ink, s * 0.069, 0.621, 0.171, 0.042, 0.054, 0.029);
       box(person, ink, s * 0.024, 0.547, 0.176, 0.055, 0.018, 0.017).rotation.z = s * 0.42;
     }
-    if (side < 0) {
-      round(person, gold, 0, 0.779, 0, 0.186, 0.106, 0.697, 10);
-      box(person, gold, 0, 0.737, 0.143, 0.266, 0.031, 0.223);
-    } else {
-      leaves(person, 0x794329, 0, 0.716, -0.046, 0.391, 0.25, 0.399, 1);
-      leaves(person, 0x794329, 0.109, 0.826, -0.052, 0.203, 0.205, 0.204, 1);
+    round(person, accent, 0, 0.294, 0, 0.148, 0.049, 0.96, 9);
+    const cap = side < 0 && variant === 9;
+    addHair(person, parts, look, 0, 0.612, 0, 0.383, 0.416, 0.377, cap);
+    addGlasses(person, parts, look, 0, 0.621, 0.194, 0.383);
+    if (cap) {
+      round(person, accent, 0, 0.779, 0, 0.186, 0.106, 0.697, 10);
+      box(person, accent, 0, 0.737, 0.143, 0.266, 0.031, 0.223);
     }
   }
   // A scoop floats above the two customers. Tilt it towards the street

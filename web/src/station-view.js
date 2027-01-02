@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp } from './map.js';
+import { appearance, addHair, addGlasses } from './appearance.js';
 import { heightAt } from './terrain.js';
 
 const cream = 0xfff3d9, red = 0xe83930, gold = 0xffbc22, ink = 0x202c44,
@@ -83,20 +84,33 @@ function grab(g, { box }) {
   for (const s of sides) box(g, orange, 0, -0.019, s * 0.281, 0.438, 0.067, 0.079);
 }
 
-const coats = [red, 0x2483ed, gold], skin = [0xffc096, 0xad6040, 0xf6a569];
-
-function traveller(g, { box, leaves, round }, i) {
-  box(g, coats[i], 0, 0.189, 0, 0.165, 0.17, 0.128, 0.031);
-  box(g, navy, 0, 0.197, -0.081, 0.13, 0.133, 0.068);
-  box(g, cream, 0, 0.234, 0.013, 0.178, 0.035, 0.134);
-  leaves(g, skin[i], 0, 0.322, 0.012, 0.218, 0.205, 0.201, 1);
+// A single instance tint keeps the face and both hands the same colour.
+const white = 0xffffff;
+function traveller(g, { leaves }) {
+  leaves(g, white, 0, 0.322, 0.012, 0.218, 0.205, 0.201, 1);
   for (const s of sides) {
     leaves(g, ink, s * 0.038, 0.319, 0.097, 0.029, 0.041, 0.033);
-    round(g, coats[i], s * 0.097, 0.194, 0, 0.036, 0.103, 1, 6).rotation.z = 0.202 * s;
-    leaves(g, skin[i], s * 0.111, 0.131, 0.011, 0.069, 0.073, 0.076);
+    leaves(g, white, s * 0.111, 0.131, 0.011, 0.069, 0.073, 0.076);
   }
-  round(g, coats[i], 0, 0.4, 0.006, 0.109, 0.072, 0.814, 9);
-  box(g, coats[i], 0, 0.37, 0.097, 0.141, 0.021, 0.094);
+}
+
+function jacket(g, { box, round }) {
+  box(g, white, 0, 0.189, 0, 0.165, 0.17, 0.128, 0.031);
+  for (const s of sides)
+    round(g, white, s * 0.097, 0.194, 0, 0.036, 0.103, 1, 6).rotation.z = 0.202 * s;
+}
+
+function luggage(g, { box }) {
+  box(g, white, 0, 0.197, -0.081, 0.13, 0.133, 0.068);
+  box(g, white, 0, 0.234, 0.013, 0.178, 0.035, 0.134);
+}
+
+function hairstyle(g, parts, style) {
+  addHair(g, parts, { style, hair: white, accent: cream }, 0, 0.322, 0.012, 0.218, 0.205, 0.201);
+}
+
+function spectacles(g, parts) {
+  addGlasses(g, parts, { glasses: true }, 0, 0.319, 0.115, 0.218);
 }
 
 function leg(g, { box }) {
@@ -104,12 +118,16 @@ function leg(g, { box }) {
   box(g, ink, 0, -0.108, 0.015, 0.068, 0.047, 0.112);
 }
 
-function seated(g, { box, leaves }) {
+function seated(g, { leaves }) {
   for (const s of sides) {
-    leaves(g, 0xffc096, s * 0.361, 0.59, 0, 0.043, 0.121, 0.127);
-    box(g, gold, s * 0.365, 0.653, 0, 0.041, 0.045, 0.126);
-    box(g, red, s * 0.365, 0.524, 0, 0.038, 0.041, 0.134);
+    leaves(g, white, s * 0.361, 0.59, 0, 0.043, 0.121, 0.127, 1);
+    for (const side of sides)
+      leaves(g, ink, s * 0.381, 0.591, side * 0.023, 0.008, 0.022, 0.016);
   }
+}
+
+function seatedJacket(g, { box }) {
+  for (const s of sides) box(g, white, s * 0.365, 0.524, 0, 0.038, 0.041, 0.134);
 }
 
 function offset(p, x, z) {
@@ -121,12 +139,13 @@ export function stationView(world, batch, parts, railTop) {
   const root = new T.Group(), pose = new T.Object3D(), layers = new Map();
   root.name = 'station-life';
   world.add(root);
+  const tint = new T.Color(), manifests = new WeakMap(), queues = new WeakMap();
   let stations = [];
 
   // Pool by model, not by station. The busiest moment is the overlap
   // between passengers getting off and the next group still waiting.
-  function place(build, x, y, z, yaw, sx = 1, sy = 1, sz = 1, tilt = 0, style = 0) {
-    const name = build === traveller ? 'traveller-' + style : build.name;
+  function place(build, x, y, z, yaw, sx = 1, sy = 1, sz = 1, tilt = 0, style = 0, colour) {
+    const name = build === traveller ? 'traveller-' + style : build === hairstyle ? 'hair-' + style : build.name;
     let mesh = layers.get(name);
     if (!mesh || mesh.count === mesh.instanceMatrix.count) {
       let model = mesh;
@@ -141,8 +160,13 @@ export function stationView(world, batch, parts, railTop) {
       next.frustumCulled = false;
       next.instanceMatrix.setUsage(T.DynamicDrawUsage);
       next.count = mesh?.count ?? 0;
+      if (colour != null) {
+        const colours = new Float32Array(next.instanceMatrix.count * 3);
+        next.instanceColor = new T.InstancedBufferAttribute(colours, 3).setUsage(T.DynamicDrawUsage);
+      }
       if (mesh) {
         next.instanceMatrix.array.set(mesh.instanceMatrix.array);
+        if (mesh.instanceColor) next.instanceColor.array.set(mesh.instanceColor.array);
         root.remove(mesh);
         mesh.dispose();
       }
@@ -154,24 +178,67 @@ export function stationView(world, batch, parts, railTop) {
     pose.rotation.set(tilt, yaw, 0, 'YXZ');
     pose.scale.set(sx, sy, sz);
     pose.updateMatrix();
+    if (colour != null) mesh.setColorAt(mesh.count, tint.setHex(colour));
     mesh.setMatrixAt(mesh.count++, pose.matrix);
   }
 
-  function walk(i, from, to, t, y, yaw, time) {
+  function tintPart(model, x, y, z, yaw, colour, style = 0) {
+    place(model, x, y, z, yaw, 1, 1, 1, 0, style, colour);
+  }
+
+  function walk(i, from, to, t, y, yaw, time, look) {
     const walking = t > 0 && t < 1;
     const phase = i * 2.26 + time * (walking ? 15 : 2);
     const x = lerp(from.x, to.x, t), z = lerp(from.z, to.z, t);
     if (walking) yaw = Math.atan2(to.x - from.x, to.z - from.z);
     else yaw += Math.sin(phase) * 0.22;
     const stride = walking ? Math.sin(phase) * 0.69 : 0;
-    place(traveller, x, y + Math.abs(stride) * 0.028, z, yaw, 1, 1, 1, 0, i);
+    const lift = y + Math.abs(stride) * 0.028;
+    tintPart(traveller, x, lift, z, yaw, look.skin, i);
+    tintPart(jacket, x, lift, z, yaw, look.shirt);
+    tintPart(luggage, x, lift, z, yaw, look.accent);
+    tintPart(hairstyle, x, lift, z, yaw, look.hair, look.style);
+    if (look.glasses) place(spectacles, x, lift, z, yaw);
     for (const s of sides) {
       place(leg, x + Math.cos(yaw) * s * 0.042, y + 0.131, z - Math.sin(yaw) * s * 0.042,
         yaw, 1, 1, 1, stride * s);
     }
   }
 
-  function passengers(train, stop, time) {
+  function windowSeat(seat, yaw, look) {
+    tintPart(seated, seat.x, railTop, seat.z, yaw, look.skin);
+    tintPart(seatedJacket, seat.x, railTop, seat.z, yaw, look.shirt);
+    // Reuse the platform hair and glasses on both sides of the coach.
+    // The shallow window relief is scaled to the seated head dimensions.
+    const sx = 0.127 / 0.218, sy = 0.121 / 0.205, sz = 0.043 / 0.201;
+    const y = railTop + 0.59 - 0.322 * sy, side = 0.361 - 0.012 * sz;
+    for (const s of sides) {
+      const x = seat.x + s * side * Math.cos(yaw), z = seat.z - s * side * Math.sin(yaw);
+      const facing = yaw + s * Math.PI / 2;
+      place(hairstyle, x, y, z, facing, sx, sy, sz, 0, look.style, look.hair);
+      if (look.glasses) place(spectacles, x, y, z, facing, sx, sy, sz);
+    }
+  }
+
+  // Remember both groups throughout a visit. The passengers in the windows
+  // are the ones who just boarded, and get off in those same clothes.
+  function passengers(train, stop, time, platforms) {
+    let trip = manifests.get(train), cohort;
+    if (stop) {
+      cohort = platforms.get(stop.key);
+      if (!cohort) {
+        cohort = { seed: stop.seed, lastVisit: -Infinity };
+        platforms.set(stop.key, cohort);
+      }
+      if (train) {
+        if (trip?.visit !== train.visit) {
+          trip = { visit: train.visit, arriving: trip?.departing ?? 0, departing: cohort.seed };
+          manifests.set(train, trip);
+          cohort.seed = (cohort.seed + 23) & 255;
+        }
+        cohort.lastVisit = time;
+      }
+    }
     const cars = train?.cars, count = train?.passengers ?? 0;
     const progress = stop && train ? train.visit.progress : 0;
     for (let i = 0; i < 3; i++) {
@@ -179,26 +246,28 @@ export function stationView(world, batch, parts, railTop) {
       const alight = count ? clamp((progress - 0.04 - i * 0.066) / 0.313, 0, 1) : 0;
       const start = count ? 0.51 : 0.08;
       const board = clamp((progress - start - i * 0.073) / (0.811 - start), 0, 1);
+      const waiting = appearance((train ? trip?.departing ?? 0 : cohort.seed) + i);
+      const arriving = appearance((trip?.arriving ?? 0) + i);
       if (car && ((i < count && !alight) || board === 1)) {
         const seat = offset(car, 0, 0.377 - 0.251 * Math.floor(i / (cars.length - 1)));
-        place(seated, seat.x, railTop, seat.z, car.yaw);
+        windowSeat(seat, car.yaw, !stop || board === 1 ? waiting : arriving);
       }
       if (!stop || board === 1) continue;
       const { queue, entrance, yaw, y } = stop;
       if (!train) {
         // After departure the next travellers file out of the ticket office.
-        const arrive = clamp((time - stop.lastVisit - 0.48 - i * 0.56) / 0.76, 0, 1);
-        if (arrive) walk(i, entrance, queue[i], arrive, y + platform, yaw, time);
+        const arrive = clamp((time - cohort.lastVisit - 0.48 - i * 0.56) / 0.76, 0, 1);
+        if (arrive) walk(i, entrance, queue[i], arrive, y + platform, yaw, time, waiting);
         continue;
       }
-      if (!board) walk(i, queue[i], queue[i], 0, y + platform, yaw, time);
+      if (!board) walk(i, queue[i], queue[i], 0, y + platform, yaw, time, waiting);
       if (!car || (!board && (!alight || alight === 1 || i >= count))) continue;
       const side = (stop.x - car.x) * Math.cos(car.yaw) - (stop.z - car.z) * Math.sin(car.yaw);
       const door = offset(car, side < 0 ? -0.251 : 0.251, doorZ);
       const t = board || 1 - alight;
       const level = lerp(y + platform, railTop + bed, ease((t - 0.54) / 0.41));
-      if (board) walk(i, queue[i], door, t, level, yaw, time);
-      else walk(i, door, entrance, alight, level, yaw, time);
+      if (board) walk(i, queue[i], door, t, level, yaw, time, waiting);
+      else walk(i, door, entrance, alight, level, yaw, time, arriving);
     }
   }
 
@@ -253,13 +322,15 @@ export function stationView(world, batch, parts, railTop) {
   function step(rail) {
     for (const mesh of layers.values()) mesh.count = 0;
     const time = rail?.time ?? 0;
+    const session = rail ?? root;
+    if (!queues.has(session)) queues.set(session, new Map());
+    const platforms = queues.get(session);
     for (const stop of stations) stop.train = null;
     for (const train of rail?.trains ?? []) {
       const item = train.visit?.station;
       const stop = item && stations.find(s => s.variant === item.variant && s.x === item.x && s.z === item.z);
       if (stop && !stop.train && train.cars.length > 1) {
         stop.train = train;
-        stop.lastVisit = time;
       } else if (train.variant === 0 && train.passengers) passengers(train, null, time);
       else if (train.variant === 1 && train.loaded) {
         for (let i = 1; i < train.cars.length; i++) {
@@ -269,20 +340,24 @@ export function stationView(world, batch, parts, railTop) {
       }
     }
     for (const stop of stations) {
-      if (stop.variant === 2) passengers(stop.train, stop, time);
+      if (stop.variant === 2) passengers(stop.train, stop, time, platforms);
       else crane(stop, stop.train);
     }
     for (const mesh of layers.values()) {
       mesh.visible = mesh.count > 0;
       if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.visible && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
   function sync(town) {
+    queues.delete(root);
     stations = (town.items ?? []).filter(i => i.type === 'rail' && (i.variant === 2 || i.variant === 5))
-      .map(item => {
-        const s = { ...item, yaw: item.yaw ?? 0, y: heightAt(town, item), lastVisit: -Infinity };
+      .map((item, index) => {
+        const s = { ...item, yaw: item.yaw ?? 0, y: heightAt(town, item) };
         if (s.variant === 2) {
+          s.key = s.x + '/' + s.z;
+          s.seed = index * 3;
           s.queue = [-0.625, 0, 0.625].map(x => offset(s, x, 0.711));
           s.entrance = offset(s, 0, 0.452);
         } else {

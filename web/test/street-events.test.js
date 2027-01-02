@@ -152,7 +152,7 @@ test('switching off street maintenance clears crews and jobs without resetting t
   assert.ok([...routes.stops.values()].every(j => !j.need));
 });
 
-test('switching to permanent summer cancels seasonal dispatch and tracks but keeps breakdowns on time', () => {
+test('switching to permanent summer cancels seasonal dispatch and tracks but keeps tow service available', () => {
   const { routes, traffic, job, sync, run, addDepot } = street(14, { spontaneous: false });
   addDepot();
   const { id } = traffic.cars.find(c => c.variant === 17);
@@ -165,18 +165,19 @@ test('switching to permanent summer cancels seasonal dispatch and tracks but kee
   assert.deepEqual(routes.streetEvents, []);
   assert.deepEqual(traffic.cars.map(c => c.variant), [19]);
   const [tow] = traffic.cars;
-  run(19);
+  run(31);
+  assert.ok(!tow.breakdown && !routes.stops.has('breakdown'));
+  traffic.add({ id: 81, variant: 0, x: 6, z: -0.42 });
+  sync();
+  const car = traffic.cars.find(c => c.id === 81);
+  run(8, () => car.breakdown);
+  assert.equal(routes.stops.get('breakdown').vehicle, car);
   assert.ok(!tow.breakdown);
-  run(8, () => tow.breakdown);
-  assert.equal(routes.stops.get('breakdown').vehicle, tow);
-  assert.ok(tow.breakdown);
-  run(8);
-  assert.ok(tow.breakdown && !routes.returns.size);
-  run(65);
-  assert.ok(!tow.breakdown);
+  run(48);
+  assert.ok(!tow.breakdown && !car.breakdown);
   assert.equal(routes.stops.has('breakdown'), false);
   assert.equal(routes.tracks.samples.length, 0);
-  assert.equal(routes.completed, 0, 'a tow truck cannot assist itself');
+  assert.equal(routes.completed, 1, 'the tow truck remains available to assist another car');
   routes.setPackFilter();
   sync();
   run(1);

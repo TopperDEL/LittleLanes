@@ -268,9 +268,13 @@ Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speic
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Mit **Straßenpflege** kann jedes fahrende Straßenfahrzeug eine Panne haben. Es bleibt mit Warnblinker auf seiner Spur stehen. Ein Männchen in Warnweste steigt aus und stellt hinter dem Fahrzeug ein Warndreieck auf. Die Autos dahinter fahren einzeln vorbei, sobald die Nachbarspur frei ist und vor dem Pannenauto genug Platz zum Einscheren bleibt. Bei Gegenverkehr oder auf einer einspurigen Einbahnstraße staut es sich.
+Autos kündigen das Abbiegen und Wenden mit Blinkern an. Sie halten bei höherem Tempo mehr Abstand, bremsen vor Kurven und Ampeln ab und fahren nach einem Halt allmählich wieder an.
 
-Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Sein **Abschlepper** fährt zur Panne und hilft vor Ort. Ohne Hilfe ist das Fahrzeug nach 45 Spielsekunden wieder fahrbereit. Der Fahrer holt das Dreieck zurück, steigt ein und setzt die Fahrt fort. Das funktioniert auch ohne **Jahreszeiten**.
+Mit **Straßenpflege** kann jedes fahrende Straßenfahrzeug außer dem Abschlepper eine Panne haben. Es bleibt mit Warnblinker auf seiner Spur stehen. Eine Person in Warnweste steigt aus und stellt hinter dem Fahrzeug ein Warndreieck auf. Die Autos dahinter fahren einzeln vorbei, sobald die Nachbarspur frei ist und vor dem Pannenauto genug Platz zum Einscheren bleibt. Bei Gegenverkehr oder auf einer einspurigen Einbahnstraße staut es sich.
+
+Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Sein **Abschlepper** fährt zur Panne und hilft vor Ort. Ohne Hilfe ist das Fahrzeug nach 45 Spielsekunden wieder fahrbereit. Die Person holt das Dreieck ab, dreht sich zum Auto um und steigt wieder ein. Das funktioniert auch ohne **Jahreszeiten**.
+
+Gelegentlich kommt es mit **Straßenpflege** zu einem kleinen **Blechschaden**. Beim Bremsen oder Abbiegen rollt ein Auto auf ein anderes auf. An einer Kreuzung kann ein Auto bei Rot in den Querverkehr rollen. Beide Fahrzeuge halten mit Warnblinker an. Niemand wird verletzt. Nach sieben Spielsekunden fährt das erste Auto wieder los, das zweite folgt kurz darauf.
 
 Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Vom Betriebshof startet im Herbst die **Kehrmaschine** und im Winter der **Räumwagen**. Beim Fahren räumen sie ihre Spur frei. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 

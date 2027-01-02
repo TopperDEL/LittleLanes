@@ -7,7 +7,7 @@ const mergeGap = 2.7;
 
 export function canBreakDown(driver, traffic) {
   const { pose, speed, pass, holdTicks, yieldTo } = driver;
-  if (speed < 0.4 || pass || holdTicks || yieldTo?.pass || pose.hidden || pose.ferry != null ||
+  if (pose.variant === 19 || driver.accident || speed < 0.4 || pass || holdTicks || yieldTo?.pass || pose.hidden || pose.ferry != null ||
       pose.parking != null || pose.atExit || pose.scale < 1) return false;
   const p = driver.occupied[1], r = p.road;
   if (p.uTurn || p.edge.structure || p.dx * r.dx + p.dz * r.dz < 0.999 ||

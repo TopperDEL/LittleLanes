@@ -76,7 +76,7 @@ export function towCall(traffic, vehicle) {
   }
   function help() {
     // Even an immediate response leaves time to put out and retrieve the triangle.
-    scene.remaining = Math.min(scene.remaining, Math.max(2, 7 - scene.age));
+    scene.remaining = Math.min(scene.remaining, Math.max(3, 7.5 - scene.age));
     return scene.remaining;
   }
   function end() {

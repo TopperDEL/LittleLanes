@@ -30,6 +30,7 @@ export class Crime {
     this.delay = 20;
     this.initial = true;
     this.id = -1000000;
+    this.burglar = 0;
   }
 
   sync(town, traffic, enabled) {
@@ -76,6 +77,8 @@ export class Crime {
         this.scene = new Robbery(this.town, this.traffic, spawn, this.random);
         this.next = 'foot';
       }
+      // Keep the same person through the run, drive, roadside stop and arrest.
+      this.scene.look = this.scene.car?.id ?? this.burglar++;
       this.scan = this.replan = 0;
       return;
     }

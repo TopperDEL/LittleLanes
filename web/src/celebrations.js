@@ -1,3 +1,5 @@
+import { appearance, addHair, addGlasses } from './appearance.js';
+import { figureBatches } from './figure-batches.js';
 import * as T from 'three';
 import { distance, nearest, onRoad, point, project, radius } from './map.js';
 import { heightAt } from './terrain.js';
@@ -17,17 +19,25 @@ function heart(g, { box, leaves }) {
 }
 
 // Three cheering figures share a single instance at each decorated ride.
-function crowd(g, { box, group, leaves, round }) {
+function crowd(g, parts, seed) {
+  const { box, group, leaves, round } = parts;
   const ink = 0x252e4d;
   for (const i of [0, 1, 2]) {
-    const coat = [0x0fbba9, 0xffb523, 0xed426b][i], skin = [0xa85c39, 0xffcd95, 0xdf875c][i];
+    const look = appearance(3 * seed + i + 32);
+    const { skin, shirt: coat, accent } = look;
     const person = group(g, (i - 1) * 0.55, 0, i === 1 ? 0.17 : 0);
     person.scale.setScalar([0.89, 1.08, 0.82][i]);
     person.rotation.y = (1 - i) * 0.37;
     round(person, coat, 0, 0.247, 0, 0.13, 0.222, 0.8, 8);
     leaves(person, skin, 0, 0.46, 0, 0.303, 0.318, 0.292, 1);
-    round(person, coat, 0, 0.586, 0, 0.158, 0.107, 0.71, 8);
-    box(person, coat, 0, 0.55, 0.113, 0.19, 0.026, 0.141);
+    round(person, accent, 0, 0.228, 0, 0.132, 0.049, 0.95, 8);
+    const cap = i === seed % 3;
+    addHair(person, parts, look, 0, 0.46, 0, 0.303, 0.318, 0.292, cap);
+    addGlasses(person, parts, look, 0, 0.468, 0.151, 0.303);
+    if (cap) {
+      round(person, accent, 0, 0.586, 0, 0.158, 0.107, 0.71, 8);
+      box(person, accent, 0, 0.55, 0.113, 0.19, 0.026, 0.141);
+    }
     for (const s of [-1, 1]) {
       box(person, ink, s * 0.064, 0.081, 0, 0.08, 0.162, 0.109);
       leaves(person, ink, s * 0.054, 0.468, 0.131, 0.042, 0.055, 0.035);
@@ -54,8 +64,9 @@ function visitors(town, previous, time) {
           groups.some(q => distance(q, p) < 1.65) || onRoad(nearest(town, p, true), 0.75) ||
           rails.some(({ a, b }) => distance(p, project(p, a, b)) < RAIL_WIDTH / 2 + 0.75) ||
           town.water?.some(shape => waterGap(shape, p) < 0.75)) continue;
-      const start = previous.find(group => group.x === p.x && group.z === p.z)?.start ?? time;
-      groups.push({ ...p, yaw: yaw + Math.PI, y: heightAt(town, p), start });
+      const old = previous.find(group => group.x === p.x && group.z === p.z);
+      groups.push({ ...p, yaw: yaw + Math.PI, y: heightAt(town, p),
+        start: old?.start ?? time, look: old?.look ?? groups.length % 8 });
       break;
     }
   }
@@ -66,7 +77,8 @@ function visitors(town, previous, time) {
 // attracting a crowd changes the animal's saved plot or adds a city item.
 export function celebrations(world, batch, parts) {
   const pose = new T.Object3D(), models = new Map();
-  let guests, hearts, apples, groups = [], town;
+  const guests = figureBatches(world, batch, 'fair-visitors', (g, seed) => crowd(g, parts, seed));
+  let hearts, apples, groups = [], town;
   function instances(previous, name, model, count) {
     if (previous?.instanceMatrix.count === count) return previous;
     previous?.removeFromParent();
@@ -89,7 +101,7 @@ export function celebrations(world, batch, parts) {
     town = next;
     groups = visitors(town, groups, time);
     const animals = town.items.some(o => o.type === 'feeder') ? town.items.filter(o => o.type === 'animal').length : 0;
-    guests = instances(guests, 'fair-visitors', crowd, groups.length);
+    guests.sync(groups);
     hearts = instances(hearts, 'happy-hearts', heart, animals + groups.length);
     apples = instances(apples, 'feeding-apples', apple, animals);
   }
@@ -129,17 +141,17 @@ export function celebrations(world, batch, parts) {
       if (actor.heart > 0.2) feed(actor, size, ground);
       rise(p.x, ground + size * (actor.home.variant === 1 ? 1.68 : 1.3), p.z, 1 - actor.heart, 0.72);
     }
-    groups.forEach(({ x, y, z, yaw, start }, i) => {
+    groups.forEach(group => {
+      const { x, y, z, yaw, start } = group;
       const phase = (time - start + 0.12) % 3.6;
       const t = Math.min(1, phase / 0.64);
       pose.position.set(x, y + 0.81 * t * (1 - t), z);
       pose.rotation.set(0, yaw, 0.094 * Math.sin(t * 2 * Math.PI), 'YXZ');
       pose.scale.setScalar(1);
       pose.updateMatrix();
-      guests.setMatrixAt(i, pose.matrix);
+      guests.put(group, pose.matrix);
       if (phase < 1.8) rise(x, y + 0.96, z, phase / 1.8);
     });
-    if (guests) guests.instanceMatrix.needsUpdate = true;
     if (hearts.count) hearts.instanceMatrix.needsUpdate = true;
     if (apples?.count) apples.instanceMatrix.needsUpdate = true;
   }
