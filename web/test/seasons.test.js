@@ -181,6 +181,7 @@ test('the live scene swaps only the seasonal truck and removes the whole fleet w
   const traffic = new Traffic(town);
   routes.sync(town, traffic);
   land.showTraffic(traffic);
+  routes.nextBreakdown = Infinity; // A breakdown postpones retirement of the seasonal truck.
   const tow = get('car/19');
   assert.ok(tow && get('car/17') && !get('car/18'));
   routes.step(SEASON_SECONDS, traffic);

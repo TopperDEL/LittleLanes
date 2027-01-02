@@ -64,15 +64,22 @@ for (const variant of kinds) {
     assert.equal(first(), job);
     run(0.1);
     assert.equal(job.driver, id);
-    until(() => job.served, 5);
+    const delivery = variant === 3 || variant === 4;
+    if (delivery) {
+      until(() => job.visit, 6);
+      assert.equal(job.visit.car, traffic.cars[0]);
+      assert.ok(traffic.cars[0].curbStop && !job.served);
+    }
+    until(() => job.served, delivery ? 12 : 5);
     assert.equal(routes.completed, 1);
     assert.ok(routes.returns.has(id));
     const at = traffic.cars[0].x;
     run(0.5);
-    assert.equal(traffic.cars[0].x, at);
+    if (!delivery) assert.equal(traffic.cars[0].x, at);
+    else assert.ok(!traffic.cars[0].curbStop);
     run(2);
     assert.ok(traffic.cars[0].x > at);
-    assert.ok(!routes.stops.has(job.id));
+    assert.notEqual(routes.stops.get(job.id), job);
   });
 
   test(name + ' returns to its own ' + station + ' after the wish has been fulfilled', () => {
@@ -83,7 +90,8 @@ for (const variant of kinds) {
     until(() => routes.completed === 1);
     assert.equal(routes.returns.get(car.id).depot.item, base);
     until(() => !routes.returns.size);
-    assert.ok(routes.fleet.home(car.id).near(car));
+    if (variant === 3) assert.ok(car.parking);
+    else assert.ok(routes.fleet.home(car.id).near(car));
     assert.equal(traffic.drivers[0].path.route, null);
   });
 }
@@ -103,7 +111,7 @@ test('even a bare road gets varied wishes that expire silently without changing 
       places.add(job.id);
     }
   }
-  assert.deepEqual(seen, new Set(kinds));
+  assert.deepEqual(seen, new Set([0, 1, 2, 5, 9]));
   assert.ok(places.size > 1);
   assert.equal(routes.completed, 0);
   assert.deepEqual(town, saved);
@@ -127,7 +135,7 @@ test('wrong car and unreachable matching vehicle stay idle, only the closest rea
   assert.ok(!traffic.cars.some(c => c.id === closest));
   run(0.1);
   assert.equal(job.driver, farther);
-  run(5);
+  run(12);
   assert.ok(job.served);
   assert.equal(routes.completed, 1);
 });
@@ -260,9 +268,9 @@ test('solo play draws only the selected kinds, with no incidental work from a lo
   const saved = structuredClone(town);
   const routes = new Services({ saveConstruction: assert.fail, random: () => 0 });
   for (const [pack, expected] of [
-    ['city-services', [0, 1, 2, 3, 4, 5]],
+    ['city-services', [0, 1, 2, 5]],
     ['ice-cream', [9]],
-    ['road-crew', [8]],
+    ['road-crew', []],
     ['construction', [buildJob]],
     ['winter', []],
     ['base', []],

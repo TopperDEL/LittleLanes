@@ -56,7 +56,7 @@ Für eine Einmündung oder eine Weiche kannst du auch mitten auf einer Straße o
 
 ## Spielzeuge setzen und drehen
 
-Wähle zum Beispiel **Stadt → Dorf** und ziele mit einem Haus auf die Spielfläche. Ein kurzer Pinch oder Druck auf den Auslöser setzt es mit automatischer Ausrichtung. Für eine eigene Blickrichtung halte Daumen und Zeigefinger zusammen oder den Auslöser gedrückt. Bewege die Hand oder den Controller vor und zurück. Das Haus dreht sich auf der Stelle. Der gelbe Pfeil am Ring zeigt die Vorderseite. Lass los, wenn die Haustür in die richtige Richtung zeigt.
+Wähle zum Beispiel **Stadt → Dorf** und ziele mit einem Haus auf die Spielfläche. Am Straßenrand rastet das Grundstück mit gleichmäßigem Abstand und der Tür zur Fahrbahn ein. Ein kurzer Pinch oder Druck auf den Auslöser setzt das Haus ab. Für eine eigene Blickrichtung halte Daumen und Zeigefinger zusammen oder den Auslöser gedrückt. Bewege die Hand oder den Controller vor und zurück. Das Haus dreht sich auf der Stelle. Der gelbe Pfeil am Ring zeigt die Vorderseite. Lass los, wenn die Haustür in die richtige Richtung zeigt.
 
 Das funktioniert bei frei platzierbaren Modellen. Bei Zeichenwerkzeugen bestimmt die Bewegung den Verlauf. Autos setzt du auf Straßen, Züge auf Gleise und Frachter ins Wasser. Für die Autofähre wählst du zwei Ufer.
 
@@ -66,7 +66,7 @@ Du kannst Häuser dicht zusammenstellen, einen Zaun durchs Wasser ziehen oder ei
 
 Wähle am Menüständer **Bearbeiten**. Erst dann lassen sich vorhandene Spielzeuge und Wegpunkte greifen. Mit **Fertig** wechselst du zurück zum Straßenbau. Du kannst auch direkt ein anderes Werkzeug wählen.
 
-- **Verschieben** – Ziele zum Beispiel auf ein Haus, halte Daumen und Zeigefinger zusammen und ziehe es an seinen neuen Platz. Ein Controller funktioniert genauso mit gedrücktem Auslöser. Beim Loslassen setzt du es ab. Autos brauchen wieder eine Straße, Parkhäuser ein passendes Straßenende.
+- **Verschieben** – Ziele zum Beispiel auf ein Haus, halte Daumen und Zeigefinger zusammen und ziehe es an seinen neuen Platz. Ein Controller funktioniert genauso mit gedrücktem Auslöser. Beim Loslassen setzt du es ab. Autos brauchen wieder eine Straße, Parkflächen einen freien Straßenrand.
 - **Drehen** – Zeige auf ein Haus oder tippe es kurz an. Greife den gelben Drehknopf am Rand des Rings und ziehe ihn im Kreis. Am Menü siehst du den Winkel. Bei dicht stehenden Häusern hält ein kurzes Antippen den Knopf am gewählten Haus fest.
 - **Wege ändern** – Zeige auf eine Straße, ein Gleis, einen Fluss, ein Seeufer, einen Zaun oder eine Landebahn. Ziehe einen der eingeblendeten Punkte. An Kreuzungen und Weichen folgen die verbundenen Abschnitte gemeinsam. Bei längeren Geraden kannst du auch in der Mitte greifen.
 
@@ -115,7 +115,7 @@ Unter **Zahnrad → Spielfläche** zeigt **Schattenrichtung · Raumlicht** an, d
 
 ## Maßstab auf dem Spielteppich
 
-Unter **Zahnrad → Spielfläche** verändern **−** und **+** die Straßenbreite und die Größe der Spielzeuge in Schritten von fünf Prozentpunkten. Straßenmitten, Kreuzungen, Häuser und Bäume behalten ihren Platz im Raum. So kann eine breitere Straße bis in einen Vorgarten reichen. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.
+Unter **Zahnrad → Spielfläche** verändern **−** und **+** die Straßenbreite und die Größe der Spielzeuge in Schritten von fünf Prozentpunkten. Straßenmitten, Kreuzungen und frei platzierte Spielzeuge behalten ihren Platz im Raum. Eingerastete Häuser und Parkflächen folgen dem Straßenrand. Der Raumanker und die eingestellte Boden- oder Tischhöhe bleiben erhalten. **Zurück** nimmt auch eine Größenänderung zurück.
 
 Neue Städte starten mit 35 %. Gespeicherte Städte aus früheren Versionen öffnen sich in der ursprünglichen Größe von 100 %. Beim nächsten Öffnen gilt der zuletzt gespeicherte Maßstab. Die Zentimeteranzeige zeigt die Breite der eingestellten Straße einschließlich Rand. Eine Straße mit je einer Spur pro Richtung ist bei 20 % etwa 5,5 cm breit, bei 35 % etwa 9,5 cm und bei 100 % etwa 27,3 cm.
 
@@ -129,7 +129,7 @@ Der Menüständer steht beim Start etwas links vor dir auf dem Boden. Er dreht s
 - Den gelben Griff **Menü verschieben** direkt oder per Strahl greifen, gedrückt halten, zur Seite ziehen oder damit gehen und loslassen.
 - Für einen weiter entfernten Platz den Griff kurz antippen. Auf den Boden zielen und den gelben Ring mit einem zweiten Tippen bestätigen. Ein weiterer Tipp auf den Griff bricht ab. Die Stadt bleibt an ihrem Platz.
 - Tippe auf **Wege**, um die Zeichenwerkzeuge und Straßenoptionen einzublenden. Über die Spurentaste kannst du eine, zwei oder drei Spuren je Richtung einstellen. Bei Gegenverkehr ergeben sich so insgesamt zwei, vier oder sechs Spuren.
-- **Brücke** und **Tunnel** ziehst du gerade oder setzt zwei Endpunkte. Bei 35 % brauchst du gut 61 cm Platz. Die Enden schließen an Straßen an. Eine quer verlaufende Straße in der Mitte bleibt unabhängig. Lass die Rampen frei. Beim Ausblenden des Straßenbelags bleiben die Bauwerke sichtbar.
+- **Brücke** und **Tunnel** ziehst du gerade oder setzt zwei Endpunkte. Bei 35 % brauchst du gut 61 cm Platz. Neue Brücken sind bis 245 cm lang. Die 3D-Vorschau wird rot, wenn die Brücke zu kurz oder zu lang ist oder die Rampen keinen Platz haben. Die Enden schließen an Straßen an. Eine quer verlaufende Straße in der Mitte bleibt unabhängig. Lass die Rampen frei. Beim Ausblenden des Straßenbelags bleiben die Bauwerke sichtbar.
 - Wähle **Ampel** und tippe auf eine Kreuzung oder eine T-Einmündung. Die Fahrzeuge warten an der Haltelinie und fahren bei Grün an. Erneutes Antippen schaltet die Anlage ab.
 - Die Richtungstaste schaltet zwischen Gegenverkehr, Einbahn in Zeichenrichtung und Einbahn entgegen der Zeichenrichtung um. Die Pfeile auf dem Asphalt zeigen, wie die Autos fahren. Endet die Einbahn ohne Ausfahrt, startet das Auto nach einer kurzen Pause an einem zulässigen Einfahrpunkt neu.
 - Für bestehende Straßen **Straße ändern** wählen und auf den Abschnitt zeigen. Der markierte Abschnitt lässt sich mit denselben Tasten sofort ändern. **Wege zeichnen** öffnet wieder die Werkzeugauswahl. Die Änderung endet an Kreuzungen oder am Ende des gezeichneten Strichs. In älteren Spielständen ohne gespeicherten Strich bearbeitet man jeweils das angetippte Teilstück.
@@ -230,12 +230,14 @@ Auch für die anderen Dienste baust du nur die passende Station. Wenn du sie ent
 | Unter Dienste | Was passiert? | Fahrzeug | Gebäude am Straßenrand |
 | --- | --- | --- | --- |
 | Notruf | Es brennt. | Feuerwehr | Feuerwache |
-| Notruf | Jemand ruft die Polizei. | Polizeibus | Polizeiwache |
+| Notruf | Jemand ruft die Polizei. Bei Straßenarbeiten wird eine Spur gesperrt, bis der Polizeibus eintrifft oder die Baustelle geräumt ist. | Polizeibus | Polizeiwache |
 | Notruf | Jemand braucht Erste Hilfe. | Rettung | Klinik |
 | Alltag | Die Tonnen sind voll. | Müllauto | Recyclinghof |
-| Alltag | Ein Brief soll abgeholt werden. | Postauto | Postamt |
+| Alltag | Ein Brief oder Paket wird erwartet. | Postauto | Postamt |
 | Alltag | Fahrgäste warten auf den Bus. | Linienbus | Busbahnhof |
 | Eisrunde | Jemand wünscht sich ein Eis. | Eiswagen | Eistheke |
+
+Post und Müllabfuhr besuchen die Wohnhäuser der Reihe nach. Beim Postauto steigt jemand aus, wirft einen Brief ein oder legt ein Paket vor die Tür. Das Müllauto fährt aus dem **Recyclinghof** los. Vor den Häusern erscheinen Mülltonnen. Die Müllabfuhr rollt die Tonne zum Heck, kippt sie aus und bringt sie zurück. Beide Fahrzeuge halten mit Warnblinker am Straßenrand. Wer dahinter wartet, kann bei freier Strecke vorbeifahren.
 
 Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche.
 
@@ -268,9 +270,15 @@ Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speic
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Sein **Abschlepper** holt Pannenautos ab. Das funktioniert auch ohne **Jahreszeiten**.
+Autos kündigen das Abbiegen und Wenden mit Blinkern an. Sie halten bei höherem Tempo mehr Abstand, bremsen vor Kurven und Ampeln ab und fahren nach einem Halt allmählich wieder an.
 
-Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Vom Betriebshof startet im Herbst die **Kehrmaschine** und im Winter der **Räumwagen**. Beim Fahren räumen sie ihre Spur frei. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
+Mit **Straßenpflege** kann jedes fahrende Straßenfahrzeug außer dem Abschlepper eine Panne haben. Es bleibt mit Warnblinker auf seiner Spur stehen. Eine Person in Warnweste steigt aus und stellt hinter dem Fahrzeug ein Warndreieck auf. Die Autos dahinter fahren einzeln vorbei, sobald die Nachbarspur frei ist und vor dem Pannenauto genug Platz zum Einscheren bleibt. Bei Gegenverkehr oder auf einer einspurigen Einbahnstraße staut es sich.
+
+Baue unter **Dienste → Straßenpflege** eine **Werkstatt** am Straßenrand. Ihr **Abschlepper** wartet auf dem Hof, bis eine Panne oder ein Unfall gemeldet wird. Vor Ort steigt eine Person in Orange aus und hilft. Zwischendurch fahren auch andere Autos zur Inspektion auf die Hebebühne und danach zurück auf die Straße. Ohne Hilfe ist das Fahrzeug nach 45 Spielsekunden wieder fahrbereit. Die Person holt das Dreieck ab, dreht sich zum Auto um und steigt wieder ein. Das funktioniert auch ohne **Jahreszeiten**.
+
+Gelegentlich kommt es mit **Straßenpflege** zu einem kleinen **Blechschaden**. Beim Bremsen oder Abbiegen rollt ein Auto auf ein anderes auf. An einer Kreuzung kann ein Auto bei Rot in den Querverkehr rollen. Beide Fahrzeuge halten mit Warnblinker an. Niemand wird verletzt. Der Abschlepper bringt die beiden Autos einzeln zur Werkstatt. Dort werden sie auf der Hebebühne repariert und fahren wieder los. Ohne erreichbare Werkstatt fährt das erste Auto nach sieben Spielsekunden weiter, das zweite folgt kurz darauf.
+
+Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Von der Werkstatt startet im Herbst die **Kehrmaschine** und im Winter der **Räumwagen**. Beim Fahren räumen sie ihre Spur frei. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 
 ## Kleine Ziele in den Packs
 
@@ -359,7 +367,7 @@ Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Haf
 
 Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Mit aktivem Pack **Jahreszeiten** startet die Vorführung direkt im Winter.
 
-- **Verkehr → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
-- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Pro Schneeladung seines Räumwagens fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
+- Wähle unter **Verkehr → Parkhaus** den flachen **Parkplatz** oder das **Parkhaus** mit Rampe. Beide haben vier Plätze. Ziehe die Vorschau an eine Straßenseite oder an ein freies Ende einer Straße mit Gegenverkehr. Die Einfahrt rastet ein. Die Lämpchen am P zeigen freie und belegte Plätze. Nach 14 Spielsekunden fahren die Autos bei einer freien Lücke wieder aus. Ladesäule und Parkuhr sind Dekoration.
+- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Baue unter **Dienste → Straßenpflege** eine **Werkstatt** am Straßenrand. Pro Schneeladung ihres Räumwagens fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
 - **Hütte**, **Schneemann** und **Festbaum** verändern sich mit der Jahreszeit. Aus dem Schneemann wird im Frühling ein Blumenwagen, im Sommer eine Grillstation und im Herbst ein Kürbisstand. Der Festbaum verwandelt sich nacheinander in einen Blütenbaum, einen Apfelbaum und einen Herbstbaum.
 - **Freizeit → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf eine ebenerdige Straße. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Freizeit → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.

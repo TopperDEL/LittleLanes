@@ -15,7 +15,7 @@ export function layoutError(town) {
     return 'Halte den Schiffsweg und beide Anleger frei. Entferne bei Bedarf zuerst das Schiff.';
   if (!validTerrain(town)) return 'Prüfe die Größe deiner Berge.';
   if (!validMeadows(town)) return 'Prüfe die Größe deiner Wiesen.';
-  if (!validParking(town)) return 'Halte die Zufahrt frei oder entferne zuerst das Parkhaus.';
+  if (!validParking(town)) return 'Halte die Zufahrt frei oder entferne zuerst den Parkplatz oder das Parkhaus.';
   if (!validNotes(town)) return 'Entferne zuerst die betroffenen Klangplatten.';
   return '';
 }

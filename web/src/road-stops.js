@@ -1,3 +1,5 @@
+import { workshopLayout } from './workshop.js';
+import { appearance, addHair, addGlasses } from './appearance.js';
 // Roadside scenery for the simulation and optional depots.
 const white = 0xfff9eb,
   ink = 0x253650,
@@ -46,35 +48,13 @@ function snow(g, { leaves, box, round }) {
   snowball(0, 1.269, 0, 0.162);
 }
 
-function breakdown(g, { box, round, group }) {
-  const car = group(g, -0.027, 0.08, -0.127);
-  car.rotation.y = Math.PI / 2;
-  box(car, blue, 0, 0.193, 0, 0.437, 0.221, 0.842, 0.06);
-  box(car, ink, 0, 0.345, -0.1, 0.407, 0.187, 0.486, 0.042);
-  box(car, white, 0, 0.451, -0.099, 0.414, 0.073, 0.465, 0.034);
-  box(car, white, 0, 0.359, -0.156, 0.419, 0.16, 0.034);
-  for (const s of sides) {
-    for (const end of sides) {
-      round(car, ink, s * 0.198, 0.096, end * 0.267, 0.096, 0.084).rotation.z = Math.PI / 2;
-      round(car, grey, s * 0.239, 0.096, end * 0.267, 0.053, 0.021).rotation.z = Math.PI / 2;
-    }
-    box(car, gold, s * 0.121, 0.215, 0.416, 0.086, 0.062, 0.038);
-  }
-  box(car, ink, 0, 0.306, 0.263, 0.337, 0.048, 0.207);
-  box(car, blue, 0, 0.422, 0.22, 0.403, 0.042, 0.318).rotation.x = -1.033;
-  // Reflective warning triangle in front of the propped hood.
-  box(g, ink, 0.205, 0.125, 0.275, 0.441, 0.088, 0.142);
-  box(g, red, 0.205, 0.195, 0.275, 0.43, 0.06, 0.066);
-  for (const s of sides)
-    box(g, red, 0.205 + s * 0.098, 0.355, 0.275, 0.062, 0.419, 0.066).rotation.z = s * 0.557;
-}
-
-function customers(g, { group, box, leaves, round }, variant) {
+function customers(g, parts, variant) {
+  const { group, box, leaves, round } = parts;
   for (const side of sides) {
     const person = group(g, side * 0.209, 0.08, -side * 0.069);
     person.rotation.y = -side * 0.145;
-    const skin = side < 0 ? 0xb76945 : 0xffbe83;
-    const coat = side < 0 ? mint : pink;
+    const look = appearance(2 * variant + (side > 0 ? 1 : 0));
+    const { skin, shirt: coat, accent } = look;
     if (side > 0) person.scale.setScalar(0.82);
     for (const s of sides) {
       box(person, ink, s * 0.072, 0.13, 0, 0.101, 0.189, 0.12);
@@ -90,12 +70,13 @@ function customers(g, { group, box, leaves, round }, variant) {
       leaves(person, ink, s * 0.069, 0.621, 0.171, 0.042, 0.054, 0.029);
       box(person, ink, s * 0.024, 0.547, 0.176, 0.055, 0.018, 0.017).rotation.z = s * 0.42;
     }
-    if (side < 0) {
-      round(person, gold, 0, 0.779, 0, 0.186, 0.106, 0.697, 10);
-      box(person, gold, 0, 0.737, 0.143, 0.266, 0.031, 0.223);
-    } else {
-      leaves(person, 0x794329, 0, 0.716, -0.046, 0.391, 0.25, 0.399, 1);
-      leaves(person, 0x794329, 0.109, 0.826, -0.052, 0.203, 0.205, 0.204, 1);
+    round(person, accent, 0, 0.294, 0, 0.148, 0.049, 0.96, 9);
+    const cap = side < 0 && variant === 9;
+    addHair(person, parts, look, 0, 0.612, 0, 0.383, 0.416, 0.377, cap);
+    addGlasses(person, parts, look, 0, 0.621, 0.194, 0.383);
+    if (cap) {
+      round(person, accent, 0, 0.779, 0, 0.186, 0.106, 0.697, 10);
+      box(person, accent, 0, 0.737, 0.143, 0.266, 0.031, 0.223);
     }
   }
   // A scoop floats above the two customers. Tilt it towards the street
@@ -112,7 +93,7 @@ function customers(g, { group, box, leaves, round }, variant) {
 }
 
 export function specialStop(g, variant, kit) {
-  const build = variant >= 9 && variant <= 11 ? customers : [autumn, snow, breakdown][variant - 6];
+  const build = variant >= 9 && variant <= 11 ? customers : [autumn, snow][variant - 6];
   if (!build) throw new RangeError('Unknown destination: ' + variant);
   kit.round(g, 0xd7d5c6, 0, 0.04, 0, 0.622, 0.08, 1, 16);
   const load = kit.group(g, 0, 0, 0);
@@ -120,30 +101,101 @@ export function specialStop(g, variant, kit) {
   build(load, kit, variant);
 }
 
-function garage(g, { box, round, leaves }) {
-  box(g, white, -0.585, 0.76, -0.234, 1.117, 1.36, 1.398);
-  box(g, ink, -0.585, 0.625, 0.466, 0.947, 1.08, 0.056);
-  for (let i = 0; i < 5; i++)
-    box(g, orange, -0.585, 0.198 + 0.199 * i, 0.502, 0.877, 0.182, 0.059);
-  box(g, ink, -0.585, 0.79, 0.536, 0.68, 0.11, 0.021);
-  box(g, ink, -1.144, 0.87, -0.213, 0.041, 0.462, 1.043);
-  box(g, sky, -1.165, 0.886, -0.213, 0.037, 0.351, 0.971);
-  // Drive-through wash, striped vertical brushes and foam on the roof.
+// The two-post lift leaves the centre open for a mechanic. Its two tracks
+// slide up the guide columns with the wheels of the visiting car.
+export function liftPlatform(g, { box }) {
   for (const s of sides) {
-    const x = 0.552 + s * 0.429;
-    box(g, blue, x, 0.734, -0.738, 0.14, 1.351, 0.203);
-    round(g, ink, x, 0.739, 0.272, 0.06, 1.342);
-    for (let i = 0; i < 7; i++)
-      round(g, i % 2 ? sky : blue, x, 0.255 + i * 0.154, 0.272, 0.163, 0.154, 1, 10);
-    box(g, white, x, 0.095, 0.742, 0.061, 0.029, 0.59);
+    const x = s * 0.245;
+    box(g, orange, x, -0.032, 0, 0.192, 0.07, 1.13);
+    box(g, ink, x, -0.002, 0, 0.14, 0.012, 1.116);
+    for (const end of sides)
+      box(g, gold, x, -0.007, end * 0.519, 0.179, 0.027, 0.063);
+    box(g, orange, s * 0.376, -0.022, 0, 0.12, 0.062, 0.19);
+    box(g, gold, s * 0.435, 0.041, 0, 0.078, 0.168, 0.183);
+    for (const z of [-0.08, 0.08])
+      box(g, ink, s * 0.435, 0.061, z, 0.066, 0.028, 0.036);
   }
-  box(g, grey, 0, 1.43, -0.214, 2.413, 0.127, 1.652);
-  box(g, orange, 0, 1.536, -0.214, 2.451, 0.119, 1.691, 0.052);
-  box(g, blue, 0.552, 1.323, 0.478, 1.189, 0.231, 0.231);
-  for (let i = 0; i < 3; i++)
-    leaves(g, i === 1 ? white : sky, 0.168 + i * 0.292, 1.631 + (i % 2) * 0.092, 0.092, 0.402, 0.428, 0.402, 1);
-  round(g, ink, -0.626, 1.699, 0.078, 0.221, 0.224);
-  round(g, gold, -0.626, 1.889, 0.078, 0.159, 0.226, 0.779);
+}
+
+// The socket end and open jaws of a spanner, also used on the roof sign.
+function spanner(g, { box, round }, color) {
+  box(g, color, 0, -0.009, 0, 0.088, 0.455, 0.052);
+  round(g, color, 0, -0.21, 0, 0.097, 0.055, 1, 8).rotation.x = Math.PI / 2;
+  round(g, ink, 0, -0.21, 0, 0.05, 0.059, 1, 6).rotation.x = Math.PI / 2;
+  box(g, color, 0, 0.164, 0, 0.222, 0.106, 0.057);
+  for (const s of sides) {
+    box(g, color, s * 0.092, 0.185, 0, 0.092, 0.113, 0.056).rotation.z = -s * 0.71;
+    box(g, color, s * 0.123, 0.259, 0, 0.079, 0.121, 0.055);
+  }
+}
+
+function garage(g, kit) {
+  const { box, round, group } = kit;
+  const { liftX, liftZ, towX, towZ, ground } = workshopLayout;
+  // Shallow service building with a roller shutter, open side door, tool
+  // board and a row of red drawers behind the lift.
+  box(g, white, 0, 0.681, -0.851, 2.396, 1.208, 0.478);
+  box(g, blue, 0, 0.222, -0.851, 2.415, 0.284, 0.487);
+  box(g, ink, -0.732, 0.611, -0.602, 0.874, 1.062, 0.043);
+  for (let i = 0; i < 6; i++)
+    box(g, orange, -0.732, 0.171 + 0.165 * i, -0.573, 0.805, 0.15, 0.042);
+  for (const x of [-0.93, -0.534]) {
+    box(g, ink, x, 0.826, -0.551, 0.34, 0.121, 0.032);
+    box(g, sky, x, 0.826, -0.53, 0.28, 0.077, 0.018);
+  }
+  box(g, ink, -0.108, 0.526, -0.594, 0.361, 0.9, 0.047);
+  box(g, blue, -0.108, 1.022, -0.581, 0.399, 0.115, 0.09);
+  box(g, ink, 0.65, 0.802, -0.59, 0.929, 0.534, 0.047);
+  for (let i = 0; i < 3; i++) {
+    const tool = group(g, 0.366 + i * 0.259, 0.806, -0.535);
+    tool.scale.setScalar(0.625 - i * 0.102);
+    spanner(tool, kit, i === 0 ? gold : grey);
+    box(g, red, 0.65, 0.155 + 0.117 * i, -0.545, 0.91, 0.113, 0.166);
+    box(g, white, 0.65, 0.163 + 0.117 * i, -0.453, 0.39, 0.026, 0.02);
+  }
+  box(g, ink, 0.65, 0.476, -0.543, 0.982, 0.069, 0.19);
+  box(g, blue, 0, 1.247, -0.81, 2.451, 0.156, 0.603);
+  box(g, orange, 0, 1.351, -0.796, 2.516, 0.109, 0.644, 0.039);
+  for (const x of [-0.63, 0, 0.63]) {
+    box(g, ink, x, 0.84, -1.092, 0.58, 0.552, 0.026);
+    box(g, sky, x, 0.84, -1.106, 0.5, 0.472, 0.02);
+  }
+  for (const s of sides) {
+    box(g, ink, s * 1.198, 0.84, -0.851, 0.028, 0.552, 0.353);
+    box(g, sky, s * 1.214, 0.84, -0.851, 0.014, 0.474, 0.278);
+  }
+  box(g, grey, 0.74, 1.457, -0.829, 0.598, 0.117, 0.383);
+  for (let i = 0; i < 4; i++)
+    box(g, ink, 0.552 + i * 0.125, 1.515, -0.829, 0.066, 0.024, 0.278);
+  const badge = group(g, -0.378, 1.746, -0.808);
+  badge.rotation.x = -0.39;
+  for (const [c, r, d] of [[white, 0.456, 0.112], [ink, 0.412, 0.121]])
+    round(badge, c, 0, 0, 0, r, d, 1, 20).rotation.x = Math.PI / 2;
+  for (const s of sides) {
+    const logo = group(badge, 0, 0, s * 0.093);
+    logo.rotation.z = -0.711;
+    spanner(logo, kit, gold);
+  }
+  // Tow bay and stack of spare tyres next to the shutter.
+  for (const s of sides) box(g, white, towX + s * 0.377, ground + 0.003, towZ, 0.044, 0.006, 1.276);
+  box(g, gold, towX, ground + 0.004, towZ + 0.638, 0.788, 0.008, 0.068);
+  for (let i = 0; i < 3; i++) {
+    round(g, ink, -1.108, 0.142 + i * 0.117, -0.275, 0.148, 0.11, 1, 12);
+    round(g, grey, -1.108, 0.198 + i * 0.117, -0.275, 0.082, 0.011, 1, 12);
+  }
+  // Two guide posts and the recessed channels of the lift.
+  for (const s of sides) {
+    const x = liftX + s * 0.473;
+    box(g, ink, liftX + s * 0.245, ground + 0.001, liftZ, 0.2, 0.002, 1.154);
+    box(g, ink, x, 0.114, liftZ, 0.19, 0.068, 0.268);
+    box(g, blue, x, 0.613, liftZ, 0.117, 1.014, 0.156);
+    box(g, grey, x - s * 0.051, 0.61, liftZ, 0.036, 0.912, 0.136);
+    box(g, gold, x, 1.134, liftZ, 0.148, 0.092, 0.202, 0.023);
+    box(g, ink, x, 0.692, liftZ + 0.078, 0.11, 0.193, 0.044);
+    for (const t of sides)
+      round(g, t > 0 ? mint : red, x, 0.697 + t * 0.044, liftZ + 0.106, 0.028, 0.019, 1, 8)
+        .rotation.x = Math.PI / 2;
+  }
 }
 
 function gelateria(g, { box, round, leaves }) {

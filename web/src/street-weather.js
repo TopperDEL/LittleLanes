@@ -1,6 +1,5 @@
 import * as T from 'three';
 import { ASPHALT } from './structures.js';
-import { makeModel } from './models.js';
 import { leafPrint } from './leaf-print.js';
 import { seasonAt, SEASON_SECONDS, snowCover } from './seasons.js';
 import { refillSeconds } from './street-events.js';
@@ -115,7 +114,7 @@ function trackMap() {
 
 // Use the road paint itself as the stencil, including bends, junctions
 // and every lane. The print stays fixed in town space across atlas seams.
-export function streetWeather(world, batch) {
+export function streetWeather() {
   const trails = trackMap(), empty = { samples: [] };
   const uniforms = {
     streetLeaves: { value: leafPrint() },
@@ -123,10 +122,6 @@ export function streetWeather(world, batch) {
     streetClock: { value: 0 },
     streetCover: { value: 0 },
   };
-  const stranded = batch(makeModel('stop', 8).getObjectByName('load'));
-  stranded.name = 'breakdown';
-  stranded.visible = false;
-  world.add(stranded);
 
   function shader(program, deck) {
     Object.assign(program.uniforms, uniforms);
@@ -155,15 +150,7 @@ export function streetWeather(world, batch) {
   const decks = new T.MeshLambertMaterial({ vertexColors: true });
   decks.onBeforeCompile = function deckWeather(program) { shader(program, true); };
 
-  function step(elapsed, routes, stops) {
-    stranded.visible = false;
-    if (stops) for (const job of stops.values()) {
-      if (job.variant !== 8 || !(job.amount > 0) || job.car != null) continue;
-      stranded.visible = true;
-      stranded.position.set(job.x, -0.07, job.z);
-      stranded.rotation.y = job.yaw - Math.PI / 2;
-      break;
-    }
+  function step(elapsed, routes) {
     const phase = elapsed % SEASON_SECONDS;
     const season = seasonAt(elapsed);
     const enabled = !routes || (routes.roadCrew && routes.available[6]);

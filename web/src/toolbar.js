@@ -377,8 +377,8 @@ export function makeToolbar() {
       if (tool === 'move') tip = 'Bearbeiten · ' + (state.moveTip || 'Objekt oder Punkt mit Pinch verschieben.');
       if (tool === 'road') {
         if (state.roadMode === 'signal') tip = 'Tippe auf eine Kreuzung, um Ampeln ein- oder auszuschalten.';
-        if (state.roadMode === 'bridge' || state.roadMode === 'tunnel')
-          tip = wayModes[state.roadMode] + ' gerade ziehen · ab ' + state.minSpan;
+        if (state.roadMode === 'bridge') tip = 'Brücke gerade ziehen · ' + state.minSpan + ' bis ' + state.maxBridge;
+        if (state.roadMode === 'tunnel') tip = 'Tunnel gerade ziehen · ab ' + state.minSpan;
         if (state.roadMode === 'rail') tip = state.railTip || 'Gleis ziehen · Weichen entstehen beim Verbinden.';
         if (state.roadMode === 'river') tip = state.lineStarted ? 'Tippe auf das Flussende.' :
           'Fluss in Fließrichtung ziehen · Am + verlängern';
@@ -391,10 +391,11 @@ export function makeToolbar() {
           ? 'Setze den zweiten Pfosten. Zurück bricht ab.'
           : 'Setze zwei Pfosten für die Lichterkette.';
         if (type === 'nightMarket') tip = 'Abendlicht findest du unter Zahnrad → Spielfläche.';
-        if (type === 'parking' && variant === 0) tip = 'Setze das Parkhaus ans Ende einer Straße mit Gegenverkehr.';
+        if (type === 'parking' && (variant === 0 || variant === 3))
+          tip = 'Ziele auf die gewünschte Straßenseite. Die Einfahrt rastet am Rand ein.';
         if (type === 'winter') tip = [
           state.disabledPacks?.includes('road-crew') ? 'Der Lift läuft das ganze Jahr.' :
-            'Baue einen Betriebshof. Der Räumwagen bringt schnelle Runden.',
+            'Baue eine Werkstatt. Der Räumwagen bringt schnelle Runden.',
           'Die Hütte verändert sich mit den Jahreszeiten.',
           'Blumenwagen, Grillstation, Kürbisstand und Schneemann wechseln sich ab.',
           'Der Baum trägt Blüten, Äpfel, buntes Laub oder Festschmuck.',

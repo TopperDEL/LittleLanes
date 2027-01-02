@@ -1,4 +1,4 @@
-import { LANE_WIDTH, profile } from './map.js';
+import { across, along, changeLane, crossesTracks, passingOffsets, straightRoom } from './lane-change.js';
 
 // Runtime-only vehicle. Slots 26–29 belong to the music cars.
 export const GETAWAY = 30;
@@ -14,63 +14,13 @@ export function escapeTurn(road, draw, reachable) {
   return exits[Math.floor(choice * exits.length)];
 }
 
-const along = (p, q, road) => (q.x - p.x) * road.dx + (q.z - p.z) * road.dz;
-const across = (p, q, road) => (q.z - p.z) * road.dx - (q.x - p.x) * road.dz;
-
-// Splice a real, arc-length sampled lane change into the uncommitted
-// straight. Keep all junction decisions, stop lines and grades downstream.
-function changeLane(driver, offset, length, leaders) {
-  const { path } = driver, p = driver.occupied[1], r = p.road;
-  const tail = path.samples.slice(1);
-  path.samples = [{ x: p.x, z: p.z, dx: r.dx, dz: r.dz, road: r, s: path.at }];
-  const ramp = Math.min(length / 2, 1.7);
-  const count = Math.ceil(length * 6);
-  for (let i = 1; i <= count; i++) {
-    const x = length * i / count;
-    const t = Math.min(1, x / ramp, (length - x) / ramp);
-    const y = offset * t * t * (3 - 2 * t);
-    const slope = offset * 6 * t * (1 - t) / ramp * (x > length / 2 ? -1 : 1);
-    const k = Math.hypot(1, slope);
-    path.append({
-      x: p.x + x * r.dx - y * r.dz,
-      z: p.z + x * r.dz + y * r.dx,
-    }, (r.dx - slope * r.dz) / k, (r.dz + slope * r.dx) / k, r);
-  }
-  const merge = path.samples.at(-1), end = merge.s, extra = end - path.at - length;
-  path.limit += extra;
-  for (const sample of tail) {
-    sample.s += extra;
-    path.samples.push(sample);
-  }
-  for (const signal of path.signals) {
-    signal.s += extra;
-    signal.mark += extra;
-  }
-  driver.pass = { end, leaders, lane: r, merge };
-  for (const car of leaders) car.yieldTo = driver;
-}
-
-// Leave a gap for the returning vehicle, even if a slow truck accelerates
-// during the pass. A deleted or relocated overtaker immediately frees it.
-export function yieldSpeed(driver) {
-  const pass = driver.yieldTo.pass;
-  if (!pass?.leaders.includes(driver)) {
-    driver.yieldTo = null;
-    return Infinity;
-  }
-  const left = along(driver.pose, pass.merge, pass.lane) - 3.3;
-  return Math.min(1.05, Math.max(0, 3 * left));
-}
-
 // Both a getaway and a responding patrol may pull out. Check the entire
 // pass including the return gap and the distance oncoming traffic can
 // cover. Single-lane two-way streets can briefly lend the opposing lane.
 export function manoeuvre(driver, traffic) {
   const { path } = driver, p = driver.occupied[1], r = p.road;
-  if ((path.getaway && path.route?.edge === p.edge) || p.uTurn || r.edge.structure || r.port != null || r.departure != null ||
-      !path.samples[1] || path.samples[1].road !== r ||
-      Math.abs(across(r.start, p, r)) > 1e-5 || p.dx * r.dx + p.dz * r.dz < 0.99999) return;
-  const room = Math.min(path.samples[1].s - path.at - 0.2, r.length - along(r.start, p, r) - r.to.clearance);
+  if ((path.getaway && path.route?.edge === p.edge) || r.port != null || r.departure != null) return;
+  const room = straightRoom(driver);
   if (room < 3 || (driver.checkAt ?? 0) > traffic.ticks) return;
   driver.checkAt = traffic.ticks + 5;
   const nearby = [];
@@ -79,6 +29,8 @@ export function manoeuvre(driver, traffic) {
     if (other === driver || other.pose.ferry != null || other.pose.parking != null) continue;
     const q = other.occupied[1], x = along(p, q, r), y = across(p, q, r);
     if (x < -6 || x > 32 || Math.abs(y) > 2 || Math.abs(q.grade?.height ?? 0) >= 1) continue;
+    // Use the ordinary gap checks around a roadside incident, even in a chase.
+    if ((other.pose.breakdown || other.pass?.bypass) && x > -2 && x < 12) return;
     nearby.push({ other, x, y });
     if (x > 0 && Math.abs(y) < 0.5) ahead = Math.min(x, ahead);
   }
@@ -87,13 +39,8 @@ export function manoeuvre(driver, traffic) {
   if (!passing && (!path.getaway || path.route)) return;
   // Break up consecutive feints with unequal stretches of straight driving.
   const length = passing ? Math.min(room, ahead + 4.65) : Math.min(room, 4.2 + 0.75 * Math.sin(path.at));
-  if (traffic.rail.crossings.some(c => Math.abs(across(p, c, r)) < c.half + 1 &&
-      along(p, c, r) > -2.5 && along(p, c, r) < length + 2.5)) return;
-
-  const choices = [];
-  if (r.lane > 0) choices.push(-LANE_WIDTH);
-  if (r.lane + 1 < r.count) choices.push(LANE_WIDTH);
-  if (!choices.length && profile(r.edge).direction === 'both') choices.push(-LANE_WIDTH);
+  if (crossesTracks(traffic, p, r, length)) return;
+  const choices = passingOffsets(r);
   if (choices.length === 2 && Math.sin(path.at) > 0) choices.reverse();
   for (const offset of choices) {
     const leaders = [];

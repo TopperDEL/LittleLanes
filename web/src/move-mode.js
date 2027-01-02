@@ -5,7 +5,9 @@ import { hitNote } from './music.js';
 import { pickToy } from './placement.js';
 import { isAnimal } from './wildlife.js';
 import { batch } from './land.js';
-import { makeModel } from './models.js';
+import { isParkingLot } from './parking.js';
+import { parkingModel } from './parking-view.js';
+import { makeModel, parts } from './models.js';
 import { editGuide, knobAt, KNOB_HIT, POINT_HIT } from './edit-guide.js';
 import { canTurn, moveToy, previewSize } from './edit-toys.js';
 import { waypoints, moveWaypoint } from './waypoints.js';
@@ -64,9 +66,9 @@ export function moveMode(world, material) {
   // mesh per toy type so roof and side hits work from across the room.
   function model(toy) {
     const season = toy.type === 'winter' ? land.season : '';
-    const key = toy.type + '/' + toy.variant + '/' + season;
+    const key = toy.type + '/' + toy.variant + '/' + season + (toy.curb ? '/curb' : '');
     if (!models.has(key)) {
-      const original = makeModel(toy.type, toy.variant, season);
+      const original = isParkingLot(toy) ? parkingModel(parts, toy.variant, !!toy.curb) : makeModel(toy.type, toy.variant, season);
       if (toy.type === 'airfield') original.remove(original.getObjectByName('plane'));
       models.set(key, batch(original));
     }
@@ -200,6 +202,7 @@ export function moveMode(world, material) {
       ghost.castShadow = false;
       world.add(ghost);
     }
+    if (isParkingLot(toy)) ghost.geometry = model(toy).geometry;
     const scale = previewSize(visible, toy);
     ghost.scale.set(scale.x, 1, scale.z);
     ghost.position.set(toy.x, toy.y + 0.065, toy.z);

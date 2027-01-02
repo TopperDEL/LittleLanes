@@ -16,14 +16,18 @@ const tops = {
   stall: [2.9, 3.2, 3, 3.1], nightMarket: { 2: 2.6, 3: 2.8 },
   rail: { 2: 1.9 }, airport: { 2: 1.4 }, dig: { 2: 2.3 }, winter: { 1: 2.4 },
 };
-const all = [0, 1, 2, 3, 4, 5, 9];
+const household = [0, 1, 2, 3, 4, 5, 9];
+const publicPlace = [0, 1, 2, 5, 9];
 const preferences = {
-  park: [1, 2, 3, 5, 9], shop: [0, 1, 2, 3, 4, 5],
-  stall: [0, 1, 2, 3, 5, 9], nightMarket: [0, 1, 2, 3, 5, 9],
-  barn: [0, 2, 3, 4], windmill: [0, 2, 4],
+  park: [1, 2, 5, 9], shop: [0, 1, 2, 5], barn: [0, 2], windmill: [0, 2],
 };
 
-function place({ type, variant = 0, x, z }, y, at, { dx, dz, half }) {
+// Apartments and villas are the residential plots in the neighbourhood pack.
+const residential = item => item.type === 'house' ||
+  (item.type === 'neighbourhood' && (item.variant === 3 || item.variant === 4));
+
+function place(item, y, at, { dx, dz, half }, ground = 0) {
+  const { type, variant = 0, x, z } = item;
   // Most buildings have no save ID. Item order changes when the player
   // erases a different toy, so identify the site by its position.
   const id = ['need', type, variant, x, z].join(':');
@@ -33,10 +37,12 @@ function place({ type, variant = 0, x, z }, y, at, { dx, dz, half }) {
     const u = car.x - at.x, v = car.z - at.z;
     return Math.abs(u * dx + v * dz) < 0.85 && Math.abs(u * dz - v * dx) <= half;
   };
-  return { id, x, y, z, yaw, at, near, curb: type === 'stop', kinds: preferences[type] ?? all };
+  const site = { id, x, y, z, yaw, at, near, curb: type === 'stop' };
+  return residential(item) ? { ...site, kinds: household, house: item, ground }
+    : { ...site, kinds: preferences[type] ?? publicPlace };
 }
 
-export function needPlaces(town, streetEvents = []) {
+export function needPlaces(town) {
   const nodes = new Map(town.nodes.map(n => [n.id, { ...n, degree: 0, half: 0 }]));
   const roads = [];
   for (const edge of town.edges) {
@@ -57,6 +63,19 @@ export function needPlaces(town, streetEvents = []) {
   const safe = at => !turns.some(n => distance(at, n) < (n.degree === 1 ? 1.2 : n.half + 1.4)) &&
     !rails.some(({ a, b }) => distance(at, project(at, a, b)) < RAIL_WIDTH / 2 + 1.1);
 
+  // A corner house can be served on foot from a nearby straight part
+  // of its own street. Keep the vehicle out of turns and level crossings.
+  function walkingStop(item, { road, at }) {
+    const { a, dx, dz, length, half } = road;
+    const origin = distance(a, at);
+    for (let i = 1; i <= 28; i++) for (const sign of [-1, 1]) {
+      const along = origin + sign * i / 10;
+      if (along < 0 || along > length) continue;
+      const stop = point(a.x + dx * along, a.z + dz * along);
+      if (distance(item, stop) <= half + radius(item) + 1.8 && safe(stop)) return stop;
+    }
+  }
+
   const places = [];
   for (const item of town.items) {
     const y = tops[item.type]?.[item.variant ?? 0];
@@ -66,16 +85,20 @@ export function needPlaces(town, streetEvents = []) {
       const at = project(item, road.a, road.b), d = distance(at, item);
       if (d <= road.half + radius(item) + 1.8 && (!best || d < best.d)) best = { at, d, road };
     }
-    if (best && safe(best.at)) places.push(place(item, y + heightAt(town, item), best.at, best.road));
+    if (!best) continue;
+    const regular = safe(best.at);
+    const stop = regular ? best.at : residential(item) && walkingStop(item, best);
+    if (!stop) continue;
+    const ground = heightAt(town, item);
+    const site = place(item, y + ground, stop, best.road, ground);
+    if (!regular) site.kinds = [3, 4];
+    places.push(site);
   }
 
-  // Also let a single bare street attract every kind of request. Keep
-  // these temporary props off the footprint of a future breakdown.
-  const breakdown = streetEvents.find(job => job.variant === 8);
+  // A bare street can still attract the public services and ice cream.
   const strings = [...garlands(town.items).values()];
   const size = radius('stop');
-  const clear = p => !(breakdown && distance(p, breakdown) < 2 * size) &&
-    !blocked(p, town.items) && !fenceBlocks(town, p) && !waterBlocks(town, p) &&
+  const clear = p => !blocked(p, town.items) && !fenceBlocks(town, p) && !waterBlocks(town, p) &&
     !terrainBlocks(town, p) && !ferryBlocks(town, p) && !cableBlocks(town, p) &&
     !rails.some(({ a, b }) => distance(p, project(p, a, b)) < RAIL_WIDTH / 2 + size) &&
     !strings.some(([a, b]) => b && distance(p, project(p, a, b)) < size) &&

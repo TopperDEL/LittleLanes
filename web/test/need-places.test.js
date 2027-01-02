@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from 'three';
-import { addPath, addStructure, blank, distance, nearest, point, radius, streetOverlaps } from '../src/map.js';
+import { addPath, addStructure, blank, distance, nearest, point, streetOverlaps } from '../src/map.js';
 import { makeModel } from '../src/models.js';
 import { needPlaces } from '../src/need-places.js';
-import { streetEvents } from '../src/street-events.js';
 import { Traffic } from '../src/traffic.js';
 
 function street(length, options) {
@@ -13,13 +12,11 @@ function street(length, options) {
   return town;
 }
 
-test('one short street can host any request without a single toy or a collision with the breakdown', () => {
+test('one short street can host public requests without a single toy or an occupied lane', () => {
   const town = street(4);
-  const events = streetEvents(town), parked = events.find(job => job.variant === 8);
-  const [site] = needPlaces(town, events);
+  const [site] = needPlaces(town);
   assert.ok(site.curb && site.y === 0);
-  assert.deepEqual(site.kinds, [0, 1, 2, 3, 4, 5, 9]);
-  assert.ok(distance(site, parked) >= 2 * radius('stop'));
+  assert.deepEqual(site.kinds, [0, 1, 2, 5, 9]);
   assert.ok(!streetOverlaps(town, { type: 'stop', ...site }));
   assert.deepEqual(site.at, point(2, 0));
   assert.ok(Math.cos(site.yaw) * site.z < 0);
@@ -119,4 +116,42 @@ test('requests move with the roof when a mountain is painted under an existing h
   assert.equal(after.id, before.id);
   assert.deepEqual(after.at, before.at);
   assert.equal(after.y, before.y + 3);
+});
+
+test('mail and refuse belong to cottages, apartments and villas, never an empty curb or a shop', () => {
+  const town = street(64);
+  for (const [type, variants] of [['house', 4], ['neighbourhood', 5], ['shop', 1], ['barn', 1], ['park', 1]]) {
+    for (let variant = 0; variant < variants; variant++)
+      town.items.push({ type, variant, x: (town.items.length + 1) * 4, z: 2.6 });
+  }
+  town.terrain = [{ x: 4, z: 2.6, r: 4, h: 2 }];
+  const homes = town.items.filter(i => i.type === 'house' || (i.type === 'neighbourhood' && i.variant >= 3));
+  const places = needPlaces(town);
+  assert.deepEqual(places.filter(p => p.house).map(p => p.house), homes);
+  assert.equal(places[0].ground, 2);
+  for (const site of places) {
+    for (const variant of [3, 4]) assert.equal(site.kinds.includes(variant), homes.includes(site.house));
+    if (site.house) assert.equal(site.house, town.items.find(item => item.x === site.x));
+  }
+});
+
+test('crews walk the last metres to a house near a road end, intersection or crossing', () => {
+  for (const x of [0, 6, 12]) {
+    const town = street(24);
+    addPath(town, [point(12, -9), point(12, 9)]);
+    town.rails = [{ points: [point(6, -7), point(6, 7)] }];
+    // The corner house sits diagonally off both intersecting roads.
+    const house = { type: 'house', variant: 1, x: x === 12 ? 13.8 : x, z: 2.2 };
+    town.items.push(house);
+    const site = needPlaces(town).find(p => p.house === house);
+    assert.ok(site);
+    assert.deepEqual(site.kinds, [3, 4]);
+    assert.deepEqual(point(site.x, site.z), point(house.x, house.z));
+    assert.ok(town.nodes.every(n => distance(site.at, n) >= 1.2));
+    assert.ok(distance(site.at, point(12, 0)) > 2.4);
+    assert.ok(distance(site.at, point(6, 0)) > 1.6);
+  }
+  const short = street(1);
+  short.items.push({ type: 'house', x: .5, z: 2 });
+  assert.equal(needPlaces(short).length, 0);
 });

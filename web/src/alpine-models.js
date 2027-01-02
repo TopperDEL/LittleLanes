@@ -1,3 +1,4 @@
+import { appearance, addHair, addGlasses } from './appearance.js';
 import * as T from 'three';
 
 // Rettung am Berg. All cabins face +Z. Static scenery uses the shared toy
@@ -220,26 +221,30 @@ export function helicopter({ box, round, group, leaves }) {
   return g;
 }
 
-export function hiker({ box, round, leaves }) {
-  const g = new T.Group(), skin = 0xf2aa73, blue = 0x2167c5;
-  box(g, orange, 0, 0.362, 0, 0.283, 0.283, 0.215, 0.058);
-  box(g, teal, 0, 0.376, -0.126, 0.26, 0.309, 0.128, 0.036);
+export function hiker(parts, seed = 0) {
+  const { box, round, leaves } = parts;
+  const g = new T.Group(), look = appearance(seed + 128);
+  const { skin, shirt, accent } = look;
+  box(g, shirt, 0, 0.362, 0, 0.283, 0.283, 0.215, 0.058);
+  box(g, accent, 0, 0.376, -0.126, 0.26, 0.309, 0.128, 0.036);
   box(g, ink, 0, 0.281, 0, 0.289, 0.038, 0.226);
   box(g, amber, 0, 0.382, 0.108, 0.025, 0.156, 0.016);
   for (const s of sides) {
-    box(g, blue, s * 0.077, 0.154, 0, 0.119, 0.193, 0.138);
+    box(g, accent, s * 0.077, 0.154, 0, 0.119, 0.193, 0.138);
     box(g, ink, s * 0.077, 0.045, 0.027, 0.14, 0.09, 0.204, 0.021);
   }
   leaves(g, skin, 0, 0.57, 0.021, 0.36, 0.33, 0.316, 1);
   for (const s of sides) leaves(g, ink, s * 0.067, 0.571, 0.158, 0.043, 0.057, 0.041);
-  round(g, blue, 0, 0.664, 0.01, 0.182, 0.069, 1, 10);
-  leaves(g, blue, 0, 0.679, 0.006, 0.345, 0.161, 0.317, 1);
+  addHair(g, parts, look, 0, 0.57, 0.021, 0.36, 0.33, 0.316, true);
+  addGlasses(g, parts, look, 0, 0.571, 0.184, 0.36);
+  round(g, accent, 0, 0.664, 0.01, 0.182, 0.069, 1, 10);
+  leaves(g, accent, 0, 0.679, 0.006, 0.345, 0.161, 0.317, 1);
   box(g, amber, 0, 0.648, 0.15, 0.248, 0.033, 0.151);
-  round(g, orange, -0.172, 0.364, 0, 0.061, 0.214, 1.09, 7).rotation.z = -0.393;
+  round(g, shirt, -0.172, 0.364, 0, 0.061, 0.214, 1.09, 7).rotation.z = -0.393;
   leaves(g, skin, -0.219, 0.237, 0.01, 0.126, 0.143, 0.127);
   // Waving mitten doubles as the attachment point for the hoist.
-  round(g, orange, 0.185, 0.482, 0.04, 0.06, 0.204, 1, 7).rotation.z = -0.901;
-  round(g, orange, 0.26, 0.591, 0.04, 0.061, 0.164, 1, 7);
+  round(g, shirt, 0.185, 0.482, 0.04, 0.06, 0.204, 1, 7).rotation.z = -0.901;
+  round(g, shirt, 0.26, 0.591, 0.04, 0.061, 0.164, 1, 7);
   leaves(g, skin, 0.26, 0.697, 0.04, 0.136, 0.147, 0.135);
   return g;
 }

@@ -79,6 +79,21 @@ test('a stop is scoped to the current car and requires a finite positive duratio
   assert.ok(t.cars[0].x > 0);
 });
 
+test('dropping or moving a car in a running town starts it from rest', () => {
+  const t = new Traffic(graph([[-20, 0], [20, 0]]));
+  t.update(0.1);
+  for (const x of [-10, 4]) {
+    const drop = car(1, x, 0.42);
+    assert.ok(x < 0 ? t.add(drop) : t.relocate(drop));
+    const [d] = t.drivers;
+    assert.equal(d.speed, 0);
+    t.update(1 / 60);
+    assert.ok(d.pose.x > x && d.pose.x < x + 0.001);
+    for (let frame = 0; frame < 60; frame++) t.update(1 / 60);
+    assert.ok(d.speed > 2);
+  }
+});
+
 test('adding and removing cars preserves the other cars and their routes', () => {
   const g = graph(
     [
@@ -412,7 +427,7 @@ test('all vehicle models can be dropped bumper to bumper, including asymmetric t
   }
 });
 
-test('a drop slightly inside a bumper snaps flush and a moving follower closes the same gap', () => {
+test('a drop can snap flush while a moving follower leaves room behind the same truck', () => {
   const town = graph([[-30, 0], [30, 0]]);
   const rear = -new Box3().setFromObject(makeModel('car', 24), true).min.z;
   const front = new Box3().setFromObject(makeModel('car', 5), true).max.z;
@@ -429,7 +444,9 @@ test('a drop slightly inside a bumper snaps flush and a moving follower closes t
       if (x > -2) assert.ok(Math.abs(lead.x - follower.x - rear - front) < 1e-7);
       traffic.update(1 / 60);
     }
-    assert.ok(Math.abs(lead.x - follower.x - rear - front) < 1e-7);
+    const clearance = lead.x - follower.x - rear - front;
+    if (x > -2) assert.ok(Math.abs(clearance) < 1e-7);
+    else assert.ok(clearance > 0.19 && clearance < 0.21);
   }
 });
 
@@ -463,12 +480,91 @@ test('sports cars vary speed, catch a bus and match its speed without jerky stop
       assert.ok(bus.x - sports.x >= bodyLength - 1e-7);
       if (frame === 60) assert.ok(sports.x + 6 > bus.x * 1.8);
       if (frame >= 6 * 60) {
-        assert.ok(bus.x - sports.x < bodyLength + 0.025);
+        const clearance = bus.x - sports.x - bodyLength;
+        assert.ok(clearance > 0.34 && clearance < 0.46);
         assert.ok(speeds.at(-1) > 1.2 && speeds.at(-1) < 1.5);
       }
     }
     assert.ok(Math.abs(speeds[10] - speeds[100]) > 0.02);
   }
+});
+
+test('ordinary traffic brakes progressively for a queue and pulls away gently in order', () => {
+  const t = new Traffic(graph([[-30, 0], [30, 0]]), [car(1, -7, 0.42), car(4, 0, 0.42)]);
+  const [follower, leader] = t.cars;
+  t.hold(leader.id, 6);
+  let braking = 0, accelerating = 0, previous = t.drivers[0].speed;
+  for (let frame = 0; frame < 9 * 60; frame++) {
+    const x = follower.x;
+    t.update(1 / 60);
+    const speed = (follower.x - x) * 60;
+    assert.ok(speed >= 0 && leader.x - follower.x >= bodyLength + 0.19);
+    if (frame > 0) {
+      assert.ok(previous - speed < 3.5 / 60 && speed - previous < 2.9 / 60);
+      if (frame < 6 * 60 && previous - speed > 0.01) braking++;
+      if (frame >= 6 * 60 && speed - previous > 0.01) accelerating++;
+    }
+    if (frame === 6 * 60 - 1) assert.ok(speed < 0.01);
+    previous = speed;
+  }
+  assert.ok(braking > 35 && accelerating > 25 && follower.x > 1);
+});
+
+test('a truck eases into a requested stop while an ordinary route can drive through', () => {
+  const town = graph([[-20, 0], [20, 0]]);
+  for (const radius of [0, 0.85]) {
+    const t = new Traffic(town, [{ id: -1, variant: 11, x: -6, z: 0.42 }]);
+    assert.ok(t.target(-1, { x: 0, z: 0 }, radius));
+    const d = t.drivers[0];
+    for (let i = 0; i < 300 && d.pose.x < -0.85; i++) {
+      const speed = d.speed;
+      t.update(1 / 60);
+      assert.ok(speed - d.speed < 3.5 / 60);
+    }
+    assert.ok(d.pose.x >= -0.85);
+    assert.ok(radius ? d.speed < 0.2 : d.speed > 1.6);
+  }
+});
+
+test('braking for a red light and starting on green span multiple ticks', () => {
+  const town = graph([[0, -20], [0, 0], [0, 20]]);
+  town.nodes[1].signal = true;
+  const t = new Traffic(town, [car(1, -0.42, -7)]);
+  const d = t.drivers[0];
+  let braking = 0;
+  for (let i = 0; i < 7 * 60; i++) {
+    const previous = d.speed;
+    t.update(1 / 60);
+    if (previous - d.speed > 0.02) braking++;
+    assert.ok(previous - d.speed < 0.09 && d.speed - previous < 0.05);
+    if (i >= 180 && i < 359) assert.equal(d.speed, 0);
+    if (i === 359) assert.ok(d.speed > 0 && d.speed < 0.04);
+  }
+  assert.ok(braking > 45 && d.pose.z > -1);
+});
+
+test('only the selected rear-end pair reaches gentle bumper contact and the tail stays back', () => {
+  const t = new Traffic(graph([[-40, 0], [40, 0]]),
+    [car(2, 0, 0.42), car(1, -5, 0.42), car(6, -7.3, 0.42)]);
+  const [lead, second, third] = t.drivers;
+  for (let i = 0; i < 360; i++) t.update(1 / 60);
+  const cruise = lead.cruise;
+  lead.brakingLimit = 0;
+  second.bumpTarget = lead;
+  const clearance = (a, b) => a.pose.x - b.pose.x - a.rear - b.front;
+  let contact = false;
+  for (let i = 0; i < 120; i++) {
+    const previous = lead.speed;
+    t.update(1 / 60);
+    assert.ok(lead.speed <= previous && previous - lead.speed <= 3.41 / 60);
+    assert.equal(lead.cruise, cruise);
+    assert.ok(clearance(second, third) >= 0.19 && clearance(lead, second) >= -1e-7);
+    if (clearance(lead, second) < 0.03) {
+      assert.ok(second.speed <= 0.33);
+      if (clearance(lead, second) < 1e-7) contact = true;
+    }
+  }
+  assert.ok(contact && lead.speed === 0 && second.speed === 0);
 });
 
 test('opposing approaches share a light, with yellow and an all-red interval before switching', () => {

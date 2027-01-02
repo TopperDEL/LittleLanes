@@ -172,7 +172,12 @@ export function alpineLife(world, batch, parts) {
   const scene = new Group();
   scene.name = 'alpineLife';
   world.add(scene);
-  let aircraft, line, passenger, cabin, cables, hover;
+  let aircraft, line, cabin, cables, hover;
+  const passengers = new Map();
+  function passenger(look) {
+    if (!passengers.has(look)) passengers.set(look, batch(hiker(parts, look)));
+    return passengers.get(look);
+  }
 
   // Make each moving part once. All bases, peaks and pylons share these
   // geometries and the terrain's paint, including the two spinning rotors.
@@ -242,12 +247,12 @@ export function alpineLife(world, batch, parts) {
     for (const [id, item] of pads) if (!bases.has(id)) bases.set(id, makeBase(item));
     for (const [id, item] of rocks) {
       if (peaks.has(id)) continue;
-      passenger ??= batch(hiker(parts));
-      const walker = passenger.clone();
+      const look = id % 16;
+      const walker = passenger(look).clone();
       walker.name = 'hiker';
       walker.userData.id = id;
       scene.add(walker);
-      const peak = { item: { ...item }, walker };
+      const peak = { item: { ...item }, walker, look };
       waitOnSummit(peak);
       peaks.set(id, peak);
     }
@@ -279,7 +284,12 @@ export function alpineLife(world, batch, parts) {
     for (const peak of peaks.values()) {
       if (peak.rest <= 0) continue;
       peak.rest -= dt;
-      if (peak.rest <= 0) waitOnSummit(peak);
+      if (peak.rest <= 0) {
+        // The last hiker has landed. The next one gets a new identity.
+        peak.look = (peak.look + 5) % 16;
+        peak.walker.geometry = passenger(peak.look).geometry;
+        waitOnSummit(peak);
+      }
     }
     for (const base of bases.values()) {
       let active = dt;

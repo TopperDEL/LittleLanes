@@ -118,6 +118,7 @@ test('a real plough pickup earns exactly one faster lap after winter despite rep
   town.items.push(toy(town.serial++, 0, 4, 6), { type: 'depot', id: town.serial++, variant: 6, x: 1, z: 2.6 });
   const original = structuredClone(town);
   const traffic = new Traffic(town), routes = new Services();
+  routes.nextBreakdown = Infinity; // Keep the timed plough run uninterrupted.
   const { step, pos, mesh, sync } = scene(...town.items);
   const start = pos('sled');
   routes.sync(town, traffic);

@@ -37,10 +37,10 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 2 | Lieblingshäuser | Bäckerei mit Croissant, Kino mit Filmrollen, Buchladen, Stadthaus mit Balkonen und Villa mit Dachterrasse und Pool. | 0,99 € |
 | 3 | Hoftiere | Kuh, Pferd, Schaf, Schwein, Hund und Kaninchen. Die Tiere erkunden ihre Umgebung. Im eingezäunten Gehege laufen sie zur nahen Futterstelle und zeigen ihre Freude mit kleinen Herzen. | 0,99 € |
 | 4 | Fliegerei | Landebahnen zeichnen, Tower, Hangar, Terminal und Windsack setzen. Doppeldecker und Jets fliegen zwischen geeigneten Bahnen und nach draußen. | 1,99 € |
-| 5 | Stadtdienst | Sechs Stationen für Notruf und Alltag. Jede Station am Straßenrand bekommt ihr eigenes Fahrzeug. Bei einem Brand rückt die Feuerwehr von der Feuerwache aus. | 2,49 € |
+| 5 | Stadtdienst | Sechs Stationen für Notruf und Alltag. Jede Station am Straßenrand bekommt ihr eigenes Fahrzeug. Bei einem Brand rückt die Feuerwehr aus. Bei Straßenarbeiten warten die Autos auf eine Lücke, um die gesperrte Spur zu umfahren. | 2,49 € |
 | 6 | Jahrmarkt | Riesenrad mit frei hängenden Gondeln, Karussell, Tassenfahrt, Popcornwagen, Luftballons, Zuckerwatte, Ringwerfen und Festlicht. Ein Stand und ein Festlicht neben dem Fahrgeschäft locken jubelnde Gäste an. | 1,49 € |
 | 7 | Stadtpark | Ententeich, Brunnen, Bank mit Blumenbeet, Picknickdecke, bewegliche Schaukel, Rutsche und Kletterburg. | 0,99 € |
-| 8 | Straßenpflege | Vom Betriebshof aus holt der Abschlepper Pannenautos ab. Mit **Jahreszeiten** räumt die Kehrmaschine im Herbst Laub und der Räumwagen im Winter Schnee. Ihre freien Spuren füllen sich nach und nach wieder. | 1,49 € |
+| 8 | Straßenpflege | Bei einer Panne steigt jemand aus und stellt ein Warndreieck auf. Die Autos dahinter warten auf eine Lücke. Von der Werkstatt kommt der Abschlepper zur Hilfe. Er bleibt selbst immer fahrbereit. Bei Blechschäden holt er beide Autos nacheinander zur Reparatur auf der Hebebühne ab. Mit **Jahreszeiten** räumt die Kehrmaschine im Herbst Laub und der Räumwagen im Winter Schnee. Ihre freien Spuren füllen sich nach und nach wieder. | 1,49 € |
 | 9 | Eisrunde | Jede Eistheke am Straßenrand bekommt ihren eigenen Eiswagen. Eine Eistüte über dem Spielplatz oder am Straßenrand zeigt, wo jemand wartet. Der Wagen fährt von selbst dorthin. | 1,49 € |
 | 10 | Baustelle | Ein Wolkenkratzer wächst in drei Lieferungen. Eine Straße zwischen Rohstofflager und Bauplatz genügt. Auch Güterzug, Frachter und Umladen auf einen Kipper sind möglich. Dazu gibt es Drehkran und Bauwagen. | 1,99 € |
 | 11 | Nachtmarkt | Lampions, Laterne, Imbiss, Blumenmarkt, Leuchtreklame und eine Lichterkette zwischen zwei frei gesetzten Pfosten. Abendlicht schaltet beleuchtete Fenster und Lichtschein auf dem Boden ein. | 1,49 € |
@@ -50,7 +50,7 @@ Zehn neue Spieler bauen ohne Erklärung. Nach fünf und zehn Minuten Straßenlä
 | 15 | Hafen und Fähre | An beiden Ufern entstehen Anleger mit Fährhaus und Straßenanschluss. Die Autofähre setzt einzelne Autos über. Frachter folgen Flusskurven oder pendeln über einen See, Hafenkräne verladen Container. Dazu gibt es einen blinkenden Leuchtturm. | 2,99 € |
 | 16 | Ballonpost | Postballon, Karoballon und Honigbiene liefern Päckchen am Fallschirm. Eine Windfahne lenkt die Flugbahn. Freie Landematten werden abwechselnd bedient. | 1,99 € |
 | 17 | Dinosauriergrabung | Sandfeld, Pinsel, Fossilien und Museum. Aus drei Funden entsteht ein T-Rex-Skelett. Triceratops, Stegosaurus und T-Rex laufen frei oder im Gehege. | 1,99 € |
-| 18 | Hoch hinaus | Ein Parkhaus mit Schranke, Drehaufzug und zwei Etagen ans Ende einer Straße mit Gegenverkehr setzen. Autos fahren selbst hinein und später wieder heraus. Ladesäule und Parkuhr dekorieren die Zufahrt. | 2,99 € |
+| 18 | Hoch hinaus | Einen flachen Parkplatz oder ein zweistöckiges Parkhaus mit Rampe am Straßenrand einrasten lassen. Autos fahren selbst hinein und später wieder heraus. Ladesäule und Parkuhr dekorieren die Zufahrt. | 2,99 € |
 | 19 | Jahreszeiten | Alle 45 Spielsekunden wechselt die Jahreszeit in der ganzen Stadt. Ohne das Pack bleibt es Sommer. Zum Pack gehören Rodelberg mit Förderband und Sommerrodelbahn. Der Schlitten fährt im Winter auf Kufen, sonst auf Rädern. Jede Schneeladung des Räumwagens bringt eine schnellere Runde. Hütte, Schneemann und Festbaum verändern sich mit den Jahreszeiten. | 1,99 € |
 | 20 | Musikstraße | Fünf Töne, ein Trommelfeld, ein schwingender Glockenturm und vier Instrumentenautos. Jedes vorbeifahrende Auto spielt die platzierten Töne. Zwei unterschiedlich lange Ringe ergeben ein wechselndes Duett. | 1,99 € |
 
@@ -67,8 +67,8 @@ Baue die passende Station am Straßenrand. Erst mit Straßenanschluss bekommt si
 | Notruf | Flamme | Feuerwehr | Feuerwache | Hydrant anschließen, Drehleiter per Hand ausfahren, Katze vom Dach holen |
 | Notruf | Polizeistern | Polizeibus | Polizeiwache | Kreuzung mit Handzeichen regeln und eine Parade begleiten |
 | Notruf | Erste-Hilfe-Kreuz | Rettung | Klinik | Rettungshubschrauber landet auf dem Klinikdach |
-| Alltag | Mülltonne | Müllauto | Recyclinghof | Tonnen nach Farbe abholen, aus Material Parkbänke bauen |
-| Alltag | Briefumschlag | Postauto | Postamt | Hausnummern setzen und Pakete an mehrere Adressen verteilen |
+| Alltag | Mülltonne vor dem Haus, am Heck geleert | Müllauto | Recyclinghof | Tonnen nach Farbe abholen, aus Material Parkbänke bauen |
+| Alltag | Brief in den Briefkasten oder Paket vor die Tür | Postauto | Postamt | Hausnummern setzen und Pakete an mehrere Adressen verteilen |
 | Alltag | Bus | Linienbus | Busbahnhof | Eigene Linienfarben, Umstieg und Fahrplan |
 | Eisrunde | Eistüte | Eiswagen | Eistheke | Kinder winken dem Wagen zu, wenn er vorbeifährt |
 
@@ -110,7 +110,7 @@ Unter „Spielzeug ansehen“ kannst du die Modelle aus dem Baumenü drehen. Unt
 
 **Jahreszeiten testen.** Einen Schneemann setzen. Im Winter unter **Zahnrad → Spielfläche** das Pack **Jahreszeiten** ausschalten und **Straßenpflege** aktiv lassen. Das geht auch ohne Testpanel. Der Schneemann verschwindet. Auch nach 45 Spielsekunden und in der Probefahrt **Winterdorf** bleibt es Sommer. Pannen sind weiterhin möglich. Nach der Rückkehr zur eigenen Stadt **Jahreszeiten** wieder einschalten. Der unterbrochene Winter läuft weiter und der Schneemann steht wieder an seinem Platz.
 
-**Straßenpflege testen.** **Jahreszeiten** und **Straßenpflege** aktivieren. Eine lange Straße mit Kurve und Brücke zeichnen. Einen Betriebshof daneben bauen. Startet im Herbst die Kehrmaschine und im Winter der Räumwagen? Bleibt die Gegenfahrbahn bedeckt? Nach etwa 12 Spielsekunden sollte sich die freie Spur wieder gefüllt haben. Bei Pause bleibt sie unverändert.
+**Straßenpflege testen.** **Jahreszeiten** und **Straßenpflege** aktivieren. Eine lange Straße mit Kurve und Brücke zeichnen. Eine Werkstatt daneben bauen. Startet im Herbst die Kehrmaschine und im Winter der Räumwagen? Bleibt die Gegenfahrbahn bedeckt? Nach etwa 12 Spielsekunden sollte sich die freie Spur wieder gefüllt haben. Bei Pause bleibt sie unverändert.
 
 **Winterdorf testen.** Am Parkhaus warten, bis zwei Autos auf verschiedenen Etagen stehen. Den Ton einschalten und die Melodie der beiden Geraden vergleichen. Am Rodelberg nach der ersten Schneeladung auf die gelbe Leuchte achten. Ab der nächsten Abfahrt sollte der Schlitten eine schnellere Runde fahren. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat. Im Frühling wechselt der Schlitten auf Räder und die Bahn läuft weiter. Im eigenen Aufbau zählt jedes gesetzte Klangfeld als ein Objekt.
 

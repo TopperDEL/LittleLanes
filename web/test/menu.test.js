@@ -539,7 +539,7 @@ test('a remaining service replaces a disabled first choice and losing the whole 
   menu.sync();
   draw();
   assert.equal(menu.tab, 3);
-  assert.ok(labels.includes('Betriebshof'));
+  assert.ok(labels.includes('Werkstatt'));
   assert.equal(state.choices.service, packs.service[3].start);
   state.disabledPacks.push('road-crew');
   menu.sync();

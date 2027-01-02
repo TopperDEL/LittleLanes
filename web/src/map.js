@@ -14,6 +14,8 @@ export const occupied = town => !!(town?.items?.length || town?.edges?.length ||
 export const LANE_WIDTH = 0.84;
 export const SNAP_RADIUS = 1.35, RELEASE_DISTANCE = 0.55;
 export const MIN_STRUCTURE = 14, RAMP_LENGTH = 4;
+// Limit new bridge strokes only. Existing and resized towns can contain longer spans.
+export const MAX_BRIDGE = 56;
 export function profile(edge = {}) {
   const { lanes, direction } = edge;
   return {
@@ -265,8 +267,10 @@ export function addStructure(graph, a, b, settings) {
 export function addSpan(graph, start, end, settings) {
   const kind = settings?.structure;
   if (kind !== 'bridge' && kind !== 'tunnel') return 'Wähle eine Brücke oder einen Tunnel.';
-  if (distance(start, end) < MIN_STRUCTURE - 1e-6)
+  const length = distance(start, end);
+  if (length < MIN_STRUCTURE - 1e-6)
     return kind === 'bridge' ? 'Die Brücke braucht mehr Länge.' : 'Der Tunnel braucht mehr Länge.';
+  if (kind === 'bridge' && length > MAX_BRIDGE + 1e-6) return 'Die Brücke ist zu lang. Setze das Ende näher.';
   return tryPath(graph, [start, end], settings, kind);
 }
 
@@ -359,7 +363,7 @@ const footprints = {
 const alpinePlots = [1.65, 1.48, 1.26, 0.6];
 export function radius(type, variant) {
   if (typeof type === 'object') return radius(type.type, type.variant);
-  if ((type === 'parking' || type === 'winter') && variant === 0) return 2.45;
+  if ((type === 'parking' && (variant === 0 || variant === 3)) || (type === 'winter' && variant === 0)) return 2.45;
   if ((type === 'dig' && variant >= 3) || (type === 'woodland' && variant < 6)) return footprints.animal;
   if (type === 'alpine') return alpinePlots[variant] ?? alpinePlots[0];
   return footprints[type] ?? 1.28;

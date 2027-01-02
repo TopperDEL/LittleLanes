@@ -13,28 +13,31 @@ function setup() {
 
 const job = { id: 1, need: true, variant: 9, x: 2, z: -4, y: 0, curb: true, yaw: Math.PI / 3 };
 
-test('only active requests get thought bubbles and all waiting props fit the sidewalk', () => {
+test('only active requests get thought bubbles, with roadworks in the lane and other props on the sidewalk', () => {
   const { world, step, mesh, materials } = setup();
   const names = ['fire', 'police', 'aid', 'bins', 'mail', 'bus', 'ice', 'bricks'];
   const jobs = new Map([0, 1, 2, 3, 4, 5, 9, 12].map(id => [id, { ...job, id, variant: id, x: id * 3 }]));
+  jobs.get(1).zone = { x: 1.1, z: 1, yaw: Math.PI / 2 };
   jobs.set(6, { ...job, id: 6, variant: 6 });
   jobs.set(7, { id: 7, variant: 2 });
   step(0, jobs);
   assert.equal(world.children.length, names.length * 2);
   for (const name of names) {
-    const sign = mesh('need-' + name), prop = mesh('curb-' + name);
+    const sign = mesh('need-' + name), prop = mesh(name === 'police' ? 'roadworks' : 'curb-' + name);
     for (const m of [sign, prop]) {
       assert.ok(materials.includes(m.material));
       assert.ok(m.geometry.attributes.position.count > 0);
       assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
     }
-    assert.equal(prop.rotation.y, job.yaw);
+    assert.equal(prop.rotation.y, name === 'police' ? Math.PI / 2 : job.yaw);
+    if (name === 'police') assert.equal(prop.position.x, 1.1);
     assert.equal(prop.position.x, sign.position.x);
     assert.equal(prop.position.z, sign.position.z);
     const pos = prop.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       assert.ok(pos.getY(i) >= -1e-6);
-      assert.ok(Math.hypot(pos.getX(i), pos.getZ(i)) <= 0.65);
+      if (name === 'police') assert.ok(Math.abs(pos.getX(i)) < 0.35 && Math.abs(pos.getZ(i)) < 0.8);
+      else assert.ok(Math.hypot(pos.getX(i), pos.getZ(i)) <= 0.65);
     }
     prop.geometry.computeBoundingBox();
     sign.geometry.computeBoundingBox();
@@ -130,7 +133,7 @@ test('unanswered wishes fade independently without a success badge, even after r
     assert.ok(materials.includes(ice.material) && ice.material.transparent);
     assert.equal(ice.material.opacity, 0.5);
     assert.ok(mail.material.opacity > 0.5 && mail.material.opacity < 1);
-    assert.equal(mesh(prefix + 'police').material.opacity, 1);
+    assert.equal(mesh(prefix === 'need-' ? 'need-police' : 'roadworks').material.opacity, 1);
   }
   step(0, undefined);
   step(0, jobs);

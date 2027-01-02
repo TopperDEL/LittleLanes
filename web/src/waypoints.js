@@ -3,7 +3,8 @@ import { network } from './rail-network.js';
 import { validRails } from './rail.js';
 import { MAX_WATER_POINTS, validWater } from './water.js';
 import { ferryConflict, planFerry, riverPath, routeWet } from './ferry.js';
-import { parkingAt } from './parking.js';
+import { followFrontage } from './frontage.js';
+import { isParkingLot, parkingAt } from './parking.js';
 import { layoutError } from './connections.js';
 import { MAX_RUNWAY, MIN_RUNWAY, runwayEnds, runwayFrom } from './runway.js';
 
@@ -108,10 +109,10 @@ export function waypoints(town, visible = town) {
 // Preserve the longitudinal position and lane side of cars, and the
 // centreline and heading of musical pads, including on one-way streets.
 function followRoad(town, next, nodes, changes) {
-  function carry(item, note) {
+  function carry(item, note, building) {
     let selected, best = Infinity;
     for (const edge of town.edges) {
-      if (note ? edge.structure : item.deck && (edge.structure ?? 'ground') !== item.deck) continue;
+      if (note || building ? edge.structure : item.deck && (edge.structure ?? 'ground') !== item.deck) continue;
       const a = nodes.get(edge.a), b = nodes.get(edge.b);
       if (note && Math.abs(Math.atan2(b.x - a.x, b.z - a.z) - item.yaw) > 1e-6) continue;
       const at = project(item, a, b), d = distance(at, item);
@@ -130,11 +131,19 @@ function followRoad(town, next, nodes, changes) {
     item.x = q.x + Math.cos(yaw) * offset;
     item.z = q.z - Math.sin(yaw) * offset;
     if (note) item.yaw = yaw;
+    if (building) building.yaw += yaw - Math.atan2(b.x - a.x, b.z - a.z);
   }
   for (const car of next.cars) carry(car, false);
   for (const note of next.notes ?? []) carry(note, true);
-  for (const lot of next.items) if (lot.type === 'parking' && lot.variant === 0)
-    Object.assign(lot, parkingAt(next, lot.node));
+  for (const item of next.items) {
+    if (isParkingLot(item)) {
+      if (item.curb) carry(item.curb, false, item);
+      Object.assign(item, parkingAt(next, item));
+    } else if (item.frontage) {
+      carry(item.frontage, false, item);
+      followFrontage(next, item);
+    }
+  }
 }
 
 function road(town, next, handle, target, lines) {

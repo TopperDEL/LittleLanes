@@ -118,6 +118,7 @@ export class Robbery {
   }
 
   step(dt) {
+    if (this.car.breakdown) return;
     this.time += dt;
     const { car, driver, plan, hideout } = this;
     car.scale = Math.min(1, this.time * 4);
@@ -130,7 +131,7 @@ export class Robbery {
     if (car.hidden || p.grade || car.parking != null || car.ferry != null) return;
     // Finish a pass instead of parking in the oncoming lane.
     const stranded = car.atExit || this.time >= 55;
-    if (driver.pass && !stranded) return;
+    if (driver.pass && (!stranded || driver.pass.bypass)) return;
     const { at, a, b } = hideout.near;
     const along = ((car.x - at.x) * (b.x - a.x) + (car.z - at.z) * (b.z - a.z)) / distance(a, b);
     if (Math.abs(along) < 0.8 && distance(car, at) < roadWidth(plan.edge) / 2 + 0.8 &&

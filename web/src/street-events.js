@@ -1,8 +1,5 @@
-import { ferryBlocks } from './ferry.js';
-import { railBlocks } from './rail.js';
-import { waterBlocks } from './water.js';
-import { fenceBlocks } from './fences.js';
-import { blocked, distance, radius, roadWidth, streetOverlaps } from './map.js';
+import { distance, roadWidth } from './map.js';
+import { queueGap } from './breakdown-traffic.js';
 import { seasonAt, SEASON_SECONDS, snowCover } from './seasons.js';
 
 // These waypoints guide dispatch and score pickups. They do not limit
@@ -12,13 +9,13 @@ const maxSpots = 16;
 // Pick the centres of long stretches first. On a freehand curve, skip
 // neighbouring samples so a dense stroke doesn't create a stop per vertex.
 export function streetEvents(town, seasonsEnabled = true) {
+  if (!seasonsEnabled) return [];
   const nodes = new Map(town.nodes.map(n => [n.id, n]));
   const roads = town.edges.filter(edge => !edge.structure).map(edge => {
     const a = nodes.get(edge.a), b = nodes.get(edge.b);
     return { a, b, length: distance(a, b), half: roadWidth(edge) / 2 };
   });
   const spots = [], jobs = [];
-  let breakdown = false;
   for (const { a, b, length, half } of roads.sort((u, v) => v.length - u.length)) {
     if (!length) continue;
     const dx = (b.x - a.x) / length, dz = (b.z - a.z) / length;
@@ -30,27 +27,14 @@ export function streetEvents(town, seasonsEnabled = true) {
       if (spots.some(p => distance(p, { x, z }) < 5)) continue;
       const key = 'street:' + a.id + ':' + b.id + ':' + i;
       const delay = spots.length % 8;
-      // Either direction and all lanes can serve this cross-section. The
-      // stranded car is parked on the shoulder but reached from the road.
+      // Either direction and all lanes can serve this cross-section.
       const near = car => {
         if (car.height) return false;
         const u = car.x - x, v = car.z - z;
         return Math.abs(u * dx + v * dz) < 0.6 && Math.abs(u * dz - v * dx) <= half;
       };
-      if (seasonsEnabled) for (const variant of [6, 7]) {
+      for (const variant of [6, 7]) {
         jobs.push({ id: key + ':' + variant, variant, x, z, yaw, near, delay, amount: 0 });
-      }
-      if (!breakdown) {
-        const offset = half + radius('stop');
-        for (const side of [-1, 1]) {
-          const p = { type: 'stop', x: x - dz * side * offset, z: z + dx * side * offset };
-          if (blocked(p, town.items) || streetOverlaps(town, p) || fenceBlocks(town, p) || waterBlocks(town, p) ||
-              railBlocks(town, p) || ferryBlocks(town, p)) continue;
-          jobs.push({ id: key + ':8', variant: 8, x: p.x, z: p.z, at: { x, z }, yaw, near, amount: 0, next: 24 });
-          if (!seasonsEnabled) return jobs;
-          breakdown = true;
-          break;
-        }
       }
       spots.push({ x, z });
       if (spots.length === maxSpots) return jobs;
@@ -62,18 +46,43 @@ export function streetEvents(town, seasonsEnabled = true) {
 // Throttle dispatch independently of the continuous road surface. Keep
 // collected loads until delivery, even across a change of season.
 export function accumulate(job, dt, elapsed) {
-  if (job.variant === 8) {
-    if (elapsed >= job.next) {
-      job.amount = 1;
-      job.next = elapsed + 90;
-    } else if (elapsed >= job.next - 45) job.amount = 0;
-    return;
-  }
   const phase = elapsed % SEASON_SECONDS;
   const season = seasonAt(elapsed);
   const variant = season === 'winter' ? 7 : season === 'autumn' ? 6 : null;
   if (job.variant !== variant || phase < job.delay) job.amount = 0;
   else job.amount = Math.min(1, job.amount + dt / 10, (SEASON_SECONDS - phase) / 4);
+}
+
+// A tow call belongs to one real vehicle. Route to the centre line of its
+// actual street, even if a different road is closer to its outside lane.
+export function towCall(traffic, vehicle) {
+  const { road } = traffic.drivers.find(d => d.pose === vehicle).occupied[1];
+  const { dx, dz, side } = road;
+  const at = { x: vehicle.x + dz * side, z: vehicle.z - dx * side };
+  const scene = vehicle.breakdown;
+  scene.remaining = 45;
+  function near(car) {
+    if (scene.remaining < 3 || car.breakdown || car.hidden || car.ferry != null || car.parking != null) return false;
+    const driver = traffic.drivers.find(d => d.pose === car);
+    if (!driver || driver.pass || driver.occupied[1].edge !== road.edge) return false;
+    const along = (car.x - at.x) * dx + (car.z - at.z) * dz;
+    // From behind, stop before the triangle and the pull-out point.
+    return Math.abs(along) < 0.85 || (driver.occupied[1].road === road && along >= -(queueGap + 0.45) && along < 0);
+  }
+  function update(dt) {
+    scene.age += dt;
+    scene.remaining -= dt;
+    return scene.remaining > 0 && vehicle.breakdown === scene && traffic.cars.includes(vehicle);
+  }
+  function help() {
+    // Even an immediate response leaves time to put out and retrieve the triangle.
+    scene.remaining = Math.max(5, 7.5 - scene.age);
+    return scene.remaining;
+  }
+  function end() {
+    if (vehicle.breakdown === scene) traffic.endBreakdown(vehicle);
+  }
+  return { id: 'breakdown', variant: 8, vehicle, at, near, update, help, end, amount: 1 };
 }
 
 // Retain only the part of a crew's actual path that can still be seen.
@@ -100,7 +109,7 @@ export class StreetTracks {
     if (!vehicle) return;
     while (this.samples.length && elapsed - this.samples[0].time >= refillSeconds) this.samples.shift();
     for (const car of cars) {
-      if (car.variant !== vehicle || car.hidden || car.ferry != null || car.parking != null) continue;
+      if (car.variant !== vehicle || car.breakdown || car.hidden || car.ferry != null || car.parking != null) continue;
       const { x, z, height = 0 } = car, prev = this.last.get(car);
       // The simulation advances at most 0.1 s at a time. Stamp overlapping
       // discs without connecting teleports, ferries or trips through tunnels.

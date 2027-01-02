@@ -1,7 +1,10 @@
 // Fixed-step traffic simulation on a directed lane graph.
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
 import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
-import { GETAWAY, escapeTurn, manoeuvre, yieldSpeed } from './getaway.js';
+import { GETAWAY, escapeTurn, manoeuvre } from './getaway.js';
+import { workZoneStop } from './work-zone.js';
+import { yieldSpeed } from './lane-change.js';
+import { canBreakDown, passBreakdown, queueGap, reservedByPass } from './breakdown-traffic.js';
 import { structureJoins } from './road-joins.js';
 import { structureGrade } from './structures.js';
 import { RailTraffic } from './rail-traffic.js';
@@ -11,7 +14,9 @@ import { Dispatch, travelDistance } from './dispatch.js';
 
 const TICK = 1 / 60;
 const EPS = 1e-8;
-const HALF_WIDTH = 0.3005;
+export const HALF_WIDTH = 0.3005;
+const BRAKE = 2.6;
+const STOP_GAP = 0.2;
 
 // Local -Z/+Z extents measured from makeModel('car', variant). Keep the
 // asymmetric overhangs of utility vehicles without creating meshes at runtime.
@@ -125,10 +130,10 @@ class Path {
     this.extend();
   }
 
-  append(p, dx, dz, road = this.road, uTurn = false) {
+  append(p, dx, dz, road = this.road, uTurn = false, turn = 0) {
     const last = this.samples.at(-1);
     const length = dist(p, last);
-    if (length > 1e-6) this.samples.push({ ...p, dx, dz, road, uTurn, s: last.s + length });
+    if (length > 1e-6) this.samples.push({ ...p, dx, dz, road, uTurn, turn, s: last.s + length });
   }
 
   straight(end, road) {
@@ -190,6 +195,10 @@ class Path {
   connect(a, d, r, next, reverse) {
     // Cubic fillets meet both lanes tangentially. U-turns stay on the
     // rounded asphalt cap, even when the whole street is one short edge.
+    // A +Z-facing car has its right lamps at local -X. Ignore gentle
+    // bends in freehand streets, but signal smaller turns at a junction.
+    const angle = Math.atan2(r.dx * next.dz - r.dz * next.dx, r.dx * next.dx + r.dz * next.dz);
+    const turn = reverse ? 1 : Math.abs(angle) >= Math.PI / (r.to.degree >= 3 ? 12 : 4) ? -Math.sign(angle) : 0;
     const k = dist(a, d) * (reverse ? 2 / 3 : 0.39);
     const b = along(a, r, k),
       c = along(d, next, -k);
@@ -207,7 +216,7 @@ class Path {
         { x: axis('x'), z: axis('z') },
         length ? dx / length : next.dx,
         length ? dz / length : next.dz,
-        i <= 6 ? r : next, reverse && r.to,
+        i <= 6 ? r : next, reverse && r.to, turn,
       );
     }
   }
@@ -262,8 +271,9 @@ class Path {
     }
   }
 
-  stopDistance(time) {
+  stopDistance(time, ignoreNode) {
     for (const { s, road } of this.signals) {
+      if (road.to === ignoreNode) continue;
       if (signalState(road.to, road.dx, road.dz, time) !== 'green') return Math.max(0, s - this.at);
     }
     return Infinity;
@@ -300,15 +310,20 @@ function preview(driver, distance) {
 
 // Test the four axes of the two oriented body rectangles. This allows
 // bumper contact on straights and accounts for swinging corners in bends.
-function bodiesOverlap(a, p, b, q, alignment) {
+function bodiesOverlap(a, p, b, q, alignment, margin = -EPS) {
   const dx = q.x - p.x + b.offset * q.dx - a.offset * p.dx;
   const dz = q.z - p.z + b.offset * q.dz - a.offset * p.dz;
   const cross = Math.abs(p.dx * q.dz - p.dz * q.dx);
   const width = HALF_WIDTH * (1 + alignment);
-  return Math.abs(dx * p.dx + dz * p.dz) < a.half + b.half * alignment + HALF_WIDTH * cross - EPS &&
-    Math.abs(dx * q.dx + dz * q.dz) < b.half + a.half * alignment + HALF_WIDTH * cross - EPS &&
-    Math.abs(dx * p.dz - dz * p.dx) < width + b.half * cross - EPS &&
-    Math.abs(dx * q.dz - dz * q.dx) < width + a.half * cross - EPS;
+  return Math.abs(dx * p.dx + dz * p.dz) < a.half + b.half * alignment + HALF_WIDTH * cross + margin &&
+    Math.abs(dx * q.dx + dz * q.dz) < b.half + a.half * alignment + HALF_WIDTH * cross + margin &&
+    Math.abs(dx * p.dz - dz * p.dx) < width + b.half * cross + margin &&
+    Math.abs(dx * q.dz - dz * q.dx) < width + a.half * cross + margin;
+}
+
+export function touching(a, b) {
+  const p = a.occupied[1], q = b.occupied[1];
+  return bodiesOverlap(a, p, b, q, Math.abs(p.dx * q.dx + p.dz * q.dz), 0.008);
 }
 
 const onLane = driver => driver.pose.ferry == null && driver.pose.parking == null;
@@ -317,11 +332,12 @@ function blocker(driver, traffic) {
   const candidate = driver.proposed;
   for (const other of traffic) {
     if (other === driver || (!onLane(other) && !other.ramp)) continue;
+    if (other.pass?.bypass && reservedByPass(other.pass, candidate[1])) return other;
     const dx = other.occupied[1].x - candidate[1].x,
       dz = other.occupied[1].z - candidate[1].z;
     if (dx * dx + dz * dz > 20) continue;
-    // Reserve a crossing path only for conflicting directions. Cars in a
-    // queue can move right up to each other's bumpers, including on spawn.
+    // Reserve a crossing path only for conflicting directions. Manual
+    // placement can still bring two bumpers into exact contact.
     const p0 = candidate[1], q0 = other.occupied[1];
     // The turn from an outer lane crosses the entrance at this dead end.
     if (other.ramp && p0.uTurn === other.ramp) return other;
@@ -329,7 +345,9 @@ function blocker(driver, traffic) {
     // At a U-turn the leading vehicle can face sideways while still
     // sharing its approach lane. Give it space to complete its turn.
     const turning = p0.edge === q0.edge && (p0.uTurn || q0.uTurn);
-    if (alignment > 0.6 || turning) {
+    // A selected pair can use the space normally reserved ahead of a
+    // junction. The actual body rectangles remain solid at all times.
+    if (alignment > 0.6 || turning || driver.clearPast === other || (driver.accident && driver.accident === other.accident)) {
       if (Math.abs((p0.grade?.height ?? 0) - (q0.grade?.height ?? 0)) < 1 &&
           bodiesOverlap(driver, p0, other, q0, Math.abs(alignment))) return other;
       continue;
@@ -365,14 +383,32 @@ function accept(driver) {
   driver.wait = 0;
 }
 
-// Match the speed of a slower car on the same lane before the hard stop.
+// A small standstill gap grows with speed. Adapt gradually when the car
+// in front slows down, but keep physical constraints as hard limits.
 function speedFor(driver, traffic, time) {
   const p = driver.occupied[1];
-  const desired = driver.cruise * (driver.path.getaway ? 0.86 + 0.14 * Math.sin(time * 3.7 + driver.pose.id)
+  const urgent = driver.pose.chasing || driver.path.getaway;
+  const passing = driver.pass?.leaders.length;
+  let desired = driver.cruise * (driver.path.getaway ? 0.86 + 0.14 * Math.sin(time * 3.7 + driver.pose.id)
     : 1 + 0.045 * Math.sin(time * 0.9 + driver.pose.id));
-  let speed = Math.min(desired, driver.speed + TICK * (driver.pose.chasing || driver.path.getaway ? 8 : 4));
-  if (driver.pass?.leaders.length) speed = Math.min(driver.cruise, driver.speed + TICK * 9);
-  if (driver.yieldTo) speed = Math.min(speed, yieldSpeed(driver));
+  if (passing) desired = driver.cruise;
+  if (!urgent && !passing) {
+    // Ease off before a tight bend. Use the existing 1.08-unit preview,
+    // including the turn around a dead end, rather than snapping at entry.
+    const next = driver.occupied[5];
+    const alignment = Math.max(0, p.dx * next.dx + p.dz * next.dz);
+    desired = Math.min(desired, 1.45 + 1.65 * alignment);
+    // Roll the last few centimetres into a service stop. Only Services
+    // decides when the truck is close enough to hold and start work.
+    const route = driver.path.route;
+    if (driver.stopRadius && route?.edge === p.edge) {
+      const d = (route.at.x - p.x) * p.road.dx + (route.at.z - p.z) * p.road.dz;
+      if (d >= driver.stopRadius)
+        desired = Math.min(desired, Math.sqrt(2 * BRAKE * (d - driver.stopRadius) + 0.004));
+    }
+  }
+  if (driver.brakingLimit != null) desired = Math.min(desired, driver.brakingLimit);
+  let limit = driver.yieldTo ? yieldSpeed(driver) : Infinity;
   for (const other of traffic) {
     if (other === driver || (!onLane(other) && !other.ramp)) continue;
     if (driver.pass?.leaders.includes(other)) continue;
@@ -385,21 +421,50 @@ function speedFor(driver, traffic, time) {
     if ((other.pass?.lane === p.road && driver.yieldTo !== other) ||
         (driver.pose.chasing && other.path.getaway && p.road === q.road && !p.uTurn && !q.uTurn)) {
       const room = dx * p.road.dx + dz * p.road.dz;
-      if (room > 0) speed = Math.min(speed, Math.max(0, (room - 1.4) / TICK));
+      if (room > 0) limit = Math.min(limit, Math.max(0, (room - 1.4) / TICK));
     }
     if (ahead <= 0 || ahead >= 4.2 || Math.abs(dx * p.dz - dz * p.dx) > 0.5) continue;
-    if (q.dx * p.dx + q.dz * p.dz <= 0.92) continue;
+    const heading = q.dx * p.dx + q.dz * p.dz;
+    // Let a leader finish turning out of our lane before we accelerate.
+    // Its forward progress along our direction falls as it rotates.
+    if (heading <= 0.92 && (heading <= 0 || (q.road !== p.road && q.road.from !== p.road.to))) continue;
     if (Math.abs((p.grade?.height ?? 0) - (q.grade?.height ?? 0)) >= 1) continue;
-    // Hang back just enough to swing out past slower traffic.
-    if (!driver.pass && (driver.pose.chasing || driver.path.getaway) && p.road === q.road &&
-        !other.path.getaway && !other.pose.chasing && !p.uTurn && !q.uTurn && ahead < 2.45)
-      speed = Math.min(speed, Math.max(0, other.speed + 3 * (ahead - 2.47)));
-    // Clip this tick to the remaining bumper gap as well. A car that
-    // catches its leader then matches its motion instead of braking to zero.
     const gap = Math.max(0, ahead - driver.front - other.rear - EPS);
-    speed = Math.min(speed, other.speed + 2 * gap, gap / TICK);
+    limit = Math.min(limit, gap / TICK);
+    if (driver.bumpTarget === other) {
+      // Only a staged rear-end incident can roll all the way up to the
+      // other bumper. Finish at walking pace and never overlap the bodies.
+      limit = Math.min(limit, other.speed + Math.max(0.32, 1.5 * gap));
+      continue;
+    }
+    if (other.pose.breakdown || other.pose.curbStop || other.ramp === true) {
+      const room = Math.max(0, ahead - queueGap);
+      desired = Math.min(desired, 2 * room);
+      limit = Math.min(limit, room / TICK);
+      continue;
+    }
+    // A postal van or refuse truck is about to pull over. Open the gap
+    // while it is still rolling so the follower can swing out once stopped.
+    if ((other.pose.variant === 14 || other.pose.variant === 15) && other.stopRadius &&
+        other.path.route?.edge === q.edge && p.road === q.road) {
+      const at = other.path.route.at;
+      const left = (at.x - q.x) * q.dx + (at.z - q.z) * q.dz;
+      if (left > 0 && left < 8) {
+        desired = Math.min(desired, other.speed + 1.8 * (ahead - queueGap));
+        continue;
+      }
+    }
+    // Hang back just enough to swing out past slower traffic.
+    if (!driver.pass && urgent && p.road === q.road &&
+        !other.path.getaway && !other.pose.chasing && !p.uTurn && !q.uTurn && ahead < 2.45)
+      limit = Math.min(limit, Math.max(0, other.speed + 3 * (ahead - 2.47)));
+    const clearance = urgent ? 0 : STOP_GAP + 0.16 * other.speed;
+    desired = Math.min(desired, other.speed * heading + 1.65 * (gap - clearance));
+    if (!urgent) limit = Math.min(limit, Math.max(0, (gap - STOP_GAP) / TICK));
   }
-  return Math.max(0, speed);
+  const acceleration = urgent ? (passing ? 9 : 8) : Math.min(2.8, 1.65 + driver.speed * 1.5);
+  const speed = Math.max(desired, driver.speed - (urgent ? 10 : 3.4) * TICK);
+  return Math.max(0, Math.min(limit, speed, driver.speed + acceleration * TICK));
 }
 
 const discs = () => Array.from({ length: 7 }, () => ({}));
@@ -407,6 +472,7 @@ const discs = () => Array.from({ length: 7 }, () => ({}));
 export class Traffic {
   constructor(graph, cars = []) {
     this.roads = lanes(graph);
+    this.curbStops = new Set();
     this.rail = new RailTraffic(graph);
     this.shuttles = new FerryTraffic(graph, this.roads);
     this.ferries = this.shuttles.poses;
@@ -432,6 +498,25 @@ export class Traffic {
     for (const road of this.roads) road.to.signal = active.has(road.to.id);
   }
 
+  startBreakdown(random = Math.random) {
+    if (this.broken || this.accident || this.workZone) return null;
+    const ready = this.drivers.filter(d => canBreakDown(d, this));
+    if (!ready.length) return null;
+    const driver = ready[Math.floor(random() * ready.length)];
+    const { road } = driver.occupied[1];
+    this.broken = driver;
+    driver.speed = driver.wait = 0;
+    driver.pose.breakdown = { age: 0, look: driver.pose.id, inner: road.lane < road.count - 1 };
+    return driver.pose;
+  }
+
+  endBreakdown(pose) {
+    if (this.broken && this.broken.pose === pose) {
+      delete pose.breakdown;
+      this.broken = null;
+    }
+  }
+
   // Car edits keep every other driver's exact position, speed and planned turns.
   add({ id, variant, x, z, deck }, depot) {
     if (![id, x, z].every(Number.isFinite) || this.cars.some((c) => c.id === id)) return false;
@@ -449,6 +534,9 @@ export class Traffic {
     };
     driver.normalCruise = driver.cruise;
     if (!this.place(driver, deck, depot)) return false;
+    // Loading a town restores moving traffic. A player dropping a new
+    // car into an active street sees it start from rest at their fingers.
+    if (this.ticks && !depot) driver.speed = 0;
     this.revision++;
     this.drivers.push(driver);
     this.cars.push(driver.pose);
@@ -462,7 +550,11 @@ export class Traffic {
     const before = { x: driver.pose.x, z: driver.pose.z };
     Object.assign(driver.pose, { x, z });
     if (this.place(driver, deck)) {
+      this.endBreakdown(driver.pose);
+      this.curbStops.delete(driver);
+      delete driver.pose.curbStop;
       driver.holdTicks = 0;
+      if (this.ticks) driver.speed = 0;
       return true;
     }
     Object.assign(driver.pose, before);
@@ -472,6 +564,9 @@ export class Traffic {
   remove(id) {
     const index = this.cars.findIndex((c) => c.id === id);
     if (index < 0) return false;
+    this.drivers[index].accident?.cancel();
+    this.curbStops.delete(this.drivers[index]);
+    this.endBreakdown(this.cars[index]);
     this.shuttles.remove(this.drivers[index]);
     this.garages.remove(this.drivers[index]);
     this.drivers[index].pass = null;
@@ -496,7 +591,7 @@ export class Traffic {
     return driver && onLane(driver) ? travelDistance(driver.path, this.dispatch.plan(point)) : Infinity;
   }
 
-  target(id, point) {
+  target(id, point, stopRadius = 0) {
     const driver = this.drivers.find(d => d.pose.id === id);
     if (!driver) return false;
     const plan = this.dispatch.plan(point);
@@ -507,6 +602,7 @@ export class Traffic {
       return !!plan && plan.edge === current?.edge && dist(plan.at, current.at) < EPS;
     }
     const reachable = Number.isFinite(travelDistance(driver.path, plan));
+    driver.stopRadius = reachable ? stopRadius : 0;
     driver.path.setRoute(reachable ? plan : null);
     return point == null || reachable;
   }
@@ -516,7 +612,7 @@ export class Traffic {
   turnAfter(car, target) {
     const driver = this.drivers.find(d => d.pose === car);
     const suspect = this.drivers.find(d => d.pose === target);
-    if (!driver || !suspect || driver.pass || driver.holdTicks || !onLane(driver) || !onLane(suspect)) return false;
+    if (!driver || !suspect || car.breakdown || driver.pass || driver.holdTicks || !onLane(driver) || !onLane(suspect)) return false;
     const p = driver.occupied[1], q = suspect.occupied[1];
     const road = p.road;
     if (p.edge.structure || q.edge.structure || p.uTurn || q.uTurn || driver.path.samples[1]?.uTurn ||
@@ -532,6 +628,7 @@ export class Traffic {
     const next = road.to.exits.find(r => r.edge === p.edge && r.lane === lane);
     if (!next || next.port != null || next.departure != null) return false;
     const span = road.side + next.side;
+    if (this.workZone && dist(p, this.workZone) < span + 2.5) return false;
     const clearance = node => node.degree === 1 ? 1.15 : node.clearance;
     if (at < clearance(road.from) || road.length - at < clearance(road.to) + span / 2 ||
         this.rail.crossings.some(gate => dist(gate, p) < 2.3 + span)) return false;
@@ -565,7 +662,8 @@ export class Traffic {
   hold(id, seconds) {
     if (!Number.isFinite(seconds) || seconds <= 0) return false;
     const driver = this.drivers.find((d) => d.pose.id === id);
-    if (!driver || !onLane(driver)) return false;
+    // A drive-by pickup must not stop a vehicle in the oncoming lane.
+    if (!driver || !onLane(driver) || driver.pass?.bypass) return false;
     driver.holdTicks = Math.max(driver.holdTicks, Math.ceil(seconds / TICK));
     driver.speed = driver.wait = 0;
     return true;
@@ -629,14 +727,27 @@ export class Traffic {
     const previous = driver.path;
     driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761, previous?.route,
       driver.pose.variant === GETAWAY ? (previous?.getaway ?? {}) : null);
-    preview(driver, 0);
-    if (this.rail.blocked(driver.proposed[1]) || blocker(driver, this.drivers)) {
+    if (!this.resume(driver)) {
       driver.path = previous;
       return false;
     }
+    driver.spawn = road;
+    return true;
+  }
+
+  // Reclaim the exact gap left by a car turning off a street, without
+  // rerolling its route or changing its original one-way spawn.
+  resume(driver) {
+    preview(driver, 0);
+    const stopped = (this.broken ?? this.workZone)?.occupied[1], p = driver.proposed[1];
+    const behind = stopped && (stopped.x - p.x) * stopped.dx + (stopped.z - p.z) * stopped.dz;
+    if ((driver !== this.broken && stopped && stopped.road === p.road &&
+         behind > (this.workZone ? -1.6 : 0) && behind < queueGap) ||
+        this.rail.blocked(p) || blocker(driver, this.drivers)) return false;
+    driver.accident?.cancel();
+    driver.clearPast = null;
     driver.pass = null;
     accept(driver);
-    driver.spawn = road;
     driver.speed = driver.cruise;
     return true;
   }
@@ -647,12 +758,15 @@ export class Traffic {
     while (this.elapsed >= TICK) {
       this.elapsed -= TICK;
       this.ticks++;
+      this.accident?.step(TICK);
       this.rail.step(TICK, this.cars, this.time);
       for (const driver of this.drivers) driver.reserved = 3;
       this.shuttles.step(TICK, this);
       this.garages.step(TICK, this);
       for (const driver of this.drivers) {
-        if (!onLane(driver)) continue;
+        if (!onLane(driver) || driver.pose.breakdown) continue;
+        if (driver.clearPast && (dist(driver.pose, driver.clearPast.pose) > 2.5 || !this.drivers.includes(driver.clearPast)))
+          driver.clearPast = null;
         driver.cruise = driver.pose.chasing ? 5.55 : driver.normalCruise;
         if (driver.holdTicks > 0) {
           driver.holdTicks--;
@@ -676,10 +790,17 @@ export class Traffic {
           driver.pass = null;
           driver.checkAt = this.ticks + 9;
         }
-        if (!driver.pass && (driver.path.getaway || driver.pose.chasing)) manoeuvre(driver, this);
-        const stop = Math.min(driver.path.stopDistance(this.time), this.rail.stopDistance(driver.occupied[1]),
-          driver.path.road.port != null ? driver.path.limit - driver.path.at : Infinity);
-        const speed = Math.min(speedFor(driver, this.drivers, this.time), Math.sqrt(8 * stop));
+        const obstacle = this.broken ?? this.workZone;
+        if (!driver.pass && obstacle) passBreakdown(driver, obstacle, this);
+        if (!driver.pass && this.curbStops.size) for (const parked of this.curbStops) {
+          if (!parked.pose.curbStop.leaving) passBreakdown(driver, parked, this);
+          if (driver.pass) break;
+        }
+        if (!driver.pass && (driver.path.getaway || driver.pose.chasing) &&
+            (!this.workZone || dist(driver.pose, this.workZone) > 10)) manoeuvre(driver, this);
+        const stop = Math.min(workZoneStop(driver, this.workZone), driver.path.stopDistance(this.time, driver.runRed), this.rail.stopDistance(driver.occupied[1]),
+          driver.path.limit - driver.path.at);
+        const speed = Math.min(speedFor(driver, this.drivers, this.time), Math.sqrt(2 * BRAKE * stop));
         const step = Math.min(speed * TICK, stop);
         if (step < 1e-10) {
           driver.speed = driver.wait = 0;
@@ -695,15 +816,18 @@ export class Traffic {
         const ahead = blocker(driver, this.drivers);
         if (!ahead) {
           accept(driver);
+          // A car creeping up to a queue cannot reserve a full crossing
+          // through the back of a vehicle still turning out of its lane.
+          if (speed < 0.25) driver.reserved = 3;
           driver.path.advance(step);
           driver.speed = speed;
         } else {
           driver.speed = 0;
           // A queue at a service stop is not a blocked junction.
-          driver.wait = ahead.holdTicks > 0 || ahead.path.stopDistance(this.time) < 1 ||
+          driver.wait = ahead.holdTicks > 0 || ahead.path.stopDistance(this.time, ahead.runRed) < 1 ||
             ahead.speed === 0 && ahead.wait === 0 ? 0 : driver.wait + TICK;
           // As in the original, recover from pathological user-drawn junctions.
-          if (driver.wait > (driver.pose.chasing || driver.path.getaway ? 7 : 5)) {
+          if (!driver.accident && driver.wait > (driver.pose.chasing || driver.path.getaway ? 7 : 5)) {
             this.place(driver);
             driver.wait = 0;
           }

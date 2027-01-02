@@ -1,3 +1,5 @@
+import { refuseLayout } from './workshop.js';
+import { appearance, addHair, addGlasses } from './appearance.js';
 // One station and one destination per service, in matching save-file order.
 const cream = 0xfff3d9,
   white = 0xfcfbef,
@@ -118,27 +120,65 @@ function clinic(g, kit) {
   box(g, gold, 0, 1.706, -0.273, 0.389, 0.022, 0.127);
 }
 
-function recycling(g, { box, round, leaves }) {
-  box(g, slate, 0, 0.235, -0.975, 2.411, 0.309, 0.107);
+function recycling(g, { box, round, group }) {
+  const { ground, towX: bay, towZ } = refuseLayout;
+  // Open-sided garage, parking guides and a short canopy. The front of the
+  // parked refuse truck stays visible from overhead.
+  box(g, green, bay, 0.62, -1.019, 1.34, 1.08, 0.116);
+  box(g, slate, bay, 0.606, -0.951, 1.067, 0.976, 0.035);
   for (const s of sides) {
-    box(g, slate, s * 1.137, 0.637, -0.446, 0.087, 1.136, 0.087);
-    box(g, orange, s * 1.137, 0.31, -0.446, 0.111, 0.468, 0.11);
-    box(g, white, s * 1.137, 0.395, -0.446, 0.122, 0.092, 0.126);
+    const x = bay + s * 0.589;
+    box(g, white, x, 0.608, -0.28, 0.104, 1.068, 0.133);
+    box(g, orange, x, 0.314, -0.28, 0.121, 0.462, 0.153);
+    for (const y of [0.218, 0.409]) box(g, white, x, y, -0.28, 0.126, 0.071, 0.162);
+    box(g, white, bay + s * 0.42, ground + 0.003, towZ, 0.054, 0.006, 1.413);
   }
-  box(g, green, 0, 1.206, -0.437, 2.47, 0.122, 1.213, 0.045);
-  box(g, white, 0, 1.126, 0.137, 2.393, 0.088, 0.076);
+  box(g, white, bay, 1.094, -0.598, 1.366, 0.104, 0.931);
+  box(g, green, bay, 1.182, -0.588, 1.448, 0.124, 1.034, 0.038);
+  box(g, orange, bay, 1.135, -0.068, 1.235, 0.055, 0.034);
+  for (let i = 0; i < 5; i++)
+    box(g, mint, bay - 0.535 + i * 0.263, 1.25, -0.606, 0.059, 0.019, 0.868);
+  for (const s of sides) {
+    box(g, gold, bay + s * 0.104, ground + 0.005, 0.899, 0.267, 0.008, 0.082).rotation.y = s * 0.522;
+    box(g, sky, bay + s * 0.263, 0.69, -1.084, 0.466, 0.355, 0.032);
+  }
+
+  // Glazed sorting office, green roof fascia and two-sided recycling sign.
+  const x = 0.68;
+  box(g, white, x, 0.801, -0.536, 1.028, 1.444, 1.023);
+  box(g, green, x, 0.251, -0.536, 1.051, 0.34, 1.052);
+  box(g, glass, x, 1.022, -0.536, 1.054, 0.566, 1.052).userData.window = true;
+  box(g, sky, x, 1.034, -0.536, 1.072, 0.435, 1.074);
+  for (const s of sides) {
+    box(g, white, x + s * 0.498, 1.016, -0.536, 0.074, 0.576, 1.099);
+    box(g, white, x + s * 0.151, 1.016, -0.536, 0.048, 0.576, 1.099);
+    box(g, white, x + s * 0.529, 1.016, -0.536, 0.052, 0.576, 0.051);
+  }
+  box(g, orange, x, 1.394, -0.524, 1.094, 0.108, 1.107);
+  box(g, green, x, 1.487, -0.519, 1.148, 0.125, 1.178, 0.039);
+  const badge = group(g, x, 1.913, -0.472);
+  badge.rotation.x = -0.37;
+  for (const [c, r, d] of [[white, 0.476, 0.106], [green, 0.431, 0.117]])
+    round(badge, c, 0, 0, 0, r, d, 1, 24).rotation.x = Math.PI / 2;
   for (let i = 0; i < 3; i++) {
-    const x = (i - 1) * 0.736,
-      c = [blue, green, gold][i];
-    box(g, c, x, 0.388, 0.029, 0.652, 0.61, 1.281);
-    box(g, slate, x, 0.687, 0.03, 0.576, 0.05, 1.19);
-    for (const s of sides) {
-      box(g, c, x + s * 0.308, 0.703, 0.029, 0.066, 0.073, 1.318);
-      box(g, white, x + s * 0.212, 0.376, 0.677, 0.075, 0.314, 0.034).rotation.z = -0.312;
-      leaves(g, i === 1 ? 0x8ed348 : 0xe8c59d, x + s * 0.096, 0.705, 0.341 + s * 0.148, 0.343, 0.283, 0.413);
+    const arrow = group(badge, 0, 0.001, 0);
+    arrow.rotation.z = i * 2 * Math.PI / 3;
+    box(arrow, white, -0.044, -0.188, 0, 0.364, 0.082, 0.146);
+    for (const s of sides)
+      box(arrow, white, 0.111, -0.188 + s * 0.065, 0, 0.183, 0.08, 0.147).rotation.z = -s * 0.802;
+  }
+
+  // Two wheeled bins, kept clear of the driveway.
+  for (const s of sides) {
+    const bin = group(g, x + s * 0.278, ground, 0.425);
+    bin.rotation.y = -0.148 * s;
+    box(bin, slate, 0, 0.265, 0, 0.415, 0.424, 0.471, 0.041);
+    box(bin, s > 0 ? gold : blue, 0, 0.486, 0, 0.478, 0.085, 0.544, 0.025);
+    box(bin, slate, 0, 0.535, 0.087, 0.205, 0.045, 0.066);
+    for (const t of sides) {
+      round(bin, glass, t * 0.185, 0.083, -0.145, 0.083, 0.08, 1, 9).rotation.z = Math.PI / 2;
+      box(bin, white, t * 0.127, 0.304, 0.234, 0.046, 0.162, 0.018).rotation.z = -0.37;
     }
-    box(g, c, x, 0.696, 0.674, 0.677, 0.091, 0.056);
-    round(g, c, x, 0.101, 0.908, 0.122, 0.046, 1, 8);
   }
 }
 
@@ -224,11 +264,20 @@ function mailbox(g, kit, load) {
   envelope(load, 0, 0.853, 0.273, 0.52, kit).rotation.x = -0.884;
 }
 
-function busStop(g, kit, load) {
-  // A tiny waiting passenger with a yellow cap.
-  kit.round(load, 0x366acc, 0.198, 0.298, -0.164, 0.138, 0.439, 0.74, 8);
-  kit.leaves(load, 0xbf7449, 0.198, 0.611, -0.164, 0.296, 0.319, 0.296, 1);
-  kit.round(load, gold, 0.198, 0.737, -0.145, 0.165, 0.089, 0.72, 10);
+function busStop(g, kit, load, seed = 0) {
+  const look = appearance(seed + 192);
+  const { round, leaves, box } = kit;
+  const person = kit.group(load, 0.198, 0, -0.164);
+  round(person, look.shirt, 0, 0.298, 0, 0.138, 0.439, 0.74, 8);
+  round(person, look.accent, 0, 0.283, 0, 0.139, 0.056, 0.94, 8);
+  leaves(person, look.skin, 0, 0.611, 0, 0.296, 0.319, 0.296, 1);
+  addHair(person, kit, look, 0, 0.611, 0, 0.296, 0.319, 0.296);
+  addGlasses(person, kit, look, 0, 0.61, 0.15, 0.296);
+  for (const s of sides) {
+    leaves(person, slate, s * 0.052, 0.61, 0.136, 0.032, 0.045, 0.025);
+    box(person, look.shirt, s * 0.124, 0.376, 0, 0.067, 0.184, 0.085).rotation.z = 0.186 * s;
+    leaves(person, look.skin, s * 0.141, 0.275, 0, 0.089, 0.092, 0.091);
+  }
   busSign(g, -0.253, -0.164, kit);
   bench(g, 0.177, 0.156, 0.668, kit);
 }
@@ -243,11 +292,11 @@ export function depot(g, variant, kit) {
   build(g, kit);
 }
 
-export function stop(g, variant, kit) {
+export function stop(g, variant, kit, seed) {
   const build = destinations[variant];
   if (!build) throw new RangeError('Unknown destination: ' + variant);
   kit.round(g, variant === 0 ? 0xb79579 : 0xd7d5c6, 0, 0.04, 0, 0.622, 0.08, 1, 16);
   const load = kit.group(g, 0, 0, 0);
   load.name = 'load';
-  build(variant === 1 || variant === 2 ? load : g, kit, load);
+  build(variant === 1 || variant === 2 ? load : g, kit, load, seed);
 }

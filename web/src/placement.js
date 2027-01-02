@@ -11,7 +11,7 @@ export function rotatable(choice) {
     case 'airfield': case 'fence': case 'lightPost': return false;
     case 'alpine': return variant !== 3;
     case 'harbor': return variant >= 2;
-    case 'parking': return variant !== 0;
+    case 'parking': return variant === 1 || variant === 2;
     case 'dig': return variant !== 1;
     case 'music': return variant === 5;
     case 'rail': return variant === 2 || variant === 5;

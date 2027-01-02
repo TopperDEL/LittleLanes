@@ -7,9 +7,9 @@ export const services = [
   ['Müllauto', 'Recyclinghof', 'Tonnen'],
   ['Postauto', 'Postamt', 'Briefkasten'],
   ['Linienbus', 'Busbahnhof', 'Haltestelle'],
-  ['Kehrmaschine', 'Betriebshof', 'Herbstlaub', 6],
-  ['Räumwagen', 'Betriebshof', 'Schnee', 6],
-  ['Abschlepper', 'Betriebshof', 'Pannenauto', 6],
+  ['Kehrmaschine', 'Werkstatt', 'Herbstlaub', 6],
+  ['Räumwagen', 'Werkstatt', 'Schnee', 6],
+  ['Abschlepper', 'Werkstatt', 'Pannenauto', 6],
   // The ice cream vehicle models occupy slots 20 to 22.
   iceCream, iceCream, iceCream,
   ['Baufahrzeug', 'Baustelle', 'Baustoffe'],
@@ -48,17 +48,20 @@ export class ServiceFleet {
   home(id) { return this.homes.get(id); }
   wakeAt(time) { this.next = Math.min(this.next, time); }
   due(traffic, season, time) {
-    return this.traffic !== traffic || this.season !== season || time >= this.next;
+    return this.traffic !== traffic || this.season !== season || time >= this.next ||
+      (this.retiring != null && !this.retiring.breakdown);
   }
 
   sync(depots, season, traffic, time, buildAfter) {
     this.traffic = traffic;
     this.season = season;
     this.next = Infinity;
+    this.retiring = null;
     const previous = this.slots;
     this.slots = new Map();
     this.homes.clear();
     if (!traffic?.add) return;
+    const stopped = season && traffic.cars.find(c => c.breakdown);
     for (const depot of depots) {
       const { item } = depot;
       if (item.variant === buildJob && !depot.pickup) continue;
@@ -66,10 +69,19 @@ export class ServiceFleet {
         this.wakeAt(buildAfter.get(item.id));
         continue;
       }
-      for (const variant of vehicles(item, season)) {
-        // Keep the driver and its route on unrelated edits. Relocating
-        // the station restarts it at the new entrance, even on an island.
-        const key = [item.id, item.x, item.z, variant, depot.pickup?.item.x, depot.pickup?.item.z, item.level].join(':');
+      // Keep the driver and its route on unrelated edits. Relocating
+      // the station restarts it at the new entrance, even on an island.
+      const slot = v => [item.id, item.x, item.z, v, depot.pickup?.item.x, depot.pickup?.item.z, item.level].join(':');
+      const wanted = vehicles(item, season);
+      // A seasonal crew finishes its breakdown before retiring. The
+      // station must still exist at the same spot and the pack be active.
+      if (item.variant === 6 && (stopped?.variant === 17 || stopped?.variant === 18) &&
+          !wanted.includes(stopped.variant) && previous.get(slot(stopped.variant))?.id === stopped.id) {
+        this.retiring = stopped;
+        wanted.push(stopped.variant);
+      }
+      for (const variant of wanted) {
+        const key = slot(variant);
         const id = previous.get(key)?.id ?? this.nextId--;
         this.slots.set(key, { id, variant });
         this.homes.set(id, depot);
