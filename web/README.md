@@ -233,9 +233,11 @@ Auch für die anderen Dienste baust du nur die passende Station. Wenn du sie ent
 | Notruf | Jemand ruft die Polizei. Bei Straßenarbeiten wird eine Spur gesperrt, bis der Polizeibus eintrifft oder die Baustelle geräumt ist. | Polizeibus | Polizeiwache |
 | Notruf | Jemand braucht Erste Hilfe. | Rettung | Klinik |
 | Alltag | Die Tonnen sind voll. | Müllauto | Recyclinghof |
-| Alltag | Ein Brief soll abgeholt werden. | Postauto | Postamt |
+| Alltag | Ein Brief oder Paket wird erwartet. | Postauto | Postamt |
 | Alltag | Fahrgäste warten auf den Bus. | Linienbus | Busbahnhof |
 | Eisrunde | Jemand wünscht sich ein Eis. | Eiswagen | Eistheke |
+
+Post und Müllabfuhr besuchen die Wohnhäuser der Reihe nach. Beim Postauto steigt jemand aus, wirft einen Brief ein oder legt ein Paket vor die Tür. Das Müllauto fährt aus dem **Recyclinghof** los. Vor den Häusern erscheinen Mülltonnen. Die Müllabfuhr rollt die Tonne zum Heck, kippt sie aus und bringt sie zurück. Beide Fahrzeuge halten mit Warnblinker am Straßenrand. Wer dahinter wartet, kann bei freier Strecke vorbeifahren.
 
 Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche.
 
@@ -272,11 +274,11 @@ Autos kündigen das Abbiegen und Wenden mit Blinkern an. Sie halten bei höherem
 
 Mit **Straßenpflege** kann jedes fahrende Straßenfahrzeug außer dem Abschlepper eine Panne haben. Es bleibt mit Warnblinker auf seiner Spur stehen. Eine Person in Warnweste steigt aus und stellt hinter dem Fahrzeug ein Warndreieck auf. Die Autos dahinter fahren einzeln vorbei, sobald die Nachbarspur frei ist und vor dem Pannenauto genug Platz zum Einscheren bleibt. Bei Gegenverkehr oder auf einer einspurigen Einbahnstraße staut es sich.
 
-Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Sein **Abschlepper** fährt zur Panne und hilft vor Ort. Ohne Hilfe ist das Fahrzeug nach 45 Spielsekunden wieder fahrbereit. Die Person holt das Dreieck ab, dreht sich zum Auto um und steigt wieder ein. Das funktioniert auch ohne **Jahreszeiten**.
+Baue unter **Dienste → Straßenpflege** eine **Werkstatt** am Straßenrand. Ihr **Abschlepper** wartet auf dem Hof, bis eine Panne oder ein Unfall gemeldet wird. Vor Ort steigt eine Person in Orange aus und hilft. Zwischendurch fahren auch andere Autos zur Inspektion auf die Hebebühne und danach zurück auf die Straße. Ohne Hilfe ist das Fahrzeug nach 45 Spielsekunden wieder fahrbereit. Die Person holt das Dreieck ab, dreht sich zum Auto um und steigt wieder ein. Das funktioniert auch ohne **Jahreszeiten**.
 
-Gelegentlich kommt es mit **Straßenpflege** zu einem kleinen **Blechschaden**. Beim Bremsen oder Abbiegen rollt ein Auto auf ein anderes auf. An einer Kreuzung kann ein Auto bei Rot in den Querverkehr rollen. Beide Fahrzeuge halten mit Warnblinker an. Niemand wird verletzt. Nach sieben Spielsekunden fährt das erste Auto wieder los, das zweite folgt kurz darauf.
+Gelegentlich kommt es mit **Straßenpflege** zu einem kleinen **Blechschaden**. Beim Bremsen oder Abbiegen rollt ein Auto auf ein anderes auf. An einer Kreuzung kann ein Auto bei Rot in den Querverkehr rollen. Beide Fahrzeuge halten mit Warnblinker an. Niemand wird verletzt. Der Abschlepper bringt die beiden Autos einzeln zur Werkstatt. Dort werden sie auf der Hebebühne repariert und fahren wieder los. Ohne erreichbare Werkstatt fährt das erste Auto nach sieben Spielsekunden weiter, das zweite folgt kurz darauf.
 
-Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Vom Betriebshof startet im Herbst die **Kehrmaschine** und im Winter der **Räumwagen**. Beim Fahren räumen sie ihre Spur frei. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
+Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Von der Werkstatt startet im Herbst die **Kehrmaschine** und im Winter der **Räumwagen**. Beim Fahren räumen sie ihre Spur frei. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 
 ## Kleine Ziele in den Packs
 
@@ -366,6 +368,6 @@ Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Haf
 Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Mit aktivem Pack **Jahreszeiten** startet die Vorführung direkt im Winter.
 
 - Wähle unter **Verkehr → Parkhaus** den flachen **Parkplatz** oder das **Parkhaus** mit Rampe. Beide haben vier Plätze. Ziehe die Vorschau an eine Straßenseite oder an ein freies Ende einer Straße mit Gegenverkehr. Die Einfahrt rastet ein. Die Lämpchen am P zeigen freie und belegte Plätze. Nach 14 Spielsekunden fahren die Autos bei einer freien Lücke wieder aus. Ladesäule und Parkuhr sind Dekoration.
-- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Pro Schneeladung seines Räumwagens fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
+- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Baue unter **Dienste → Straßenpflege** eine **Werkstatt** am Straßenrand. Pro Schneeladung ihres Räumwagens fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
 - **Hütte**, **Schneemann** und **Festbaum** verändern sich mit der Jahreszeit. Aus dem Schneemann wird im Frühling ein Blumenwagen, im Sommer eine Grillstation und im Herbst ein Kürbisstand. Der Festbaum verwandelt sich nacheinander in einen Blütenbaum, einen Apfelbaum und einen Herbstbaum.
 - **Freizeit → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf eine ebenerdige Straße. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Freizeit → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.

@@ -395,7 +395,7 @@ export function makeToolbar() {
           tip = 'Ziele auf die gewünschte Straßenseite. Die Einfahrt rastet am Rand ein.';
         if (type === 'winter') tip = [
           state.disabledPacks?.includes('road-crew') ? 'Der Lift läuft das ganze Jahr.' :
-            'Baue einen Betriebshof. Der Räumwagen bringt schnelle Runden.',
+            'Baue eine Werkstatt. Der Räumwagen bringt schnelle Runden.',
           'Die Hütte verändert sich mit den Jahreszeiten.',
           'Blumenwagen, Grillstation, Kürbisstand und Schneemann wechseln sich ab.',
           'Der Baum trägt Blüten, Äpfel, buntes Laub oder Festschmuck.',

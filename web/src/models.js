@@ -22,7 +22,8 @@ import { bank } from './bank.js';
 import { GETAWAY } from './getaway.js';
 import { getawayCar } from './chase-view.js';
 import { specialCar } from './road-crew.js';
-import { specialStop, specialDepot } from './road-stops.js';
+import { specialStop, specialDepot, liftPlatform } from './road-stops.js';
+import { refuseLayout, workshopLayout } from './workshop.js';
 import { park } from './park.js';
 import { ride } from './fairground.js';
 import { stall } from './stalls.js';
@@ -396,6 +397,23 @@ function alpinePreview(variant) {
 
 export function previewModel(type, variant, season) {
   if (type === 'alpine') return alpinePreview(variant);
+  if (type === 'depot' && variant === 3) {
+    const model = makeModel(type, variant);
+    const { towX, towZ, ground } = refuseLayout;
+    serviceCar(group(model, towX, ground, towZ), 14, parts);
+    return model;
+  }
+  if (type === 'depot' && variant === 6) {
+    const model = makeModel(type, variant);
+    const { towX, towZ, ground, liftX, liftZ, maxLift } = workshopLayout;
+    specialCar(group(model, towX, ground, towZ), 19, parts);
+    const platform = group(model, liftX, ground + maxLift, liftZ);
+    liftPlatform(platform, parts);
+    const vehicle = group(platform, 0, 0, 0);
+    vehicle.rotation.y = Math.PI;
+    car(vehicle, 0);
+    return model;
+  }
   if (type !== 'lightPost') return makeModel(type === 'airfield' ? 'aircraft' : type, variant, season);
   const model = makeGarland(4);
   const end = makeModel('lightPost');

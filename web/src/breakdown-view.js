@@ -20,7 +20,7 @@ function vest(g, { round, box }) {
   box(g, navy, 0, 0.115, 0.093, 0.013, 0.145, 0.018);
 }
 
-function head(g, parts, look) {
+export function driverHead(g, parts, look) {
   const { leaves, box, round } = parts;
   const { skin } = look;
   leaves(g, skin, 0, 0, 0, 0.269, 0.263, 0.25, 2);
@@ -138,7 +138,7 @@ function roadside(root, batch, parts) {
       face.geometry.dispose();
       arms[0].geometry.dispose();
     }
-    face = bake(robber ? getawayHead : head, look);
+    face = bake(robber ? getawayHead : driverHead, look);
     if (robber) face.geometry.scale(0.75, 0.75, 0.75);
     face.name = 'head';
     face.position.y = 0.306;

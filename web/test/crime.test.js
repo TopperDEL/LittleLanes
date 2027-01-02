@@ -116,7 +116,8 @@ test('a real patrol steps out to catch the burglar, then catches the getaway wit
   const context = new Proxy({}, { get: () => () => {} });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   t.after(() => delete globalThis.document);
-  const town = city(true), { crime, run, services, traffic } = simulate(town);
+  const town = city(true), { crime, run, services, traffic } = simulate(town, { random: () => 0 });
+  services.neighbourhood.delay = Infinity; // Keep routine jobs independent of the pursuit fixture.
   const world = new Group(), view = landscape(world, new DirectionalLight());
   view.rebuild(town, 0, 0, services);
   const visible = name => world.getObjectByName(name)?.visible;

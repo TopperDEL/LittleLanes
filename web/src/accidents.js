@@ -92,7 +92,7 @@ export function startAccident(traffic, random = Math.random) {
   scene.cancel = () => {
     // A live edit can cancel a stop with the two cars still touching.
     // The car with right of way must be able to clear the other nose.
-    if (node && along(first.pose, second.pose, first.occupied[1]) > -1.5) first.clearPast = second;
+    if (!scene.recovering && node && along(first.pose, second.pose, first.occupied[1]) > -1.5) first.clearPast = second;
     first.brakingLimit = second.brakingLimit = second.runRed = second.bumpTarget = null;
     traffic.accident = first.accident = second.accident = null;
   };
@@ -100,7 +100,7 @@ export function startAccident(traffic, random = Math.random) {
     elapsed += dt;
     if (scene.age != null) {
       scene.age += dt;
-      if (scene.age < 7) return;
+      if (scene.recovering || scene.age < 7) return;
       scene.stopped = false;
       first.brakingLimit = null;
       if (scene.age > 7.85) second.brakingLimit = null;

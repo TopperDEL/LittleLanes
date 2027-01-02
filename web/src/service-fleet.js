@@ -7,9 +7,9 @@ export const services = [
   ['Müllauto', 'Recyclinghof', 'Tonnen'],
   ['Postauto', 'Postamt', 'Briefkasten'],
   ['Linienbus', 'Busbahnhof', 'Haltestelle'],
-  ['Kehrmaschine', 'Betriebshof', 'Herbstlaub', 6],
-  ['Räumwagen', 'Betriebshof', 'Schnee', 6],
-  ['Abschlepper', 'Betriebshof', 'Pannenauto', 6],
+  ['Kehrmaschine', 'Werkstatt', 'Herbstlaub', 6],
+  ['Räumwagen', 'Werkstatt', 'Schnee', 6],
+  ['Abschlepper', 'Werkstatt', 'Pannenauto', 6],
   // The ice cream vehicle models occupy slots 20 to 22.
   iceCream, iceCream, iceCream,
   ['Baufahrzeug', 'Baustelle', 'Baustoffe'],

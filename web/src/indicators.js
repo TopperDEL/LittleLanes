@@ -34,8 +34,8 @@ export function indicators(world) {
     let count = 0;
     for (const driver of traffic.drivers) {
       const car = driver.pose;
-      if (car.breakdown || car.hidden || car.id === liftedCar || car.ferry != null || (car.parking != null && !driver.parkingSignal)) continue;
-      const age = driver.accident?.stopped ? driver.accident.age : null;
+      if (car.breakdown || car.hidden || car.id === liftedCar || car.ferry != null || (car.parking != null && !driver.parkingSignal && !car.roadside)) continue;
+      const age = car.curbStop?.age ?? car.assistance?.age ?? (driver.accident?.stopped ? driver.accident.age : null);
       const side = age == null ? driver.parkingSignal || indicatorSide(driver) : 0;
       if (!side && age == null) continue;
       if ((age ?? traffic.time + Math.abs(car.id) * 0.17) % 0.8 >= 0.4) continue;

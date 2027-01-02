@@ -28,7 +28,7 @@ export const packGuide = {
   },
   'city-services': {
     title: 'Stadtdienst',
-    content: 'Sechs Stationen für Notruf und Alltag, dazu eine Bank. Ab und zu schleichen Diebe durch die Stadt.',
+    content: 'Notruf und Alltag mit sechs Stationen und einer Bank. Post und Müllabfuhr halten an Wohnhäusern. Ab und zu kommen Diebe.',
     how: 'Baue ein Wohnhaus und ein zweites Haus oder einen Laden. Stelle Bank und Polizeiwache an die Straße. Bei Sichtkontakt jagt die Streife Diebe zu Fuß oder mit Blaulicht.',
   },
   'ice-cream': {
@@ -38,8 +38,8 @@ export const packGuide = {
   },
   'road-crew': {
     title: 'Straßenpflege',
-    content: 'Pannen, Warndreiecke und kleine Blechschäden. Betriebshof mit Abschlepper, Kehrmaschine und Räumwagen.',
-    how: 'Baue den Betriebshof an eine Straße. Der Abschlepper hilft bei Pannen. Mit „Jahreszeiten“ fährt im Herbst die Kehrmaschine und im Winter der Räumwagen.',
+    content: 'Pannen, Warndreiecke und kleine Blechschäden. Werkstatt mit Abschlepper, Kehrmaschine und Räumwagen.',
+    how: 'Baue die Werkstatt an eine Straße. Der Abschlepper hilft bei Pannen und bringt Unfallautos zur Hebebühne. Im Herbst fährt die Kehrmaschine, im Winter der Räumwagen.',
   },
   construction: {
     title: 'Baustelle',

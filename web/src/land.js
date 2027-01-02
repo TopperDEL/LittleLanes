@@ -1,3 +1,4 @@
+import { houseServiceView } from './house-service-view.js';
 import { needView } from './need-view.js';
 import { isParkingLot } from './parking.js';
 import { parkingView } from './parking-view.js';
@@ -17,6 +18,9 @@ import { snowfall } from './snowfall.js';
 import { seasonalTrees } from './seasonal-trees.js';
 import { meadowView } from './meadow.js';
 import { seasonAt } from './seasons.js';
+import { specialCar } from './road-crew.js';
+import { workshopView } from './workshop-view.js';
+import { mechanicView } from './mechanic-view.js';
 import { breakdownView } from './breakdown-view.js';
 import { streetWeather } from './street-weather.js';
 import { runwayLength } from './runway.js';
@@ -615,11 +619,14 @@ export function landscape(world, sun, carPaint = paint) {
   let ships = () => [];
   const railway = railView(world, batch, parts);
   const wishes = needView(world, batch, parts);
+  const deliveries = houseServiceView(world, batch, parts);
   const signals = signalDisplay(world, batch);
   let groundTown;
   const cheers = celebrations(world, batch, parts);
   const roadside = breakdownView(world, batch, parts);
   const damage = accidentView(world, batch, parts);
+  const workshop = workshopView(world, batch, parts), helper = mechanicView(world, batch, parts);
+  let flatbed;
   const people = thiefView(world, batch, parts), sirens = chaseLights(world);
   const wildlife = new Wildlife(), herd = animalView(world, batch, wildlife);
   function showAnimals(liftedId) {
@@ -929,8 +936,19 @@ export function landscape(world, sun, carPaint = paint) {
     blinkers.show(traffic, liftedCar);
     sirens.show(traffic.cars, traffic.time, liftedCar);
     const outside = roadside.show(traffic.cars, liftedCar);
+    helper.show(traffic.cars, liftedCar);
+    deliveries.show(traffic.cars, session?.stops?.values(), liftedCar);
+    workshop.show(traffic.cars, session?.depots ?? [], traffic.time);
     for (const [car, mesh] of vehicles) {
       if (car === scene?.car) mesh.geometry = getaway(scene, outside === car);
+      if (car.variant === 19) {
+        if (car.loaded && !flatbed) {
+          const g = new T.Group();
+          specialCar(g, 19, parts, true);
+          flatbed = batch(g).geometry;
+        }
+        mesh.geometry = car.loaded ? flatbed : motorPool.get(19).geometry;
+      }
       mesh.scale.setScalar(car.scale ?? 1);
       mesh.visible = !car.hidden && car.id !== liftedCar;
       mesh.position.set(car.x, 0.014 + (car.height ?? 0), car.z);
@@ -943,7 +961,7 @@ export function landscape(world, sun, carPaint = paint) {
     harbor.step(traffic.ferries, ships(traffic.time), traffic.time);
   }
   const materials = [paint, herd.paint, roads.material, selection.material, shadows.material, weather.decks, ...wishes.materials,
-    ...people.materials, ...sirens.materials, ...blinkers.materials, ...roadside.materials, ...lighting.materials, ...signals.materials, ...water.materials,
+    ...deliveries.materials, ...workshop.materials, ...helper.materials, ...people.materials, ...sirens.materials, ...blinkers.materials, ...roadside.materials, ...lighting.materials, ...signals.materials, ...water.materials,
     ...railway.materials, ...harbor.materials, ...balloons.materials, ...excavations.materials, ...garage.materials, ...winter.materials, ...music.materials,
     ...snow.materials, ...trees.materials, ...meadows.materials];
   return { rebuild, step, setEvening, setDirection, setRoadsVisible, highlight, resizeShadows, materials,

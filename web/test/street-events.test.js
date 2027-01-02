@@ -242,7 +242,7 @@ for (const direction of ['behind', 'the opposite direction']) {
     run(0.1);
     assert.equal(call.driver, tow.id);
     assert.ok(traffic.drivers[1].path.route);
-    run(6, () => call.car != null);
+    run(10, () => call.car != null);
     assert.equal(call.car, tow.id);
     assert.ok(call.near(tow));
     if (before) assert.ok(x - tow.x >= 2.65);
@@ -250,6 +250,7 @@ for (const direction of ['behind', 'the opposite direction']) {
     sync();
     run(0.5);
     assert.equal(tow.x, position);
+    assert.ok(tow.assistance.age >= 0.49 && tow.assistance.x === x);
     assert.equal(car.x, x);
     assert.equal(routes.completed, 0);
     run(8, () => !car.breakdown);
@@ -259,7 +260,9 @@ for (const direction of ['behind', 'the opposite direction']) {
     const trip = routes.returns.get(tow.id);
     assert.equal(trip.variant, 8);
     run(40, () => !routes.returns.has(tow.id));
-    assert.ok(trip.departed && trip.depot.near(tow));
+    assert.ok(trip.departed && tow.parking);
+    run(5);
+    assert.ok(routes.workshops.available(tow));
     assert.equal(routes.completed, 1);
   });
 }
@@ -295,7 +298,7 @@ test('a broken sweeper finishes its repair across the winter boundary unless its
     const [sweeper, truck] = traffic.cars;
     assert.equal(sweeper.variant, 17);
     assert.ok(traffic.relocate({ id: sweeper.id, x: 15, z: 0.42 }));
-    assert.ok(traffic.relocate({ id: truck.id, x: 8, z: 0.42 }));
+    assert.ok(routes.workshops.available(truck));
     routes.elapsed = 44;
     routes.nextBreakdown = 0;
     run(1.5);
@@ -306,7 +309,7 @@ test('a broken sweeper finishes its repair across the winter boundary unless its
     sync();
     if (edit === 'repair') {
       assert.ok(sweeper.breakdown);
-      run(8);
+      run(15);
     }
     assert.ok(!sweeper.breakdown && !traffic.cars.includes(sweeper), edit);
     assert.ok(!routes.stops.has('breakdown'));

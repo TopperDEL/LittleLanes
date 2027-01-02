@@ -963,7 +963,7 @@ function start() {
       edit(next, false);
       if (town !== next) return;
       if (type === 'winter' && variant === 0)
-        notify(enabled('road-crew') ? 'Baue einen Betriebshof unter Dienste → Straßenpflege. Sein Räumwagen bringt im Winter schnelle Runden.' :
+        notify(enabled('road-crew') ? 'Baue eine Werkstatt unter Dienste → Straßenpflege. Ihr Räumwagen bringt im Winter schnelle Runden.' :
           'Die Rodelbahn läuft das ganze Jahr.');
       if (type === 'dig' && variant === 0) notify('Wähle den Pinsel und tippe auf das Sandfeld.');
       if (type === 'balloon' && variant < 3 && !town.items.some(o => o.type === 'balloon' && o.variant === 3))

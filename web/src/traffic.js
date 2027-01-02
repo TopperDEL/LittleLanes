@@ -437,11 +437,22 @@ function speedFor(driver, traffic, time) {
       limit = Math.min(limit, other.speed + Math.max(0.32, 1.5 * gap));
       continue;
     }
-    if (other.pose.breakdown) {
+    if (other.pose.breakdown || other.pose.curbStop || other.ramp === true) {
       const room = Math.max(0, ahead - queueGap);
       desired = Math.min(desired, 2 * room);
       limit = Math.min(limit, room / TICK);
       continue;
+    }
+    // A postal van or refuse truck is about to pull over. Open the gap
+    // while it is still rolling so the follower can swing out once stopped.
+    if ((other.pose.variant === 14 || other.pose.variant === 15) && other.stopRadius &&
+        other.path.route?.edge === q.edge && p.road === q.road) {
+      const at = other.path.route.at;
+      const left = (at.x - q.x) * q.dx + (at.z - q.z) * q.dz;
+      if (left > 0 && left < 8) {
+        desired = Math.min(desired, other.speed + 1.8 * (ahead - queueGap));
+        continue;
+      }
     }
     // Hang back just enough to swing out past slower traffic.
     if (!driver.pass && urgent && p.road === q.road &&
@@ -461,6 +472,7 @@ const discs = () => Array.from({ length: 7 }, () => ({}));
 export class Traffic {
   constructor(graph, cars = []) {
     this.roads = lanes(graph);
+    this.curbStops = new Set();
     this.rail = new RailTraffic(graph);
     this.shuttles = new FerryTraffic(graph, this.roads);
     this.ferries = this.shuttles.poses;
@@ -539,6 +551,8 @@ export class Traffic {
     Object.assign(driver.pose, { x, z });
     if (this.place(driver, deck)) {
       this.endBreakdown(driver.pose);
+      this.curbStops.delete(driver);
+      delete driver.pose.curbStop;
       driver.holdTicks = 0;
       if (this.ticks) driver.speed = 0;
       return true;
@@ -551,6 +565,7 @@ export class Traffic {
     const index = this.cars.findIndex((c) => c.id === id);
     if (index < 0) return false;
     this.drivers[index].accident?.cancel();
+    this.curbStops.delete(this.drivers[index]);
     this.endBreakdown(this.cars[index]);
     this.shuttles.remove(this.drivers[index]);
     this.garages.remove(this.drivers[index]);
@@ -777,6 +792,10 @@ export class Traffic {
         }
         const obstacle = this.broken ?? this.workZone;
         if (!driver.pass && obstacle) passBreakdown(driver, obstacle, this);
+        if (!driver.pass && this.curbStops.size) for (const parked of this.curbStops) {
+          if (!parked.pose.curbStop.leaving) passBreakdown(driver, parked, this);
+          if (driver.pass) break;
+        }
         if (!driver.pass && (driver.path.getaway || driver.pose.chasing) &&
             (!this.workZone || dist(driver.pose, this.workZone) > 10)) manoeuvre(driver, this);
         const stop = Math.min(workZoneStop(driver, this.workZone), driver.path.stopDistance(this.time, driver.runRed), this.rail.stopDistance(driver.occupied[1]),

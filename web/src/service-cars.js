@@ -62,12 +62,16 @@ function ambulance(g, box) {
 }
 
 function refuseTruck(g, box, round) {
-  box(g, orange, 0, 0.475, -0.16, 0.552, 0.451, 0.563, 0.072);
-  // Open rear hopper with a steel lip and a pair of lift arms.
-  box(g, rubber, 0, 0.428, -0.441, 0.477, 0.252, 0.033);
-  box(g, silver, 0, 0.337, -0.497, 0.552, 0.079, 0.135);
+  box(g, orange, 0, 0.475, -0.142, 0.552, 0.451, 0.527, 0.062);
+  // A bin tips into the opening at y=.48, clear of the two guide arms.
+  box(g, rubber, 0, 0.481, -0.403, 0.477, 0.296, 0.033);
+  box(g, silver, 0, 0.314, -0.494, 0.546, 0.063, 0.135);
+  box(g, orange, 0, 0.65, -0.407, 0.536, 0.076, 0.172, 0.028);
   for (const s of sides) {
-    box(g, orange, s * 0.238, 0.487, -0.458, 0.078, 0.32, 0.108).rotation.x = 0.331;
+    box(g, orange, s * 0.246, 0.483, -0.456, 0.062, 0.332, 0.135).rotation.x = 0.205;
+    box(g, silver, s * 0.265, 0.467, -0.45, 0.033, 0.318, 0.044).rotation.x = 0.38;
+    for (let i = 0; i < 2; i++)
+      box(g, white, s * 0.247, 0.409 + i * 0.129, -0.546 + i * 0.027, 0.057, 0.059, 0.02).rotation.x = 0.205;
     for (let i = 0; i < 3; i++)
       box(g, 0xffb636, s * 0.273, 0.473, -0.302 + i * 0.146, 0.021, 0.301, 0.038).rotation.x = 0.266;
     box(g, white, s * 0.271, 0.293, 0.298, 0.016, 0.053, 0.34);
@@ -80,6 +84,8 @@ function postVan(g, box, round, group) {
   box(g, yellow, 0, 0.443, -0.2, 0.523, 0.366, 0.683, 0.059);
   box(g, rubber, 0, 0.446, -0.541, 0.019, 0.263, 0.022);
   for (const s of sides) {
+    box(g, glass, s * 0.116, 0.494, -0.54, 0.163, 0.134, 0.02, 0.009);
+    box(g, rubber, s * 0.053, 0.382, -0.542, 0.053, 0.022, 0.019);
     const side = group(g, s * 0.261, 0.463, -0.198);
     side.rotation.y = s * Math.PI / 2;
     box(side, white, 0, 0, 0, 0.332, 0.196, 0.02);

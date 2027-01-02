@@ -60,6 +60,10 @@ test('all eight showcase services respond to spontaneous events and return witho
   const traffic = new Traffic(town, town.cars);
   assert.deepEqual(town.cars.map(c => c.variant), [5, 6, 8, 10]);
   const jobs = new Services({ random: () => 0 });
+  // This checks ordinary trips and collision avoidance. Deliberate
+  // bumper contact and loading onto the same truck are tested separately.
+  jobs.nextAccident = Infinity;
+  jobs.crime.delay = Infinity; // Keep the patrol on duty for the regular police request.
   assert.ok(!town.items.some(o => o.type === 'stop'));
   jobs.sync(town, traffic);
   const pickedUp = new Set(), returned = new Set();
@@ -68,7 +72,7 @@ test('all eight showcase services respond to spontaneous events and return witho
   const previous = new Map(traffic.cars.map(c => [c.id, { ...c }]));
   const bounds = new Map(), bodies = [];
   const rotation = new Matrix4();
-  for (let frame = 0; frame < 135 * 60; frame++) {
+  for (let frame = 0; frame < 210 * 60; frame++) {
     traffic.update(1 / 60);
     for (const job of jobs.stops.values()) {
       if (job.car != null || job.served) pickedUp.add(job.variant);

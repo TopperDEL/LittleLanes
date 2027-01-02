@@ -62,7 +62,7 @@ export function towCall(traffic, vehicle) {
   const scene = vehicle.breakdown;
   scene.remaining = 45;
   function near(car) {
-    if (car.breakdown || car.hidden || car.ferry != null || car.parking != null) return false;
+    if (scene.remaining < 3 || car.breakdown || car.hidden || car.ferry != null || car.parking != null) return false;
     const driver = traffic.drivers.find(d => d.pose === car);
     if (!driver || driver.pass || driver.occupied[1].edge !== road.edge) return false;
     const along = (car.x - at.x) * dx + (car.z - at.z) * dz;
@@ -76,7 +76,7 @@ export function towCall(traffic, vehicle) {
   }
   function help() {
     // Even an immediate response leaves time to put out and retrieve the triangle.
-    scene.remaining = Math.min(scene.remaining, Math.max(3, 7.5 - scene.age));
+    scene.remaining = Math.max(5, 7.5 - scene.age);
     return scene.remaining;
   }
   function end() {

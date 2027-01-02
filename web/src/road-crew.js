@@ -80,7 +80,7 @@ const designs = {
   20: [iceCreamVan, 0xffce4d, 0.544],
 };
 
-export function specialCar(g, variant, parts) {
+export function specialCar(g, variant, parts, loaded = false) {
   const { box, round } = parts;
   const [build, paint, nose] = designs[variant];
   const mid = (nose - 0.544) / 2;
@@ -102,5 +102,12 @@ export function specialCar(g, variant, parts) {
     box(g, 0xfff6bd, s * 0.161, 0.265, nose, 0.106, 0.072, 0.038);
     box(g, 0xa9182d, s * 0.161, 0.238, -0.544, 0.103, 0.069, 0.037);
   }
-  build(g, parts, paint);
+  if (variant === 19 && loaded) {
+    box(g, blue, 0, 0.334, -0.37, 0.57, 0.102, 0.96, 0.03);
+    for (const s of sides) {
+      box(g, steel, s * 0.19, 0.384, -0.37, 0.143, 0.018, 0.96);
+      box(g, yellow, s * 0.284, 0.353, -0.37, 0.023, 0.071, 0.94);
+      box(g, 0xcd2525, s * 0.207, 0.326, -0.85, 0.116, 0.071, 0.028);
+    }
+  } else build(g, parts, paint);
 }

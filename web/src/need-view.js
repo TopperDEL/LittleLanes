@@ -1,5 +1,6 @@
 import { appearance, addHair, addGlasses } from './appearance.js';
 import { workZone } from './work-zone-view.js';
+import { delivery } from './house-service.js';
 import { successDuration } from './needs.js';
 import * as T from 'three';
 import { stop } from './depots.js';
@@ -181,14 +182,14 @@ export function needView(world, batch, parts) {
     const delta = Number.isFinite(dt) && dt > 0 ? dt : 0;
     for (const [key, entry] of active) {
       const job = stops?.get(key);
-      if (job?.need !== true || kinds[job.variant] !== entry.kind || !!job.curb !== !!entry.prop ||
+      if (job?.need !== true || delivery(job) || kinds[job.variant] !== entry.kind || !!job.curb !== !!entry.prop ||
           (entry.reward != null && !job.served)) remove(entry, key);
     }
     if (!stops) return;
     let fading = 0;
     for (const [key, job] of stops) {
       const kind = kinds[job.variant];
-      if (job.need !== true || !kind) continue;
+      if (job.need !== true || !kind || delivery(job)) continue;
       let entry = active.get(key);
       if (!entry) {
         entry = create(job, kind);

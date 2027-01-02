@@ -42,11 +42,13 @@ function sparks(batch, { box }) {
 }
 
 export function accidentView(world, batch, parts) {
-  let active, restore, flash;
+  let active, flash;
+  const fixes = new Map();
   return (scene, vehicles, liftedCar) => {
     const hit = scene?.stopped ? scene : null;
     if (active && active !== hit) {
-      restore();
+      for (const fix of fixes.values()) fix();
+      fixes.clear();
       flash.visible = false;
       active = null;
     }
@@ -56,15 +58,18 @@ export function accidentView(world, batch, parts) {
     if (!active) {
       active = hit;
       const side = Math.sign(Math.sin(a.yaw - b.yaw));
-      const fixA = hit.kind === 'red' ? dent(vehicles.get(a), side, 0) : dent(vehicles.get(a), 0, -1);
-      const fixB = dent(vehicles.get(b), 0, 1);
-      restore = () => { fixA(); fixB(); };
+      fixes.set(a, hit.kind === 'red' ? dent(vehicles.get(a), side, 0) : dent(vehicles.get(a), 0, -1));
+      fixes.set(b, dent(vehicles.get(b), 0, 1));
       if (!flash) {
         flash = sparks(batch, parts);
         flash.name = 'fender-bender';
         flash.castShadow = false;
         world.add(flash);
       }
+    }
+    if (hit.repaired) for (const car of hit.repaired) {
+      fixes.get(car)?.();
+      fixes.delete(car);
     }
     flash.visible = age < 0.7 && a.id !== liftedCar && b.id !== liftedCar;
     if (flash.visible) {
