@@ -13,8 +13,9 @@ function setup(t, town) {
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
   t.after(() => delete globalThis.document);
   const world = new Group(), land = landscape(world, new DirectionalLight());
-  const routes = new Services(() => {}, undefined, { spontaneous: false });
-  routes.sync(town, []);
+  const routes = new Services({ spontaneous: false });
+  const traffic = new Traffic(town, town.cars);
+  routes.sync(town, traffic);
   land.rebuild(town, 0, routes.elapsed, routes);
   const roads = world.children.find(o => o.material?.map?.isCanvasTexture);
   const shader = { ...ShaderLib.basic, uniforms: {} };
@@ -35,19 +36,18 @@ function setup(t, town) {
     }
     assert.fail('Missing road tile');
   }
-  return { land, world, routes, streetCover, remaining, streetTracks };
+  return { land, world, routes, traffic, streetCover, remaining, streetTracks };
 }
 
 test('only the active crew clears its actual lane, even beyond the last dispatch waypoint', t => {
   const town = blank();
   addPath(town, [point(0, 0), point(140, 0)]);
   addPath(town, [point(8000, 4), point(8020, 4)]);
-  const { land, routes, streetCover, remaining, streetTracks } = setup(t, town);
+  town.items.push({ type: 'depot', id: town.serial++, variant: 6, x: 8001, z: 6.6 });
+  town.cars.push({ id: town.serial++, variant: 1, x: 12, z: -0.42 });
+  const { land, routes, traffic, streetCover, remaining, streetTracks } = setup(t, town);
   assert.ok(routes.streetEvents.every(job => job.x < 150));
-  const traffic = new Traffic(town);
-  assert.ok(traffic.add({ id: 33, variant: 17, x: 8001, z: 4.42 }));
-  assert.ok(traffic.add({ id: 34, variant: 18, x: 12, z: -0.42 }));
-  routes.sync(town, traffic.cars);
+  assert.ok(traffic.cars.some(c => c.variant === 17));
   routes.elapsed = 10;
   for (let i = 0; i < 60; i++) {
     traffic.update(0.1);
@@ -64,7 +64,7 @@ test('only the active crew clears its actual lane, even beyond the last dispatch
   const last = remaining(8006, 4.42), version = streetTracks.value.version;
   land.showTraffic(traffic);
   assert.equal(remaining(8006, 4.42), last);
-  routes.step(3, { cars: [], target() {} });
+  routes.step(3, traffic);
   land.step(3, routes.stops, routes.sites, 0, routes.elapsed, routes);
   assert.equal(streetTracks.value.version, version);
   assert.equal(remaining(8006, 4.42), last - 3);
@@ -94,7 +94,7 @@ test('winter tracks separate decks and survive a paused edit, resize and trial',
   assert.equal(remaining(8, 4.42), 0);
   assert.equal(remaining(3, 4.42), refillSeconds);
   assert.equal(remaining(3, 4.42, 1), 0);
-  const trial = new Services(() => {});
+  const trial = new Services();
   land.rebuild(town, 0, 57, trial);
   assert.equal(remaining(3, 4.42), 0);
   land.rebuild(resized(town, -10), 0, 57, routes);
@@ -110,7 +110,7 @@ test('trails stop at teleports, parking, ferries and tunnels and never reappear 
   tracks.update(20, [car]);
   car.x = 5;
   tracks.update(21, [car]);
-  for (const flags of [{ hidden: true }, { parking: 0 }, { ferry: 0 }, { variant: 3 }])
+  for (const flags of [{ hidden: true }, { parking: 0 }, { ferry: 0 }, { variant: 3 }, { variant: 18 }])
     tracks.update(21.1, [{ ...car, ...flags, x: 6 }]);
   assert.deepEqual(tracks.samples.map(p => p.x), [1, 5]);
   tracks.update(34, [car]);

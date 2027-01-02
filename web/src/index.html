@@ -24,7 +24,7 @@
 </div>
 
 <h1>Deine Stadt im Wohnzimmer</h1>
-<p>Zeichne Straßen auf den Boden und baue deine Stadt in XR. Wünscht sich jemand ein Eis, fährt dein Eiswagen los.</p>
+<p>Zeichne Straßen auf den Boden und baue deine Stadt in XR. Von deiner Eistheke fährt der Eiswagen direkt zu den Wartenden.</p>
 <div class="buttons">
 <button id="xr" disabled>
 <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M7 5h18q4 0 5 5l1 9q0 4-4 4h-5l-6-5-6 5H5q-4 0-4-4l1-9q1-5 5-5Z"/><circle cx="9" cy="14" r="2"/><circle cx="23" cy="14" r="2"/></svg>In XR starten</button>
@@ -40,6 +40,7 @@
 <dialog id="showroom" aria-label="Spielzeug ansehen"></dialog>
 <dialog id="pack-info" aria-labelledby="pack-heading">
 <header><h2 id="pack-heading">Pack-Test</h2><button aria-label="Schließen">×</button></header>
+<p>Bei Packs mit dem Hinweis <b>Mit Ziel</b> kannst du dir eine kleine Aufgabe aussuchen. Es gibt kein Zeitlimit. Du kannst jederzeit weiterbauen.</p>
 <p>Im Headset steht das Testpanel rechts am Baumenü. Tippe auf einen Packnamen und dann auf <b>Nur dieses Pack</b>. Das Grundspiel mit Flüssen und Seen bleibt aktiv.</p>
 <p>Ausgeschaltete Inhalte bleiben gespeichert. Wenn du <b>Jahreszeiten</b> wieder einschaltest, läuft das Jahr an derselben Stelle weiter. Beim nächsten XR-Start sind wieder alle Packs aktiv.</p>
 </dialog>
@@ -63,7 +64,7 @@ Wird das Plus groß und gelb, tippe darauf. Der grüne Haken zeigt deinen Startp
 <li><b>Spielzeug platzieren und drehen</b><br>Wähle am Menüständer <b>Stadt → Dorf</b> und ziele mit einem Haus auf deinen Wunschplatz. Tippe kurz für die automatische Ausrichtung. Zum Drehen halte den Auslöser gedrückt oder die Finger geschlossen und bewege die Hand vor oder zurück. Das Haus dreht sich auf der Stelle. Der gelbe Pfeil zeigt nach vorn. Lass los, um das Haus zu setzen.</li>
 <li><b>Nachträglich bearbeiten</b><br>Wähle <b>Bearbeiten</b> am Menüständer. Greife ein Haus mit einem Pinch und ziehe es an seinen neuen Platz. Zum Drehen ziehst du den gelben Knopf im Kreis. An Straßen, Gleisen, Flüssen und Seeufern kannst du die eingeblendeten Punkte verschieben. Mit <b>Fertig</b> beendest du den Modus.</li>
 <li><b>Frei bauen</b><br>Spielzeuge dürfen sich überlappen. Autos aus <b>Verkehr → Garage</b> setzt du auf die Straße. Der Radierer entfernt einzelne Dinge. <b>Zurück</b> macht den letzten Schritt rückgängig.</li>
-<li><b>Wünsche entdecken</b><br>Siehst du eine Eistüte in einer Sprechblase? Setze unter <b>Dienste → Eisrunde</b> einen Eiswagen auf die Straße. Er fährt von selbst zu den Wartenden. Du kannst jeden Wunsch auch einfach vorbeiziehen lassen.</li>
+<li><b>Wünsche entdecken</b><br>Siehst du eine Eistüte in einer Sprechblase? Baue unter <b>Dienste → Eisrunde</b> eine Eistheke am Straßenrand. Ihr Eiswagen fährt von selbst zu den Wartenden. Du kannst jeden Wunsch auch vorbeiziehen lassen.</li>
 </ol>
 <details>
 <summary><b>Menüständer und Wege</b> · Straßen, Gleise, Flüsse und Seen</summary>
@@ -80,23 +81,24 @@ Wird das Plus groß und gelb, tippe darauf. Der grüne Haken zeigt deinen Startp
 <details>
 <summary><b>Verkehr</b> · Autos, Züge, Schiffe und Flugzeuge</summary>
 <ul>
-<li>Wähle unter <b>Garage</b> den Sportler und setze ihn hinter einen Bus. Er holt auf und passt dann sein Tempo an. Unter <b>Stadtflitzer</b> findest du sechs weitere Fahrzeuge.</li>
+<li>Wähle unter <b>Garage</b> den Sportler und setze ihn hinter einen Mini. Er holt auf und passt dann sein Tempo an. Unter <b>Stadtflitzer</b> findest du sechs weitere Fahrzeuge.</li>
 <li>Zeichne unter <b>Wege → Gleis</b> eine Strecke. Wähle unter <b>Eisenbahn</b> den <b>Personenzug</b> und setze ihn aufs Gleis. Stelle einen <b>Bahnhof</b> dicht daneben. Fahrgäste warten am Bahnsteig und steigen beim Halt ein und aus.</li>
-<li>Setze zwei <b>Güterbahnhöfe</b> mit Abstand an dieselbe Strecke und einen <b>Güterzug</b> aufs Gleis. Die Kräne be- und entladen die Wagen. Beide Züge fahren unabhängig und wenden an offenen Enden. Bei Gegenverkehr fahren sie durcheinander hindurch. In der <b>Probefahrt → Alpenbahn</b> kannst du beide Zugarten beobachten.</li>
+<li>Setze zwei <b>Güterbahnhöfe</b> mit Abstand an dieselbe Strecke und einen <b>Güterzug</b> aufs Gleis. Die Kräne be- und entladen die Wagen. Beide Züge fahren unabhängig. Am Gleisende wechselt die Lok ans andere Ende des Zuges und fährt wieder voraus. Bei Gegenverkehr fahren sie durcheinander hindurch. In der <b>Probefahrt → Alpenbahn</b> kannst du beide Zugarten beobachten.</li>
 <li>Für Schranken kreuze die Straße möglichst rechtwinklig und mit Abstand zu Enden und Kreuzungen. Wo der Platz zum Anhalten fehlt, fahren Autos und Züge unabhängig voneinander weiter.</li>
 <li>Setze das <b>Parkhaus</b> an ein freies Straßenende mit Gegenverkehr. Der Drehaufzug bringt die Autos auf beide Etagen und später wieder hinunter.</li>
-<li>Verbinde unter <b>Hafen</b> mit der Autofähre zwei Straßenenden am selben See oder Fluss. Beide Straßen brauchen Gegenverkehr. Für den Frachter wählst du zwei Punkte im Wasser. Stell einen Kran ans Ende seiner Route, damit er Container bekommt.</li>
+<li>Zeichne zuerst einen See oder Fluss. Wähle unter <b>Hafen</b> die <b>Autofähre</b>. Tippe nacheinander auf beide Ufer oder ziehe von einem zum anderen. Die Vorschau zeigt Fährhaus und Straßenanschluss. Wähle dann <b>Wege → Straße</b> und ziehe von jedem freien Plus eine Straße. Die Fähre kann auch an passenden Straßenenden am Ufer anlegen.</li>
+<li>Für den <b>Frachter</b> wählst du zwei Punkte im Wasser. Stell einen Kran ans Ende seiner Route, damit er Container bekommt.</li>
 <li>Wähle <b>Fliegerei → Landebahn</b>. Ziehe eine gerade Bahn oder tippe Anfang und Ende an. Die Vorschau zeigt dir, ab wann ein Jet starten kann. Flugzeuge fliegen durch deinen Raum, kommen von außen oder steuern eine andere passende Bahn an.</li>
 </ul>
 </details>
 <details>
 <summary><b>Dienste</b> · Notruf, Alltag und Baustelle</summary>
 <ul>
-<li>Schon an einer leeren Straße können Wünsche auftauchen, später auch über Häusern und im Park. Setze das passende Fahrzeug ins verbundene Straßennetz. Ein grüner Haken zeigt, dass es geholfen hat. Wenn du möchtest, baue die passende Station für die Rückfahrt.</li>
-<li>Unter <b>Notruf</b> findest du Feuerwehr, Polizeibus und Rettung. Unter <b>Alltag</b> leeren Müllautos die Tonnen, Postautos holen Briefe ab und Linienbusse nehmen Fahrgäste mit.</li>
-<li>Für alle Eiswünsche gibt es unter <b>Eisrunde</b> einen Eiswagen. Die Eistheke kannst du an den Straßenrand stellen.</li>
-<li>Mit <b>Straßenpflege</b> und <b>Jahreszeiten</b> verteilen sich Herbstlaub und Winterschnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Setze bei Laub die Kehrmaschine ein, bei Schnee den Räumwagen. Ihre freien Spuren füllen sich in etwa 12 Spielsekunden wieder. Bei Pannen hilft der Abschlepper auch ohne <b>Jahreszeiten</b>. Baue einen Betriebshof, damit die Fahrzeuge nach der Tour dorthin zurückkehren.</li>
-<li>Setze unter <b>Baustelle</b> einen Bauplatz an den Straßenrand. Stelle einen Kipper, Mischer oder Bagger auf die Straße. Er bringt das Material von selbst. Mit der dritten Lieferung ist das Haus fertig.</li>
+<li>Wünsche können schon an einer leeren Straße auftauchen. Baue die passende Station am Straßenrand. Jede Station mit Straßenanschluss bekommt ihr eigenes Fahrzeug. Es fährt von selbst zum Einsatz. Ein grüner Haken zeigt, dass es geholfen hat.</li>
+<li>Unter <b>Notruf</b> baust du eine Feuerwache für die Feuerwehr, eine Polizeiwache für den Polizeibus oder eine Klinik für den Rettungswagen.</li>
+<li>Unter <b>Alltag</b> bekommst du mit dem Recyclinghof ein Müllauto, mit dem Postamt ein Postauto und mit dem Busbahnhof einen Linienbus. Unter <b>Eisrunde</b> baust du die Eistheke für den Eiswagen.</li>
+<li>Baue unter <b>Straßenpflege</b> einen Betriebshof. Sein Abschlepper hilft bei Pannen. Mit <b>Jahreszeiten</b> fährt im Herbst auch die Kehrmaschine und im Winter der Räumwagen. Ihre freien Spuren füllen sich in etwa 12 Spielsekunden wieder.</li>
+<li>Setze unter <b>Baustelle</b> einen Bauplatz. Ein gelber Pfeil markiert das Rohstofflager. Verbinde beide mit einer Straße und die Kipper fahren los. Auch Güterzüge und Frachter können Material bringen. Nach drei Lieferungen ist dein Wolkenkratzer fertig.</li>
 </ul>
 </details>
 <details>
@@ -110,7 +112,7 @@ Wird das Plus groß und gelb, tippe darauf. Der grüne Haken zeigt deinen Startp
 <details>
 <summary><b>Natur</b> · Wiesen, Bäume, Tiere und Berge</summary>
 <ul>
-<li>Setze <b>Hoftiere</b> auf die Wiese. Sie erkunden ihre Umgebung. Wähle Zaun und ziehe eine Reihe von Pfosten. Die Enden rasten ein. Schließe das Gehege, damit die Tiere darin bleiben.</li>
+<li>Setze <b>Hoftiere</b> auf die Wiese und eine <b>Futterstelle</b> in ihre Nähe. Ist der Weg zum Trog frei, kommen die Tiere zum Fressen. Über ihnen steigen kleine Herzen auf. Wähle Zaun und ziehe eine Reihe von Pfosten. Die Enden rasten ein. Schließe das Gehege, damit die Tiere darin bleiben.</li>
 <li>Wähle <b>Bäume &amp; Wiese → Wiese</b>. Tippe für einen Fleck oder ziehe mit gehaltenem Pinch eine Wiese. Straßen, Gleise, Wasser und Gebäude bleiben darüber sichtbar. Der Radierer entfernt an einer freien Stelle den ganzen Pinselstrich.</li>
 <li>Schalte unter <b>Zahnrad → Spielfläche</b> das Pack <b>Jahreszeiten</b> aus, wenn es immer Sommer bleiben soll. Das gilt auch für Probefahrten im Headset. Die Spielzeuge des Packs werden ausgeblendet und bleiben gespeichert. Beim Wiedereinschalten läuft das Jahr an derselben Stelle weiter.</li>
 <li>Mit aktivem Pack dauert jede Jahreszeit 45 Spielsekunden. Im Herbst färben sich die Blätter und fallen herab. Im Winter schneit es über der Stadt. Im Frühling blühen Bäume und Wiesen, im Sommer tragen die Bäume wieder dichtes Laub.</li>
@@ -124,7 +126,7 @@ Wird das Plus groß und gelb, tippe darauf. Der grüne Haken zeigt deinen Startp
 <details>
 <summary><b>Freizeit</b> · Jahrmarkt, Dinos, Ballons und Musik</summary>
 <ul>
-<li>Auf dem <b>Jahrmarkt</b> gibt es drei Fahrgeschäfte und vier Stände. Das Riesenrad, das Karussell und die Tassenfahrt laufen von selbst.</li>
+<li>Auf dem <b>Jahrmarkt</b> drehen sich Riesenrad, Karussell und Tassenfahrt von selbst. Stelle einen der vier Stände und ein <b>Festlicht</b> neben ein Fahrgeschäft. Dann kommen Gäste und jubeln.</li>
 <li>Setze unter <b>Dinos</b> ein Sandfeld und ein Museum. Tippe mit dem Pinsel dreimal auf das Feld, um das T-Rex-Skelett zusammenzusetzen. Der Zaun unter Natur → Hoftiere hält auch die drei Dinos im Gehege.</li>
 <li>Stelle unter <b>Ballonpost</b> einen Ballon und eine Landematte auf. Ein Päckchen landet am Fallschirm. Die Windfahne beeinflusst den Flug.</li>
 <li>Unter <b>Musikstraße</b> legst du Klangfelder auf die Straße. Alle Autos spielen die Töne beim Überfahren. Unter <b>Musikautos</b> findest du vier Instrumente. Den Ton kannst du unter Zahnrad → Spielfläche ein- und ausschalten.</li>

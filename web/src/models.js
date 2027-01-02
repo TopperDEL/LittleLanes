@@ -13,6 +13,7 @@ import { waterBadge } from './water-tools.js';
 import { alpine, helicopter, gondola, hiker } from './alpine-models.js';
 import { fenceModel } from './fences.js';
 import { nightMarket, lightPost, garland } from './night-market.js';
+import { animalTraits } from './animal-traits.js';
 import { woodland } from './woodland.js';
 import { construction } from './construction.js';
 import { site, supplies } from './build-site.js';
@@ -294,12 +295,41 @@ function car(g, variant) {
   }
 }
 
+function feeder(g) {
+  // A low timber trough with a mound of hay and three apples.
+  for (const s of sides) {
+    box(g, bark, s * 0.35, 0.105, 0, 0.105, 0.21, 0.55);
+    box(g, wood, s * 0.491, 0.283, 0, 0.078, 0.32, 0.554);
+    box(g, 0xc57942, 0, 0.29, s * 0.262, 1.07, 0.309, 0.075).rotation.x = s * 0.16;
+    for (const x of [-0.4, 0.4]) leaves(g, gold, x, 0.344, s * 0.307, 0.069, 0.069, 0.048);
+  }
+  box(g, gold, 0, 0.387, 0, 0.923, 0.18, 0.454, 0.074);
+  for (const x of [-0.292, 0, 0.292]) {
+    const z = x ? 0.05 : -0.07;
+    leaves(g, x ? coral : 0x8bc835, x, 0.517, z, 0.27, 0.25, 0.27, 1);
+    leaves(g, 0x3f9644, x + 0.058, 0.65, z, 0.18, 0.076, 0.091).rotation.z = 0.49;
+  }
+}
+
+function fairLight(g) {
+  round(g, slate, 0, 0.072, 0, 0.315, 0.144, 0.84);
+  round(g, coral, 0, 0.795, 0, 0.074, 1.418);
+  for (const y of [0.2, 0.43, 0.66, 0.89, 1.12]) round(g, cream, 0, y, 0, 0.079, 0.107);
+  for (const s of [-1, 0, 1]) {
+    const x = s * 0.31, y = s ? 1.416 : 1.765;
+    if (s) box(g, slate, x / 2, 1.158, 0, 0.41, 0.064, 0.064).rotation.z = s * 0.571;
+    round(g, gold, x, y - 0.164, 0, 0.108, 0.101, 1.16);
+    leaves(g, [0xff4b80, 0xffdc46, 0x17e1dc][s + 1], x, y, 0, 0.336, 0.389, 0.336, 1).userData.lit = true;
+    round(g, gold, x, y + 0.179, 0, 0.073, 0.068, 0.6);
+  }
+}
+
 export const parts = { box, round, group, leaves };
 const makers = {
   parking: parkingBadge, winter: winterBadge, music: musicBadge,
   balloon: balloonBadge, dig: digBadge,
   meadow: meadowBadge, terrain: terrainBadge, harbor: harborBadge, rail: railBadge, water: waterBadge, alpine, house: cottage, shop, tree, barn, windmill, car, neighbourhood, animal,
-  aircraft, airport, airfield, ride, stall, park, construction, nightMarket, lightPost, woodland,
+  aircraft, airport, airfield, ride, stall, fairLight, feeder, park, construction, nightMarket, lightPost, woodland,
   depot: (g, i) => (i === buildJob ? site : i < 6 ? depot : specialDepot)(g, i, parts),
   stop: (g, i) => (i === buildJob ? supplies : i < 6 ? stop : specialStop)(g, i, parts),
 };
@@ -309,6 +339,8 @@ export function makeModel(type, variant = 0, season) {
   if (!Object.hasOwn(makers, type)) throw new RangeError('Unknown toy: ' + type);
   const model = new THREE.Group();
   makers[type](model, variant, parts, season);
+  // Scale at the root so placement, picking and the live herd all match.
+  model.scale.multiplyScalar(type === 'feeder' ? 0.7 : animalTraits(type, variant)?.size ?? 1);
   if (type === 'airfield') {
     const plane = group(model, 0, 0.06, 0);
     plane.name = 'plane';

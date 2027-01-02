@@ -34,7 +34,14 @@ test('every selectable toy belongs to its tab, with one switch per expansion and
   assert.equal(packOf({ type: 'airfield', variant: 1 }), 'aviation');
   for (const variant of [3, 4]) assert.equal(packOf({ type: 'rail', variant }), 'railway');
   for (const variant of [0, 1]) assert.equal(packOf({ type: 'water', variant }), 'water');
-  for (const variant of [20, 21, 22]) assert.equal(packOf({ variant }), 'ice-cream');
+  for (const [pack, variants] of [
+    ['city-services', [2, 3, 11, 12, 13, 14, 15, 16]],
+    ['road-crew', [17, 18, 19]],
+    ['ice-cream', [20, 21, 22]],
+    ['construction', [23, 24, 25]],
+  ]) {
+    for (const variant of variants) assert.equal(packOf({ variant }), pack);
+  }
 });
 
 test('solo mode retains base scenery, roads and water alongside only the selected toys and layers', () => {
@@ -73,7 +80,7 @@ test('switches remove and restore active models, traffic and jobs in the same sc
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   t.after(() => delete globalThis.document);
   const world = new Group(), land = landscape(world, new DirectionalLight());
-  const routes = new Services(() => {}, undefined, { random: () => 0 });
+  const routes = new Services({ random: () => 0 });
   for (const [build, names] of [
     [showcase, ['aircraft', 'motor', 'seats', 'crane', 'animal/0', 'woodland/1']],
     [alpineTown, ['helicopter', 'hiker', 'gondola', 'cables', 'terrain', 'tracks', 'steam', 'diesel']],
@@ -87,7 +94,7 @@ test('switches remove and restore active models, traffic and jobs in the same sc
       routes.setPackFilter(id => !disabled.includes(id));
       land.rebuild(view);
       const traffic = new Traffic(view, view.cars);
-      routes.sync(view, traffic.cars);
+      routes.sync(view, traffic);
       traffic.update(0.1);
       routes.step(0.1, traffic);
       land.step(0.1, routes.stops, routes.sites, traffic.time, routes.elapsed, routes);
@@ -115,16 +122,15 @@ test('switches remove and restore active models, traffic and jobs in the same sc
 test('construction advances the original site only while active and leaves hidden toys in place', () => {
   const town = blank(), levels = [];
   addPath(town, [point(0, 0), point(18, 0)]);
-  const site = { type: 'depot', variant: buildJob, id: town.serial++, x: 8, z: 2.8 };
+  const site = { type: 'depot', variant: buildJob, id: town.serial++, x: 8, z: 2.8, supply: point(1, 2.6) };
   town.items.push({ type: 'ride', variant: 1, x: -3, z: 2 }, site);
-  town.cars.push({ id: town.serial++, variant: 23, x: 4, z: 0.42 });
   const initial = structuredClone(town);
-  const routes = new Services(() => {}, () => levels.push(site.level));
+  const routes = new Services({ saveConstruction: () => levels.push(site.level) });
   for (const [on, level] of [[false, 0], [true, 1], [false, 1]]) {
     const disabled = packIds.filter(id => !on || id !== 'construction');
     const view = visibleTown(town, disabled), traffic = new Traffic(view, view.cars);
     routes.setPackFilter(id => !disabled.includes(id));
-    routes.sync(view, traffic.cars);
+    routes.sync(view, traffic);
     for (let i = 0; i < 50; i++) {
       traffic.update(0.1);
       routes.step(0.1, traffic);
@@ -157,20 +163,30 @@ test('other motorists keep moving from their current positions as packs change',
   const town = blank();
   addPath(town, [point(0, 0), point(48, 0)]);
   const car = { id: town.serial++, variant: 0, x: 8, z: 0.42 };
-  const van = { id: town.serial++, variant: 20, x: 36, z: 0.42 };
-  town.cars.push(car, van);
+  const taxi = { id: town.serial++, variant: 8, x: 36, z: 0.42 };
+  town.cars.push(car, taxi);
+  town.items.push({ type: 'depot', id: town.serial++, variant: 9, x: 21, z: 2.6 });
   const traffic = new Traffic(town, town.cars);
+  const routes = new Services();
+  routes.sync(town, traffic);
+  assert.equal(traffic.cars.filter(c => c.variant === 20).length, 1);
   for (let i = 0; i < 10; i++) traffic.update(0.1);
   const first = traffic.cars[0], x = first.x;
   assert.notEqual(x, car.x);
   const base = visibleTown(town, packIds);
   assert.ok(syncPackTraffic(traffic, town, base));
+  routes.setPackFilter(() => false);
+  routes.sync(base, traffic);
   assert.deepEqual(traffic.cars, [first]);
   assert.ok(syncPackTraffic(traffic, base, town));
+  routes.setPackFilter();
+  routes.sync(town, traffic);
   assert.equal(traffic.cars[0], first);
   assert.equal(traffic.cars[0].x, x);
-  assert.equal(traffic.cars.length, 2);
-  assert.equal(traffic.cars[1].id, van.id);
+  assert.equal(traffic.cars.length, 3);
+  assert.equal(traffic.cars[1].id, taxi.id);
+  assert.equal(traffic.cars.filter(c => c.variant === 20).length, 1);
+  assert.deepEqual(town.cars, [car, taxi]);
   const island = harborTown();
   assert.equal(syncPackTraffic(traffic, island, visibleTown(island, ['harbor'])), false);
 });

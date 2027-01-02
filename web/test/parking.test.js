@@ -211,9 +211,9 @@ test('a fire is dealt with immediately and the return to the station survives pa
   assert.equal(addParking(town, p(0, 0)), '');
   const fire = { id: 'fire', type: 'house', x: 2.6, z: 3 };
   town.items.push({ type: 'depot', id: town.serial++, variant: 0, x: 2.6, z: 8 });
-  const traffic = new Traffic(town, [{ id: town.serial++, variant: 11, x: .42, z: 6 }]);
-  const car = traffic.cars[0], jobs = new Services(() => {}, undefined, { spontaneous: false });
-  jobs.sync(town, traffic.cars);
+  const traffic = new Traffic(town), jobs = new Services({ spontaneous: false });
+  jobs.sync(town, traffic);
+  const [car] = traffic.cars;
   const near = access(town, fire);
   const job = jobs.request({ ...fire, at: near.at, near }, 0);
   let parked = false, returned = false;
@@ -233,10 +233,10 @@ test('a fire is dealt with immediately and the return to the station survives pa
 });
 
 test('the service clock advances with play time in a town without stops', () => {
-  const town = street(), jobs = new Services(() => {}, undefined, { roadCrew: false, spontaneous: false });
+  const town = street(), jobs = new Services({ roadCrew: false, spontaneous: false });
   assert.equal(addParking(town, p(0, 0)), '');
   const traffic = new Traffic(town);
-  jobs.sync(town, traffic.cars);
+  jobs.sync(town, traffic);
   assert.equal(jobs.stops.size, 0);
   jobs.step(3.5, traffic);
   for (const dt of [0, -1, NaN, Infinity]) jobs.step(dt, traffic);

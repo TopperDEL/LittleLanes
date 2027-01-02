@@ -33,43 +33,33 @@ test('only Wege draws tracks and water, leaving the old switch id unused', () =>
   ]);
 });
 
-test('service tabs pair responders with their stations and leave requests to the simulation', () => {
+test('service tabs offer stations and decorations, leaving vehicles and requests to the simulation', () => {
   assert.deepEqual(packs.service.map(tab => tab.title), ['Notruf', 'Alltag', 'Eisrunde', 'Straßenpflege', 'Baustelle']);
   const toys = Object.values(variants).flat();
   assert.ok(!toys.some(([type]) => type === 'stop'));
-  const cars = list => list.filter(([type]) => type === 'car').map(([, variant]) => variant);
-  assert.deepEqual(cars(variants.service), [11, 12, 13, 14, 15, 16, 20, 17, 18, 19, 23, 24, 25]);
-  assert.deepEqual(cars(variants.play), [26, 27, 28, 29]);
-  assert.deepEqual(cars(toys).filter(v => v >= 20 && v <= 22), [20]);
-  for (const [i, tab] of packs.service.slice(0, 2).entries()) {
-    for (let j = 0; j < 3; j++) {
-      const index = i * 3 + j;
-      assert.deepEqual(tab.toys[j * 2].slice(0, 2), ['car', index + 11]);
-      assert.deepEqual(tab.toys[j * 2 + 1].slice(0, 2), ['depot', index]);
-    }
-  }
+  assert.deepEqual(toys.filter(([type]) => type === 'car').map(([, v]) => v), [0, 1, 4, 5, 6, 7, 8, 9, 10, 26, 27, 28, 29]);
+  assert.deepEqual(packs.service.map(tab => tab.toys.filter(([type]) => type === 'depot').map(([, v]) => v)),
+    [[0, 1, 2], [3, 4, 5], [9], [6], [12]]);
+  assert.deepEqual(packs.service[4].toys.slice(1), [['construction', 0, 'Drehkran'], ['construction', 1, 'Bauwagen']]);
 });
 
 test('each toy has a unique save key and fits its menu and traffic footprint', () => {
   const keys = new Set();
-  for (const tabs of [...Object.values(packs), [{ toys: Object.values(wayToys) }]]) {
-    for (const tab of tabs) {
-      assert.ok(tab.toys.length > 0 && tab.toys.length <= 8);
-      for (const [type, variant, label] of tab.toys) {
-        const key = type + '/' + variant;
-        assert.ok(!keys.has(key), key);
-        keys.add(key);
-        const mesh = batch(makeModel(type, variant));
-        const bounds = new Box3().setFromObject(mesh);
-        assert.ok(!bounds.isEmpty() && bounds.max.y > 0, label);
-        for (const a of Object.values(mesh.geometry.attributes)) assert.ok(a.array.every(Number.isFinite), label);
-        if (type === 'car') {
-          assert.ok(Math.max(bounds.max.x, -bounds.min.x) <= 0.31, label);
-          assert.ok(Math.max(bounds.max.z, -bounds.min.z) <= 0.58, label);
-        }
-        mesh.geometry.dispose();
-      }
+  for (const tab of Object.values(packs).flat()) assert.ok(tab.toys.length > 0 && tab.toys.length <= 8);
+  const automatic = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 24, 25].map(v => ['car', v, 'service car ' + v]);
+  for (const [type, variant, label] of [...Object.values(variants).flat(), ...Object.values(wayToys), ...automatic]) {
+    const key = type + '/' + variant;
+    assert.ok(!keys.has(key), key);
+    keys.add(key);
+    const mesh = batch(makeModel(type, variant));
+    const bounds = new Box3().setFromObject(mesh);
+    assert.ok(!bounds.isEmpty() && bounds.max.y > 0, label);
+    for (const a of Object.values(mesh.geometry.attributes)) assert.ok(a.array.every(Number.isFinite), label);
+    if (type === 'car') {
+      assert.ok(Math.max(bounds.max.x, -bounds.min.x) <= 0.31, label);
+      assert.ok(Math.max(bounds.max.z, -bounds.min.z) <= 0.58, label);
     }
+    mesh.geometry.dispose();
   }
 });
 

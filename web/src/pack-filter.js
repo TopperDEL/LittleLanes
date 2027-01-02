@@ -1,5 +1,6 @@
 import { packs } from './packs.js';
 import { packGuide } from './pack-guide.js';
+import { depotForCar } from './services.js';
 
 // Use the tab ids, not labels or the position of a button. Stadtdienst and
 // Musikstraße each own two tabs. Water is part of the base game.
@@ -15,10 +16,13 @@ export function packOf({ type = 'car', variant = 0 }) {
   // Drawing tools and legacy switches no longer occupy model tabs.
   if (type === 'rail') return 'railway';
   if (type === 'water') return 'water';
-  // Both runway sizes are drawn with a single tool. Older saves also
-  // used distinct ice vans before they were combined into variant 20.
+  // Both runway sizes are drawn with a single tool. Service vehicles
+  // (including legacy variants) belong to their station's pack.
   if (type === 'airfield') return 'aviation';
-  if (type === 'car' && (variant === 21 || variant === 22)) return 'ice-cream';
+  if (type === 'car') {
+    const depot = depotForCar(variant);
+    if (depot != null) return owners.get('depot/' + depot);
+  }
   return owners.get(type + '/' + variant);
 }
 
@@ -38,7 +42,7 @@ export function visibleTown(town, disabled) {
   return result;
 }
 
-// Switching a decoration or service van should not teleport the rest of the
+// Switching a decoration or depot should not teleport the rest of the
 // traffic. Rebuild routes only when the road network itself gained/lost a
 // ferry or garage, or a returning car cannot spawn in the current traffic.
 export function syncPackTraffic(traffic, before, after) {

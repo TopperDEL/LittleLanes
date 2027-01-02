@@ -13,7 +13,7 @@ import { garlands } from './garlands.js';
 import { cablePairs, cableConflict } from './cable.js';
 import { validWater } from './water.js';
 import { variants } from './packs.js';
-import { buildJob } from './services.js';
+import { buildJob, isServiceCar } from './services.js';
 import { MAX_SIZE, MIN_SIZE } from './scale.js';
 
 // One atomic write per named snapshot. Never touch the rolling autosave.
@@ -45,14 +45,13 @@ function point(p) {
   return [p?.x, p?.z].every(n => Number.isFinite(n) && Math.abs(n) < 1e6);
 }
 
-// Retire fixed stops and flavour-specific vans and give older animals stable animation
-// IDs on the working copy only. Reopening the snapshot gives the same IDs.
+// A station's fleet is transient. Only player-placed cars belong in the layout.
 export function playableTown(town) {
   let serial = town.serial;
   const items = town.items
     .filter(o => o.type !== 'stop')
     .map(o => isAnimal(o) && o.id == null ? { ...o, id: serial++ } : o);
-  const cars = town.cars.map(c => [21, 22].includes(c.variant) ? { ...c, variant: 20 } : c);
+  const cars = town.cars.filter(c => !isServiceCar(c.variant));
   const layout = { ...town, cars, items, serial };
   // The rolling autosave can be opened without the named-city checks below.
   if (!validMeadows(layout)) delete layout.meadows;
@@ -86,7 +85,7 @@ function valid(town) {
   if (!validRails(town) || town.rails?.some(line => !unique(line.id))) return false;
   const known = (type, variant) => (type === 'airfield' && variant === 1) ||
     (type === 'stop' && Number.isInteger(variant) && variant >= 0 && variant <= buildJob) ||
-    (type === 'car' && [21, 22].includes(variant)) || toys.some(([t, v]) => t === type && v === variant);
+    toys.some(([t, v]) => t === type && v === variant);
   if (!cars.every(c => point(c) && unique(c.id) && known('car', c.variant))) return false;
   for (const [pair, ends] of garlands(items)) {
     if (!unique(pair) || ends.length !== 2) return false;
@@ -113,12 +112,13 @@ function valid(town) {
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;
     if (item.plot != null && !point(item.plot)) return false;
     const site = item.type === 'depot' && item.variant === buildJob;
+    if (site && !point(item.supply)) return false;
     if (site && item.level != null && ![0, 1, 2, 3].includes(item.level)) return false;
     if (item.type === 'alpine') return (item.variant === 3 || item.pair === undefined) && unique(item.id);
     if (['balloon', 'dig', 'music', 'winter'].includes(item.type) ||
         (item.type === 'parking' && item.variant === 0)) return unique(item.id);
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
-    return !(site || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
+    return !(item.type === 'depot' || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });
   if (!plotsValid || !validParking(town) || cableConflict(town)) return false;
   if (ferryConflict(town) || !validFreight(town)) return false;

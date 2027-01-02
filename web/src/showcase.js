@@ -4,11 +4,9 @@ import { addRail } from './rail.js';
 import { addWater } from './water.js';
 import { addCable } from './cable.js';
 import { addPath, blank, point } from './map.js';
-import { firstServiceCar } from './services.js';
 import { isAnimal } from './wildlife.js';
 
-// The inner lane runs clockwise past six pickup points and their depots.
-// The outer lane carries the sweeper, ice cream van and ordinary traffic.
+// Ordinary traffic shares the loop with the vehicles from eight stations.
 export function showcase() {
   const town = { ...blank(), size: 35 };
   const loop = [];
@@ -26,37 +24,28 @@ export function showcase() {
 
   function put(type, variant, x, z, yaw = 0) {
     const item = { type, variant, x, z, yaw };
-    if (type === 'airfield' || type === 'alpine' || isAnimal(item)) item.id = town.serial++;
+    if (type === 'airfield' || type === 'alpine' || type === 'depot' || isAnimal(item)) item.id = town.serial++;
     town.items.push(item);
   }
   function drive(variant, x, z) {
     town.cars.push({ id: town.serial++, variant, x, z });
   }
 
-  // Stagger the vehicles so the first jobs start a few seconds apart.
   const left = -Math.PI / 2,
     back = Math.PI;
-  const routes = [
-    // Depot, vehicle, direction the buildings face.
-    [[0.4, -9.2], [-5, -6.08], 0],
-    [[8.6, -9.2], [-0.6, -6.08], 0],
-    [[14.68, 1.65], [2.7, -6.08], left],
-    [[3.8, 9.2], [8.6, -6.08], back],
-    [[-4.5, 9.2], [11.58, -2.8], back],
-    [[-5.24, -2.8], [11.58, 3.5], -left],
-  ];
-  routes.forEach(([depot, vehicle, yaw], i) => {
-    put('depot', i, ...depot, i === 5 ? left : yaw);
-    drive(firstServiceCar + i, ...vehicle);
-  });
+  put('depot', 0, 0.4, -9.2);
+  put('depot', 1, 8.6, -9.2);
+  put('depot', 2, 14.68, 1.65, left);
+  put('depot', 3, 3.8, 9.2, back);
+  put('depot', 4, -4.5, 9.2, back);
+  put('depot', 5, -5.24, -2.8, left);
+  put('depot', 6, -2.31, -9.98);
+  put('depot', 9, 9.64, 3.11, -left);
+
   drive(5, -0.75, -6.92);
   drive(6, 12.42, 0.15);
   drive(8, 2.7, 6.92);
   drive(10, -8.42, -0.6);
-  put('depot', 6, -2.31, -9.98);
-  drive(firstServiceCar + 6, -3, 6.92);
-  put('depot', 9, 9.64, 3.11, -left);
-  drive(firstServiceCar + 9, 8.9, -6.92);
 
   // Main square. Leave a promenade between the rides and the food stalls.
   put('ride', 1, -1.65, -2.12);

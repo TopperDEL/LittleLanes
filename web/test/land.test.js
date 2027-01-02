@@ -94,9 +94,11 @@ test('each delivery raises one level from the floor and the crane turns', (t) =>
   const world = new Group();
   const land = landscape(world, new DirectionalLight());
   const town = blank();
-  const plot = { type: 'depot', id: 8, variant: 12, x: 2, z: 3, yaw: 0.1 };
+  const plot = { type: 'depot', id: 8, variant: 12, x: 2, z: 3, yaw: 0.1, supply: { x: 16, z: 4 } };
   town.items.push(plot, { type: 'construction', variant: 0, x: 6, z: 3 });
   land.rebuild(town);
+  const stock = world.getObjectByName('construction-supply');
+  assert.ok(stock.visible && stock.position.x === 16 && stock.position.z === 4);
   const sites = new Map([[8, plot]]);
   const floors = [1, 2, 3].map(i => world.getObjectByName('level' + i));
   assert.ok(floors.every(floor => !floor.visible));
@@ -104,6 +106,7 @@ test('each delivery raises one level from the floor and the crane turns', (t) =>
     plot.level = level;
     land.step(0.2, null, sites);
     assert.equal(floors.filter(f => f.visible).length, level);
+    assert.equal(stock.visible, level < 3);
     assert.ok(floors[level - 1].scale.y < 1);
     land.step(0.6, null, sites);
     assert.equal(floors[level - 1].scale.y, 1);

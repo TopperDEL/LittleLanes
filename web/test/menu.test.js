@@ -100,7 +100,7 @@ test('direct model selection folds the tray and remembers a different toy in eac
     assert.equal(menu.page, 'build');
   }
   menu.choose('car');
-  assert.deepEqual(state.choices, { car: 4, service: 5, house: 6, tree: 5, play: 6 });
+  assert.deepEqual(state.choices, { car: 2, service: 2, house: 6, tree: 5, play: 7 });
   menu.choose('car');
   assert.equal(menu.page, 'build');
 });
@@ -224,9 +224,9 @@ test('the default bar hides technical controls, consumes disabled areas and pass
   assert.equal(hit(1650, 528), null);
   assert.equal(hit(102, 248), 'settings');
   tap(categoryX.car, 525);
-  assert.equal(hit(1070, 180), 'model:2');
+  assert.equal(hit(1070, 180), 'model:1');
   tap(1070, 180);
-  assert.equal(state.choices.car, 2);
+  assert.equal(state.choices.car, 1);
   assert.equal(hit(1070, 180), undefined);
   tap(categoryX.house, 525);
   assert.equal(hit(1670, 181), 'model:6');
@@ -398,17 +398,26 @@ test('each pack tab can be hit and remembers the selection when reopened', (t) =
   }
 });
 
-test('service and leisure choices repaint the help text for vehicles as well as buildings', t => {
+test('service choices explain which vehicles arrive automatically and leisure keeps its own help', t => {
   const { tap, state, labels, draw } = canvasUI(t);
   tap(categoryX.service, 525);
+  assert.ok(labels.includes('Feuerwache') && !labels.includes('Feuerwehr'));
+  tap(870, 190);
+  assert.deepEqual(variants.service[state.choices.service], ['depot', 0, 'Feuerwache']);
+  assert.match(labels.join(' '), /Feuerwehr rückt von selbst aus/);
+  tap(categoryX.service, 525);
   tap(900, 54); // Eisrunde
-  assert.ok(labels.includes('Eiswagen') && labels.includes('Eistheke'));
-  tap(970, 190);
-  assert.deepEqual(variants.service[state.choices.service], ['car', 20, 'Eiswagen']);
-  assert.ok(labels.some(label => /Bringt Eis/.test(label)));
-  state.choices.service++;
+  assert.ok(labels.includes('Eistheke') && !labels.includes('Eiswagen'));
+  tap(1070, 190);
+  assert.deepEqual(variants.service[state.choices.service], ['depot', 9, 'Eistheke']);
+  assert.ok(labels.some(label => /Eiswagen/.test(label)));
+  state.choices.service = packs.service[3].start;
   draw();
-  assert.ok(labels.some(label => /zurückkehren/.test(label)));
+  assert.ok(labels.some(label => /Räumwagen/.test(label)));
+  state.disabledPacks = ['winter'];
+  draw();
+  assert.ok(labels.some(label => /Abschlepper/.test(label)));
+  assert.ok(!labels.some(label => /Räumwagen/.test(label)));
   tap(categoryX.play, 525);
   tap(1600, 54); // Musikautos
   tap(770, 190);
@@ -420,11 +429,11 @@ test('a late selection from a hidden tab cannot change the active toy', () => {
   const { menu, state } = setup();
   menu.choose('car');
   menu.choose('tab:1');
-  menu.choose('model:3');
+  menu.choose('model:2');
   assert.equal(state.choices.car, 0);
   assert.equal(menu.page, 'models');
-  menu.choose('model:10');
-  assert.equal(state.choices.car, 10);
+  menu.choose('model:8');
+  assert.equal(state.choices.car, 8);
 });
 
 const packIds = [...new Set(Object.values(packs).flat().map(tab => tab.id))]
@@ -507,7 +516,7 @@ test('switches repaint open trays and ignore stale pinches on a previously visib
   draw();
   assert.equal(menu.tab, 0);
   assert.ok(labels.includes('Flitzer') && !labels.includes('Personenzug'));
-  assert.equal(hit(1070, 190), 'model:2');
+  assert.equal(hit(1070, 190), 'model:1');
   menu.choose('model:' + train);
   assert.equal(state.choices.car, 0);
 });
@@ -517,7 +526,7 @@ test('a remaining service replaces a disabled first choice and losing the whole 
   state.disabledPacks = ['city-services', 'construction'];
   draw();
   tap(categoryX.service, 525);
-  assert.ok(labels.includes('Eiswagen'));
+  assert.ok(labels.includes('Eistheke'));
   assert.ok(!labels.includes('Alltag') && !labels.includes('Notruf'));
   assert.equal(menu.tab, 2);
   assert.equal(state.choices.service, packs.service[2].start);
@@ -525,7 +534,7 @@ test('a remaining service replaces a disabled first choice and losing the whole 
   menu.sync();
   draw();
   assert.equal(menu.tab, 3);
-  assert.ok(labels.includes('Kehrmaschine'));
+  assert.ok(labels.includes('Betriebshof'));
   assert.equal(state.choices.service, packs.service[3].start);
   state.disabledPacks.push('road-crew');
   menu.sync();
@@ -557,6 +566,22 @@ test('opening a multi-tab pack remembers its instrument car, but cannot interrup
   state.locked = true;
   assert.equal(menu.openPack('music-road'), false);
   assert.equal(menu.page, 'build');
+});
+
+test('farm and fairground toys explain the optional goals in their own tabs', t => {
+  const { state, menu, labels, draw } = canvasUI(t);
+  for (const [id, tool, name, hint] of [
+    ['farm-animals', 'tree', 'Futterstelle', /Herzen/],
+    ['fairground', 'play', 'Festlicht', /Gäste/],
+  ]) {
+    assert.ok(menu.openPack(id));
+    const tab = packs[tool][menu.tab];
+    const index = tab.start + tab.toys.findIndex(toy => toy[2] === name);
+    menu.choose('model:' + index);
+    draw();
+    assert.equal(variants[tool][state.choices[tool]][2], name);
+    assert.match(labels.join(' '), hint);
+  }
 });
 
 test('solo hints for winter and dinosaurs never require a hidden tool', t => {

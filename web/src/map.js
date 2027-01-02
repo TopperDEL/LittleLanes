@@ -353,14 +353,14 @@ export function simplify(samples, tolerance = 0.18) {
 }
 
 const footprints = {
-  tree: 0.51, animal: 0.85, stop: 0.65, ride: 1.65, park: 1.4, airfield: 4.18,
+  tree: 0.51, animal: 0.62, feeder: 0.44, fairLight: 0.48, stop: 0.65, ride: 1.65, park: 1.4, airfield: 4.18,
   woodland: 0.85, lightPost: 0.36, nightMarket: 1.36,
 };
 const alpinePlots = [1.65, 1.48, 1.26, 0.6];
 export function radius(type, variant) {
   if (typeof type === 'object') return radius(type.type, type.variant);
   if ((type === 'parking' || type === 'winter') && variant === 0) return 2.45;
-  if (type === 'dig' && variant >= 3) return footprints.animal;
+  if ((type === 'dig' && variant >= 3) || (type === 'woodland' && variant < 6)) return footprints.animal;
   if (type === 'alpine') return alpinePlots[variant] ?? alpinePlots[0];
   return footprints[type] ?? 1.28;
 }
@@ -469,12 +469,12 @@ export function demo() {
   for (const [x, z, variant] of [
     [-5, 5.18, 0],
     [3.5, 4.32, 1],
-    [-9.43, -1, 2],
+    [-9.43, -1, 4],
     [-3.26, -6.6, 4],
     [4, -5.8, 0],
-    [7.27, 1.86, 3],
+    [7.27, 1.86, 0],
     [-1.88, -1.1, 1],
-    [11, -1.7, 2],
+    [11, -1.7, 1],
   ]) {
     g.cars.push({ id: g.serial++, x, z, variant });
   }

@@ -11,8 +11,9 @@ export function usage(town) {
   return { road: length * metres(town), objects, cars: town.cars.length };
 }
 
-export function usageLabel(town, moving = town.cars.length) {
-  const { road, objects, cars } = usage(town);
+export function usageLabel(town, moving = town.cars.length, automatic = 0) {
+  const { road, objects, cars: saved } = usage(town);
+  const cars = saved + automatic;
   return [
     road.toFixed(2).replace('.', ',') + ' m Straße',
     objects + (objects === 1 ? ' Objekt' : ' Objekte'),

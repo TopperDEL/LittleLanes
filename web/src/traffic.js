@@ -370,6 +370,7 @@ export class Traffic {
     this.garages = new ParkingTraffic(graph, this.roads);
     this.parking = this.garages.poses;
     this.dispatch = new Dispatch(graph, this.roads, this.shuttles.ships, this.garages.lots);
+    this.revision = 0;
     this.drivers = [];
     this.cars = [];
     this.elapsed = 0;
@@ -389,7 +390,7 @@ export class Traffic {
   }
 
   // Car edits keep every other driver's exact position, speed and planned turns.
-  add({ id, variant, x, z, deck }) {
+  add({ id, variant, x, z, deck }, depot) {
     if (![id, x, z].every(Number.isFinite) || this.cars.some((c) => c.id === id)) return false;
     const [rear, front] = bumpers(variant);
     // Multiplicative hashing spreads consecutive IDs across the speed range
@@ -403,7 +404,8 @@ export class Traffic {
       proposed: discs(),
       occupied: discs(),
     };
-    if (!this.place(driver, deck)) return false;
+    if (!this.place(driver, deck, depot)) return false;
+    this.revision++;
     this.drivers.push(driver);
     this.cars.push(driver.pose);
     return true;
@@ -430,7 +432,18 @@ export class Traffic {
     this.garages.remove(this.drivers[index]);
     this.drivers.splice(index, 1);
     this.cars.splice(index, 1);
+    this.revision++;
     return true;
+  }
+
+  // Check that at least one lane at the stockpile leads to the site.
+  // The route table also includes ferries and respects one-way streets.
+  connects(entrance, destination) {
+    const plan = this.dispatch.plan(destination);
+    if (!plan) return false;
+    return this.roads.some(r => r.edge.a === entrance.edge.a && r.edge.b === entrance.edge.b &&
+      (plan.steps.has(r) || (r.edge === plan.edge &&
+        (destination.x - entrance.at.x) * r.dx + (destination.z - entrance.at.z) * r.dz > 0)));
   }
 
   travelDistance(id, point) {
@@ -463,13 +476,17 @@ export class Traffic {
     return true;
   }
 
-  place(driver, deck) {
+  place(driver, deck, depot) {
     const { pose } = driver;
     const candidates = [];
     const nearby = this.drivers.filter(d => d !== driver && onLane(d) && dist(d.pose, pose) < 5);
     let best = Infinity;
     for (const road of this.roads) {
-      const t = (pose.x - road.start.x) * road.dx + (pose.z - road.start.z) * road.dz;
+      const edge = depot?.near.edge;
+      if (edge && (road.edge.a !== edge.a || road.edge.b !== edge.b)) continue;
+      // Prefer the lane next to the station or the material pile.
+      const origin = depot?.item ?? pose;
+      const t = (origin.x - road.start.x) * road.dx + (origin.z - road.start.z) * road.dz;
       const margin = Math.min(bend(road.side), road.length / 2);
       const start = road.from.degree === 1 ? 0 : margin;
       const end = road.to.degree === 1 ? road.length : road.length - margin;
@@ -477,7 +494,7 @@ export class Traffic {
       // Score drops on the full painted lane, even where a ferry ramp
       // reserves its last car length for boarding or unloading.
       const closest = Math.min(end + (road.port ?? 0), Math.max(start - (road.departure ?? 0), t));
-      const distance = dist(pose, along(road.start, road, closest));
+      const distance = dist(origin, along(road.start, road, closest));
       if (distance > best + 3.3) continue;
       best = Math.min(distance, best);
       const seen = new Set();
@@ -497,7 +514,7 @@ export class Traffic {
         const at = Math.min(end, Math.max(start, t + shift));
         if (seen.has(at)) continue;
         seen.add(at);
-        const gap = shift === 0 ? distance : dist(pose, along(road.start, road, at));
+        const gap = shift === 0 ? distance : dist(origin, along(road.start, road, at));
         // At a grade-separated crossing, a perpendicular lane can be
         // closer to the pointer than either lane on the selected deck.
         const level = road.edge.structure ?? 'ground';

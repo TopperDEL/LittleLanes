@@ -75,7 +75,7 @@ test('a saved plot changes with the clock during play and during a paused previe
 });
 
 test('winter begins even without streets and the sled follows both turns and the moving lift', () => {
-  const routes = new Services(() => {});
+  const routes = new Services();
   const items = [toy(1, 0), toy(2, 0, 7, 3, Math.PI / 2), toy(3, 2), toy(4, 3)];
   const { step, sync, pos, matrix, mesh } = scene(...items);
   routes.step(44.99, { cars: [] });
@@ -115,16 +115,16 @@ test('winter begins even without streets and the sled follows both turns and the
 test('a real plough pickup earns exactly one faster lap after winter despite repeated sync', () => {
   const town = blank(), trafficRoad = [point(0, 0), point(14, 0)];
   addPath(town, trafficRoad);
-  town.items.push(toy(town.serial++, 0, 4, 6), { type: 'depot', variant: 6, x: 11, z: 2.6 });
+  town.items.push(toy(town.serial++, 0, 4, 6), { type: 'depot', id: town.serial++, variant: 6, x: 1, z: 2.6 });
   const original = structuredClone(town);
-  const traffic = new Traffic(town), routes = new Services(() => {});
+  const traffic = new Traffic(town), routes = new Services();
   const { step, pos, mesh, sync } = scene(...town.items);
   const start = pos('sled');
-  routes.sync(town, traffic.cars);
+  routes.sync(town, traffic);
+  assert.ok(traffic.cars.some(c => c.variant === 17));
   routes.step(52, traffic);
-  const plough = town.serial;
-  assert.ok(traffic.add({ id: plough, variant: 18, x: 1, z: 0.42 }));
-  routes.sync(town, traffic.cars);
+  const plough = traffic.cars.find(c => c.variant === 18).id;
+  assert.ok(!traffic.cars.some(c => c.variant === 17));
   for (let i = 0; i < 300 && !mesh('credit').count; i++) {
     traffic.update(1 / 60);
     routes.step(1 / 60, traffic);
@@ -133,7 +133,8 @@ test('a real plough pickup earns exactly one faster lap after winter despite rep
   assert.equal(mesh('credit').count, 1);
   assert.ok(routes.streetEvents.some(j => j.variant === 7 && j.car === plough && !j.amount));
   for (let i = 0; i < 10; i++) {
-    routes.sync(town, traffic.cars);
+    routes.sync(town, traffic);
+    assert.deepEqual(traffic.cars.filter(c => c.variant === 18).map(c => c.id), [plough]);
     sync(structuredClone(town.items));
     step(0.01, routes.stops, routes.elapsed += 0.01);
   }

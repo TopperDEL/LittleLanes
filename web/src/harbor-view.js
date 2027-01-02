@@ -1,7 +1,7 @@
 import { heightAt } from './terrain.js';
 import * as T from 'three';
-import { distance } from './map.js';
-import { ferryRoutes } from './ferry.js';
+import { distance, point } from './map.js';
+import { ferryHousePose, ferryHousePosition, ferryRoutes, terminal } from './ferry.js';
 
 const cream = 0xfff8e6, red = 0xea3830, gold = 0xffbc28,
   ink = 0x1f314c, glass = 0x22698e, steel = 0x94afc1,
@@ -192,9 +192,52 @@ export function harborBadge(g, variant, parts) {
   else throw new RangeError('Unknown harbor toy: ' + variant);
 }
 
+// The preview and finished piers share a shore origin, with +Z along the approach.
+export function ferryHouse({ group, box, round, leaves }, half) {
+  const root = new T.Group();
+  const at = ferryHousePosition(point(0, 0), point(0, 1), half);
+  const hut = group(root, at.x, 0, at.z);
+  hut.rotation.y = -Math.PI / 2;
+  box(hut, ink, 0, 0.049, 0, 0.942, 0.098, 0.864, 0.025);
+  box(hut, teal, 0, 0.266, 0, 0.821, 0.35, 0.716);
+  box(hut, cream, 0, 0.453, 0, 0.881, 0.056, 0.756);
+  box(hut, glass, 0, 0.619, 0, 0.794, 0.288, 0.69);
+  for (const s of sides) {
+    for (const t of sides) box(hut, cream, s * 0.39, 0.432, t * 0.337, 0.062, 0.692, 0.061);
+    box(hut, cream, s * 0.39, 0.62, 0, 0.045, 0.284, 0.04);
+    // A banded life ring is visible from the street and from the ferry.
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      box(hut, i % 3 ? red : cream, s * (i % 3 ? 0.426 : 0.43), 0.262 + 0.113 * Math.cos(a),
+        0.113 * Math.sin(a), 0.058, 0.061, 0.077).rotation.x = a;
+    }
+  }
+  box(hut, cream, 0, 0.416, -0.371, 0.373, 0.646, 0.048);
+  box(hut, blue, 0, 0.402, -0.398, 0.298, 0.607, 0.032);
+  round(hut, cream, 0, 0.543, -0.417, 0.107, 0.026).rotation.x = Math.PI / 2;
+  round(hut, sky, 0, 0.543, -0.433, 0.076, 0.019).rotation.x = Math.PI / 2;
+  leaves(hut, gold, 0.097, 0.325, -0.425, 0.061, 0.061, 0.061);
+  // Ticket counter and a striped awning facing the boarding lane.
+  box(hut, gold, 0, 0.453, 0.418, 0.728, 0.051, 0.16);
+  for (let i = -3; i <= 3; i++) {
+    const color = i % 2 ? red : cream;
+    box(hut, color, i * 0.12, 0.718, 0.427, 0.12, 0.034, 0.233).rotation.x = 0.35;
+    box(hut, color, i * 0.12, 0.654, 0.527, 0.12, 0.064, 0.033);
+  }
+  box(hut, cream, 0, 0.781, 0, 0.936, 0.068, 0.846);
+  box(hut, ink, 0, 0.823, 0, 0.953, 0.041, 0.947);
+  round(hut, blue, 0, 0.953, 0, 0.678, 0.226, 0.3, 4).rotation.y = Math.PI / 4;
+  round(hut, ink, 0, 1.22, 0, 0.025, 0.416, 1, 8);
+  box(hut, red, 0.154, 1.293, 0, 0.301, 0.169, 0.036);
+  box(hut, cream, 0.154, 1.293, 0, 0.304, 0.05, 0.04);
+  leaves(hut, gold, 0, 1.43, 0, 0.095, 0.095, 0.095);
+  return root;
+}
+
 // A berth may meet the end of a ferry on a lake or its side on a river.
 // Stop the ramp just under that edge, leaving the sailing lane unobstructed.
-function pier(g, shore, berth, next, { box, round, group }) {
+function pier(g, shore, berth, next, parts, port) {
+  const { box, round, group } = parts;
   const d = distance(shore, berth), leg = distance(berth, next);
   if (!d || !leg) return;
   const dx = (berth.x - shore.x) / d, dz = (berth.z - shore.z) / d;
@@ -203,6 +246,11 @@ function pier(g, shore, berth, next, { box, round, group }) {
   const run = Math.max(0.33, d - edge + 0.049);
   const dock = group(g, shore.x, 0, shore.z);
   dock.rotation.y = Math.atan2(dx, dz);
+  const house = ferryHouse(parts, port?.half);
+  const pose = ferryHousePose(shore, berth, port?.half, port?.next);
+  house.position.set(shore.x + pose.x, 0, shore.z + pose.z);
+  house.rotation.y = pose.yaw;
+  g.add(house);
   const ramp = group(dock, 0, 0.017, 0);
   ramp.rotation.x = -Math.atan2(0.149, run);
   const length = Math.hypot(run, 0.149);
@@ -337,7 +385,10 @@ export function harborView(world, batch, parts) {
     // Keep the original crane reference used by the ship's assignment.
     cranes = items.filter(o => o.variant === 2).map(crane => ({ crane, elevation: heightAt(town, crane) }));
     towers = items.filter(o => o.variant === 3).map(o => ({ ...o, elevation: heightAt(town, o) }));
-    const routes = ferryRoutes(town);
+    // Include both road widths and approach directions in the dock cache.
+    const routes = ferryRoutes(town).map(route => ({
+      ...route, start: terminal(town, route.from), end: terminal(town, route.to),
+    }));
     const next = JSON.stringify([cranes, routes]);
     if (key !== next) {
       key = next;
@@ -352,9 +403,9 @@ export function harborView(world, batch, parts) {
         base.rotation.y = crane.yaw ?? 0;
         craneBase(base, parts);
       }
-      for (const { points, from, to } of routes) {
-        pier(group, from, points[0], points[1], parts);
-        pier(group, to, points.at(-1), points.at(-2), parts);
+      for (const { points, from, to, start, end } of routes) {
+        pier(group, from, points[0], points[1], parts, start);
+        pier(group, to, points.at(-1), points.at(-2), parts, end);
       }
       if (group.children.length) {
         fixed = batch(group);

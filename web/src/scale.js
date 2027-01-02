@@ -37,7 +37,8 @@ export function resized(town, step, liveCars = []) {
   // Scenery can intentionally straddle a curb. Preserve each centre in
   // room coordinates, including when a neighbouring road becomes wider.
   const items = town.items.map(item => item.type === 'parking' && item.variant === 0
-    ? { ...item, ...parkingAt({ ...town, nodes }, item.node) } : convert(item));
+    ? { ...item, ...parkingAt({ ...town, nodes }, item.node) }
+    : item.supply ? { ...convert(item), supply: convert(item.supply) } : convert(item));
   const live = new Map(liveCars.map((car) => [car.id, car]));
   const cars = town.cars.map(car => {
     const pose = live.get(car.id);

@@ -31,7 +31,7 @@ Die Hand zeigt auf die tatsächlich verfügbaren Tasten und auf deine eigenen Ba
 
 1. Im normalen Browserprofil des XR-Geräts die HTTPS-Seite öffnen. **In XR starten** wählen und den Zugriff auf Mixed Reality erlauben. Die Spielfläche beginnt leer. Bei bereits gespeichertem Ort kurz im Raum umsehen.
 2. Mit dem Controller oder dem Handstrahl auf den Boden zielen. Mit dem Auslöser oder einem Pinch zwei Punkte setzen oder gedrückt halten und ziehen. Kreuzungen verbinden sich. **Zurück** verwirft auch einen begonnenen Abschnitt.
-3. **Verkehr → Garage** antippen, den Bus oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Wähle **Stadt → Dorf** für ein Haus am Straßenrand oder **Natur → Bäume & Wiese** für eine Eiche. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
+3. **Verkehr → Garage** antippen, den Mini oder ein anderes Fahrzeug am Bild auswählen und auf die Straße setzen. Wähle **Stadt → Dorf** für ein Haus am Straßenrand oder **Natur → Bäume & Wiese** für eine Eiche. Die Bauleiste merkt sich während des Spiels die letzte Auswahl jeder Gruppe. Tippe auf die Gruppe, um das Modell zu wechseln.
 4. Mit dem **Radierer** einzelne Spielzeuge oder Straßen entfernen. **Zurück** macht die letzte Änderung rückgängig. Dann erscheint **Vor** zum Wiederholen. Über das Pausensymbol neben dem Zahnrad kannst du den Verkehr anhalten und fortsetzen.
 
 Tippe am Menüständer auf **Wege**, um zwischen **Straße**, **Brücke**, **Tunnel**, **Ampel**, **Gleis**, **Fluss** und **See** zu wechseln. Die Spielzeuge am Menüständer und unter **Spielzeug ansehen** auf der Startseite sind gleich sortiert. Wähle erst den Bereich und dann das Register.
@@ -44,7 +44,7 @@ Tippe am Menüständer auf **Wege**, um zwischen **Straße**, **Brücke**, **Tun
 | Natur | Bäume & Wiese, Hoftiere, Waldgeflüster, Bergrettung, Jahreszeiten |
 | Freizeit | Jahrmarkt, Dinos, Ballonpost, Musikstraße, Musikautos |
 
-Sportwagen holen langsamere Busse ein. Auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
+Sportwagen holen langsamere Minis ein. Auch zwei gleiche Modelle fahren unterschiedlich schnell. Du kannst Autos Stoßstange an Stoßstange setzen. Treffen sie auf ein langsameres Fahrzeug, passen sie das Tempo an. Für parallelen Verkehr kannst du weitere Spuren anlegen.
 
 ## Straßen, Gleise und Flüsse verlängern
 
@@ -52,13 +52,13 @@ Sportwagen holen langsamere Busse ein. Auch zwei gleiche Modelle fahren untersch
 2. Wird das Plus größer und gelb, rastet der Zielpunkt ein. Tippe darauf. Ein **grüner Haken** markiert den gewählten Anfang. Tippe ein zweites Mal dorthin, wo das neue Stück enden soll.
 3. Für eine Kurve kannst du auch direkt am gelben Plus drücken, gedrückt halten und weiterzeichnen. Lasse am Ziel los. Zum Verbinden zweier Enden ziehst du vom ersten Plus bis zum zweiten.
 
-Für eine Einmündung oder eine Weiche kannst du auch mitten auf einer Straße oder einem Gleis ansetzen. Ziehe vom gelben Plus seitlich weg. Straßenenden mit einem Parkhaus oder Fähranleger sind bereits belegt.
+Für eine Einmündung oder eine Weiche kannst du auch mitten auf einer Straße oder einem Gleis ansetzen. Ziehe vom gelben Plus seitlich weg. Bei einem Parkhaus oder Fähranleger ist die Zufahrt belegt. Am freien Plus auf der Landseite eines neuen Anlegers kannst du deine Straße beginnen.
 
 ## Spielzeuge setzen und drehen
 
 Wähle zum Beispiel **Stadt → Dorf** und ziele mit einem Haus auf die Spielfläche. Ein kurzer Pinch oder Druck auf den Auslöser setzt es mit automatischer Ausrichtung. Für eine eigene Blickrichtung halte Daumen und Zeigefinger zusammen oder den Auslöser gedrückt. Bewege die Hand oder den Controller vor und zurück. Das Haus dreht sich auf der Stelle. Der gelbe Pfeil am Ring zeigt die Vorderseite. Lass los, wenn die Haustür in die richtige Richtung zeigt.
 
-Das funktioniert bei frei platzierbaren Modellen. Bei Zeichenwerkzeugen bestimmt die Bewegung den Verlauf. Autos setzt du auf Straßen, Züge auf Gleise und Schiffe ins Wasser.
+Das funktioniert bei frei platzierbaren Modellen. Bei Zeichenwerkzeugen bestimmt die Bewegung den Verlauf. Autos setzt du auf Straßen, Züge auf Gleise und Frachter ins Wasser. Für die Autofähre wählst du zwei Ufer.
 
 Du kannst Häuser dicht zusammenstellen, einen Zaun durchs Wasser ziehen oder eine Landebahn über eine Straße legen. Modelle, Berge, Straßen, Gleise, Gewässer und Seilbahnen dürfen einander überlappen. Dabei können Fahrzeuge durch andere Objekte fahren. Mit **Zurück** machst du den letzten Schritt rückgängig. Bei überlappenden Häusern ziele mit dem **Radierer** auf die Mitte des gewünschten Hauses. Liegen beide Mittelpunkte genau übereinander, entfernst du das zuletzt gesetzte Haus zuerst.
 
@@ -170,7 +170,7 @@ Der Build erzeugt `dist/index.html` mit allen Skripten, Schriften, Bildern und L
 - Einen Weg an zwei unverrückbaren Bodenmerkmalen entlang zeichnen, einen Baum daneben setzen und die Bestätigung des Raumankers abwarten.
 - Die Sitzung beenden, den Tab neu laden und von einer anderen Stelle mit geänderter Blickrichtung starten. Beide Wegenden und die Ausrichtung des Baums vergleichen.
 - Die eingestellte Höhe nach einem Neustart prüfen. Den Anker ein zweites Mal nach Neuzentrierung und kurzem Absetzen der Brille testen.
-- Mit Handtracking und mit Controllern einen Weg ziehen, den Bus direkt auswählen und den Belag ausblenden. Bei fehlender Ortung prüfen, ob der Spielstand erhalten bleibt.
+- Mit Handtracking und mit Controllern einen Weg ziehen, den Mini direkt auswählen und den Belag ausblenden. Bei fehlender Ortung prüfen, ob der Spielstand erhalten bleibt.
 - Mit Straße, Gleis und Fluss jeweils ein Ende anvisieren. Das Plus sollte nur in der Nähe erscheinen, beim Einrasten gelb werden und nach dem ersten Tipp einem grünen Haken weichen. Einmal mit zwei Tipps und einmal durch Ziehen verlängern. Anschließend das Werkzeug wechseln und prüfen, dass die bisherigen Markierungen verschwinden.
 - Zwei Häuser am selben Straßenrand platzieren. Eines direkt antippen, das zweite beim Setzen durch Vor- und Zurückbewegen drehen. Den Standort während der Drehung, nach einer Größenänderung und nach dem Laden vergleichen.
 - **Bearbeiten** aktivieren. Ein Haus am Dach greifen, versetzen und am Drehknopf fein ausrichten. Nacheinander eine Kreuzung, eine Weiche und ein Seeufer ziehen. Einzelne Änderungen rückgängig machen, erneut anwenden und nach dem Laden vergleichen. Nach **Fertig** dürfen keine Bearbeitungsgriffe mehr erscheinen.
@@ -209,9 +209,9 @@ Auf der Startseite öffnet **Probefahrt** die vier Vorführstädte ohne Headset.
 
 Im Headset öffnest du die Vorführstädte über **Zahnrad → Probefahrten**. Zielpunkt und Größe wählen, einmal bestätigen und die Touren beobachten. Die Probefahrt hat ihre eigene Pause. **Zurück zu meiner Stadt** beendet die Vorschau. Die Vorführstadt wird weder in den Spielstand noch in den Verlauf geschrieben. **Zahnrad → Meine Stadt → Beispielstadt öffnen** ersetzt nach Bestätigung und Platzierung die persönliche Stadt.
 
-Unter **Freizeit → Jahrmarkt** stehen ein Riesenrad mit acht aufrecht hängenden Gondeln, ein Pferdekarussell, die Tassenfahrt und vier Stände. Das Pausensymbol hält die Fahrgeschäfte an.
+Unter **Freizeit → Jahrmarkt** drehen sich Riesenrad, Pferdekarussell und Tassenfahrt von selbst. Stelle einen der vier Stände und ein **Festlicht** neben ein Fahrgeschäft. Lass etwas Platz für die Gäste. Sie jubeln und über ihnen steigt ein Herz auf. Das klappt auch bei Tageslicht. Das Pausensymbol hält die Fahrgeschäfte und die Gäste an.
 
-Die Register über den 3D-Modellen wechseln zwischen den aktiven Sets. **Verkehr → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Stadt → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Tiere und einen Zaun. Tiere bewegen sich in der Umgebung ihres Startpunkts und meiden Straßen. Ziehe unter **Natur → Hoftiere → Zaun** einzelne Zaunstücke oder tippe jeweils zwei Pfosten an. Die Enden rasten an benachbarten Pfosten ein. Schließe die letzte Lücke, damit die Tiere im Gehege bleiben. Der Radierer entfernt ein Zaunstück oder ein Tier an seiner aktuellen Position. Das zuletzt gewählte Modell jeder Gruppe bleibt ausgewählt, solange sein Pack aktiv ist.
+Die Register über den 3D-Modellen wechseln zwischen den aktiven Sets. **Verkehr → Stadtflitzer** enthält sechs weitere Fahrzeuge, **Stadt → Lieblingshäuser** fünf Gebäude und **Natur → Hoftiere** sechs Tiere, einen Zaun und eine **Futterstelle**. Tiere bewegen sich in der Umgebung ihres Startpunkts und meiden Straßen. Hunde und Füchse traben, Kaninchen und Eichhörnchen hüpfen. Die Eule schaut sich um und der Specht klopft am Stamm. Stelle den Trog ein paar Schritte neben ein Tier. Ist der Weg frei, kommt es zum Fressen. Ein Apfel hüpft zur Schnauze und beim Knabbern steigt ein Herz auf. Auch ohne Futterstelle erkunden die Tiere die Wiese. Ziehe unter **Natur → Hoftiere → Zaun** einzelne Zaunstücke oder tippe jeweils zwei Pfosten an. Die Enden rasten an benachbarten Pfosten ein. Schließe die letzte Lücke, damit die Tiere im Gehege bleiben. Der Radierer entfernt ein Zaunstück oder ein Tier an seiner aktuellen Position. Das zuletzt gewählte Modell jeder Gruppe bleibt ausgewählt, solange sein Pack aktiv ist.
 
 **Zahnrad → Meine Stadt** zeigt Straßenlänge, Anzahl der platzierten Objekte und Autos. Die Straße zählt entlang ihrer Mittellinie in Metern, unabhängig von Spuren und Fahrtrichtung. In dieser Testphase gibt es keinen Shop, keine Kaufgrenzen und keine Anmeldung.
 
@@ -222,12 +222,12 @@ Ein einzelner Flugplatz bekommt Flüge von außen. Bei mehreren Bahnen wählen d
 ## Wünsche und Einsätze entdecken
 
 1. Zeichne eine Straße mit etwas freiem Platz am Rand. Schon nach einigen Sekunden kann dort eine Sprechblase erscheinen. Baue ein Haus oder einen Spielplatz in Straßennähe, dann melden sich auch die Bewohner und Besucher.
-2. Eine Eistüte bedeutet zum Beispiel, dass jemand Lust auf Eis hat. Setze einen **Eiswagen** aus **Dienste → Eisrunde** auf eine Straße, von der aus er die Stelle erreichen kann. Ein Wagen bedient alle Eiswünsche. Ein bereits fahrender Wagen übernimmt die nächste Fahrt von selbst.
-3. Das Fahrzeug nimmt an Abzweigungen den Weg zum Ziel und beachtet die Fahrtrichtung. Es hält am Straßenrand. Ein grüner Haken bestätigt die Hilfe. Für die Rückfahrt kannst du die passende Station aus demselben Register neben die Straße stellen. Bei einem neuen Ruf kann das Fahrzeug unterwegs wieder abbiegen.
+2. Eine Eistüte bedeutet zum Beispiel, dass jemand Lust auf Eis hat. Baue unter **Dienste → Eisrunde** eine **Eistheke** am Straßenrand. Jede Eistheke mit Straßenanschluss bekommt ihren eigenen Eiswagen.
+3. Der Eiswagen fährt von selbst zu den Wartenden. Ein grüner Haken bestätigt die Lieferung. Der Wagen kehrt danach zu seiner Eistheke zurück und kann unterwegs schon den nächsten Ruf übernehmen.
 
-Du kannst in Ruhe weiterbauen. Offene Wünsche verschwinden von selbst und haben keine Folgen. Die Fahrzeuge helfen auch ohne feste Haltepunkte oder Stationen. Kommt ein Wagen nicht an, prüfe die Straßenverbindung und die Pfeile der Einbahnstraßen.
+Auch für die anderen Dienste baust du nur die passende Station. Wenn du sie entfernst, verschwindet auch ihr Fahrzeug. Bei voller Ausfahrt oder erreichtem Fahrzeuglimit wartet es auf einen freien Platz. Offene Wünsche vergehen von selbst und haben keine Folgen. Kommt ein Wagen nicht an, prüfe die Straßenverbindung und die Pfeile der Einbahnstraßen.
 
-| Unter Dienste | Was passiert? | Fahrzeug | Station für die Rückfahrt (optional) |
+| Unter Dienste | Was passiert? | Fahrzeug | Gebäude am Straßenrand |
 | --- | --- | --- | --- |
 | Notruf | Es brennt. | Feuerwehr | Feuerwache |
 | Notruf | Jemand ruft die Polizei. | Polizeibus | Polizeiwache |
@@ -237,7 +237,7 @@ Du kannst in Ruhe weiterbauen. Offene Wünsche verschwinden von selbst und haben
 | Alltag | Fahrgäste warten auf den Bus. | Linienbus | Busbahnhof |
 | Eisrunde | Jemand wünscht sich ein Eis. | Eiswagen | Eistheke |
 
-Bei aktivem **Stadtdienst** helfen auch die Fahrzeuge aus **Verkehr → Garage** mit. Der Bus nimmt Fahrgäste mit und der Polizeiwagen folgt Polizeirufen. Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche. Beim Öffnen älterer Städte entfallen die bisher einzeln platzierten Ziele. Vorhandene Eiswagen fahren als einheitliches Modell weiter. Deine benannten Kopien bleiben bis zum Überschreiben unverändert.
+Unter **Zahnrad → Meine Stadt** zählt jede erfüllte Bitte als Tour. Beim Laden entstehen neue Wünsche.
 
 ## Wiesen und Jahreszeiten
 
@@ -258,13 +258,24 @@ Schon eine Wiese oder ein Baum genügt, um die Jahreszeiten zu sehen. Beim Speic
 
 **Stadt → Stadtpark** enthält sieben Modelle. Die Schaukel bewegt sich beim Spielen.
 
-Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Setze im Herbst die **Kehrmaschine** und im Winter den **Räumwagen** auf die Straße. Beim Fahren räumen sie ihre Spur frei. Dort sammeln sich nach und nach wieder Blätter oder Schnee. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt.
+Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Sein **Abschlepper** holt Pannenautos ab. Das funktioniert auch ohne **Jahreszeiten**.
 
-Auch ohne **Jahreszeiten** gibt es bei aktiver **Straßenpflege** gelegentlich ein Pannenauto am freien Straßenrand. Der **Abschlepper** findet es von selbst. Mit einem **Betriebshof** kehren die Fahrzeuge nach der Tour dorthin zurück. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
+Sind **Jahreszeiten** und **Straßenpflege** aktiv, verteilen sich im Herbst Laub und im Winter Schnee gleichmäßig auf allen Straßen, auch in Kurven und auf Brücken. Vom Betriebshof startet im Herbst die **Kehrmaschine** und im Winter der **Räumwagen**. Beim Fahren räumen sie ihre Spur frei. Nach etwa 12 Spielsekunden ist die Spur wieder bedeckt. Der Räumwagen kann auf einer Fahrt mehrere Schneeladungen einsammeln.
 
-## Baustelle
+## Kleine Ziele in den Packs
 
-Setze unter **Dienste → Baustelle** einen **Bauplatz** dicht neben die Straße. Eine Sprechblase mit Ziegeln zeigt, dass Material fehlt. Setze einen **Kipper**, **Mischer** oder **Bagger** auf die Strecke. Jedes dieser Fahrzeuge bringt das Material selbstständig zum Bauplatz. Nach drei Lieferungen hat das Haus ein Erdgeschoss, ein Obergeschoss und ein Dach. Jede Stufe wird in der eigenen Stadt gespeichert. Drehkran und Bauwagen kannst du als Dekoration ergänzen.
+Im Pack-Menü findest du **Mit Ziel** bei Baustelle, Hoftieren und Jahrmarkt. Du bestimmst das Tempo. Die Aufgaben sind freiwillig, haben kein Zeitlimit und kosten keine Punkte.
+
+### Baustelle
+
+Setze unter **Dienste → Baustelle** einen **Bauplatz**. Ein gelber Pfeil markiert das zufällig verteilte Rohstofflager. Eine Sprechblase mit Ziegeln zeigt den Bauplatz. Jede Lieferung lässt einen weiteren Abschnitt des Wolkenkratzers wachsen. Nach drei Lieferungen ist die Spitze fertig und das Lager verschwindet. Position und Baufortschritt bleiben beim Speichern erhalten.
+
+- **Straße** – Zeichne eine durchgehende Straße dicht am Lager und am Bauplatz vorbei. Die Kipper starten von selbst am Lager. Eine Autofähre kann zwei Straßen verbinden.
+- **Eisenbahn** – Baue je einen Güterbahnhof neben Lager und Bauplatz und verbinde sie mit einem Gleis. Setze einen Güterzug auf die Strecke.
+- **Hafen** – Zeichne eine Frachterroute vom Ufer am Lager zum Ufer am Bauplatz. Stelle einen Hafenkran zum Verladen neben den Startpunkt. Mit einem zweiten Kran siehst du auch das Entladen.
+- **Umladen** – Liegt der Bauplatz weiter vom Zielbahnhof oder Zielhafen entfernt, verbinde den letzten Abschnitt per Straße. Dann übernimmt dort ein Kipper die Ladung.
+
+Drehkran und Bauwagen kannst du als Dekoration ergänzen.
 
 ## Nachtmarkt und Waldgeflüster
 
@@ -302,7 +313,7 @@ Beim **Stadtfest** siehst du rechts neben der Klinik zwei Seen, die ein Fluss ve
 
 Wähle **Wege → Gleis**. Ziehe die Strecke frei wie einen Fluss. Für ein gerades Stück tippe Anfang und Ende an. Am gelben Plus kannst du die Strecke verlängern oder sie mit einem anderen Gleis verbinden. Für einen Abzweig ziehe vom Plus mitten auf dem Gleis seitlich weg. Die **Weiche** entsteht automatisch. Auch zwei einander kreuzende Gleise werden verbunden. Weite Bögen lassen den Wagen Platz. Bei 35 % Größe reichen etwa 9 cm für das erste Gleisstück.
 
-Wähle unter **Verkehr → Eisenbahn** einen **Personenzug** oder **Güterzug** und tippe auf das Gleis. Für einen Zug brauchst du bei 35 % Größe rund 29 cm, für beide zusammen oder einen Rundkurs rund 44 cm. Beide fahren unabhängig voneinander und wenden an offenen Enden. Begegnen sich die Züge auf demselben Gleis, fahren sie einfach durcheinander hindurch.
+Wähle unter **Verkehr → Eisenbahn** einen **Personenzug** oder **Güterzug** und tippe auf das Gleis. Für einen Zug brauchst du bei 35 % Größe rund 29 cm, für beide zusammen oder einen Rundkurs rund 44 cm. Beide fahren unabhängig voneinander. Am offenen Gleisende wechselt die Lok ans andere Ende des Zuges. So fährt sie auch auf dem Rückweg voraus. Begegnen sich die Züge auf demselben Gleis, fahren sie einfach durcheinander hindurch.
 
 Stelle beide Bahnhofsarten dicht neben das Gleis, bei 35 % Größe etwa 9 bis 15 cm von der Gleismitte entfernt. Lass an beiden Seiten Platz für den Zug.
 
@@ -317,7 +328,9 @@ In der **Probefahrt → Alpenbahn** teilen sich Personen- und Güterzug einen Ru
 
 Zeichne unter **Wege** zuerst einen See oder einen Fluss. Die vier Werkzeuge für Schiffe und Gebäude findest du unter **Verkehr → Hafen**.
 
-- Für die **Autofähre** baust du zwei normale Straßen mit Gegenverkehr. Lass sie zum Wasser zeigen und kurz vor dem Ufer enden. Bei 35 % Größe sind rund 9 cm zwischen Straßenende und Ufer ein guter Anfang. Tippe mit der Fähre nacheinander auf beide Straßenenden oder ziehe eine Verbindung. Die Anleger entstehen automatisch. Ein Auto fährt an Bord, setzt über und fährt auf der anderen Seite weiter. Wartet dort ein Auto, nimmt die Fähre es auf der Rückfahrt mit. Ohne Fahrgäste wartet sie, bis sie gebraucht wird. Auf Straßen mit mehreren Spuren fährt die innerste Spur zur Fähre.
+- Wähle die **Autofähre**. Tippe zuerst auf ein Ufer und dann auf das andere Ufer desselben Gewässers. Du kannst auch von Ufer zu Ufer ziehen. Die Vorschau zeigt dir, wo Fährhaus und Straßenanschluss entstehen. Du brauchst vorher keine Straßen.
+- Wähle **Wege → Straße** und ziehe von jedem freien Plus an Land eine Straße zu deiner Stadt. Hast du schon passende Straßenenden mit Gegenverkehr am Ufer, kannst du die Fähre auch direkt dort andocken lassen.
+- Ein Auto fährt an Bord, setzt über und fährt auf der anderen Seite weiter. Wartet dort ein Auto, nimmt die Fähre es auf der Rückfahrt mit. Ohne Fahrgäste wartet sie, bis sie gebraucht wird. Auf Straßen mit mehreren Spuren fährt die innerste Spur zur Fähre.
 - Für einen **Frachter** wählst du zwei Punkte auf demselben Gewässer. Auf einem See fährt er geradeaus. Tippe mit etwas Abstand zum Ufer ins Wasser. Auf einem Fluss folgt er den Kurven. Mit einem **Hafenkran** am Ende der Route bekommt der Frachter Container. Bei 35 % darf der Kran höchstens knapp 20 cm vom Haltepunkt entfernt sein. Jeder Kran bedient den nächsten freien Haltepunkt. Mit zwei Kränen kannst du das Be- und Entladen beobachten.
 - Der **Leuchtturm** gibt regelmäßig ein Lichtsignal.
 - Schiffe brauchen einen durchgehenden Wasserweg und Abstand zu anderen Schiffsrouten. Eine Brücke kann die Fahrstrecke eines Frachters kreuzen. Je nach Höhe kann der Aufbau dabei durch die Brücke ragen. Der Radierer entfernt eine Fährverbindung am Anleger oder auf ihrer Route und den Frachter auf seinem Fahrweg. Erst danach kannst du das Gewässer entfernen. Ein direkt angetipptes Auto wird auch an Bord zuerst entfernt.
@@ -337,6 +350,6 @@ Auf der Startseite kannst du in der **Probefahrt** zwischen **Stadtfest**, **Haf
 Auf der Startseite unter **Probefahrt → Winterdorf** kannst du mit **Ton aus** den Ton einschalten. Im Headset erreichst du das Winterdorf über **Zahnrad → Probefahrten → Winterdorf**. Mit aktivem Pack **Jahreszeiten** startet die Vorführung direkt im Winter.
 
 - **Verkehr → Parkhaus** an das freie Ende einer ebenerdigen Straße mit Gegenverkehr setzen. Der Aufzug dreht die Autos, bringt sie auf eine der beiden Etagen und holt sie nach 14 Spielsekunden wieder ab. Die Ausfahrt wartet auf eine freie Fahrspur. Nach dem Laden starten die Autos auf der Straße. Ladesäule und Parkuhr sind Dekoration.
-- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Setze einen Räumwagen aus **Dienste → Straßenpflege** auf die Straße. Pro Schneeladung fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
+- Setze unter **Natur → Jahreszeiten** einen **Rodelberg**. Im Winter saust der Schlitten auf Kufen bergab. Den Rest des Jahres fährt er auf Rädern über die Sommerrodelbahn. Das Förderband bringt ihn wieder nach oben. Baue unter **Dienste → Straßenpflege** einen **Betriebshof** am Straßenrand. Pro Schneeladung seines Räumwagens fährt der Schlitten eine Runde schneller, gleich ab der nächsten Abfahrt. Bis zu drei gelbe Leuchten am Starttor zeigen den Vorrat.
 - **Hütte**, **Schneemann** und **Festbaum** verändern sich mit der Jahreszeit. Aus dem Schneemann wird im Frühling ein Blumenwagen, im Sommer eine Grillstation und im Herbst ein Kürbisstand. Der Festbaum verwandelt sich nacheinander in einen Blütenbaum, einen Apfelbaum und einen Herbstbaum.
 - **Freizeit → Musikstraße** bietet fünf Töne und eine Trommel. Setze sie auf eine ebenerdige Straße. Jede Fahrtrichtung spielt die Folge in ihrer Reihenfolge. Der Glockenturm schwingt mit, wenn du ihn in die Nähe stellst. Unter **Freizeit → Musikautos** gibt es Glocke, Xylofon, Orgel und Trommel. Auch die normalen Autos spielen die Töne. Die Lautschaltung findest du unter **Zahnrad → Spielfläche**. Ohne Ton leuchten die Platten weiterhin auf. Entferne die Felder mit dem Radierer, bevor du die Straße darunter entfernst.

@@ -55,14 +55,26 @@ function eye(g, parts, x, y, z) {
   }
 }
 
-function feet(g, { round, leaves }, color, dark, biped = false) {
+// Keep the sculpt in model coordinates, with each joint hinged at its
+// anatomical attachment. The offset child cancels the pivot at rest.
+function joint(g, parts, name, x, y, z) {
+  const pivot = parts.group(g, x, y, z);
+  pivot.name = name;
+  return parts.group(pivot, -x, -y, -z);
+}
+
+function feet(g, parts, color, dark, biped = false) {
+  const { round, leaves } = parts;
   for (const s of sides) {
     for (const end of biped ? [0] : sides) {
-      const x = s * 0.195, z = (biped ? -0.074 + s * 0.068 : -0.035 + 0.236 * end);
-      round(g, color, x, 0.226, z, 0.111, 0.34, 1.16, 8);
-      round(g, dark, x, 0.063, z + 0.018, 0.129, 0.126, 0.956, 8).scale.z = biped ? 0.191 : 0.134;
+      const x = s * 0.195, z = biped ? -0.074 + s * 0.068 : -0.035 + 0.236 * end;
+      const name = (end > 0 ? 'fore' : 'hind') + (s < 0 ? 'L' : 'R');
+      const leg = joint(g, parts, name, x, biped ? 0.508 : 0.354, z);
+      if (biped) leaves(leg, color, s * 0.215, 0.392, -0.054 + 0.066 * s, 0.327, 0.46, 0.406, 1);
+      round(leg, color, x, 0.226, z, 0.111, 0.34, 1.16, 8);
+      round(leg, dark, x, 0.063, z + 0.018, 0.129, 0.126, 0.956, 8).scale.z = biped ? 0.191 : 0.134;
       for (let i = -1; i <= 1; i++)
-        leaves(g, bone, x + 0.059 * i, 0.047, z + (biped ? 0.171 : 0.126) - Math.abs(i) * 0.025,
+        leaves(leg, bone, x + 0.059 * i, 0.047, z + (biped ? 0.171 : 0.126) - Math.abs(i) * 0.025,
           0.064, 0.081, 0.094);
     }
   }
@@ -72,10 +84,12 @@ function triceratops(g, parts) {
   const { leaves, round } = parts;
   const skin = 0x27baa5, shadow = 0x157882, crest = 0x2493b0;
   feet(g, parts, skin, shadow);
-  rod(g, round, skin, [0, 0.438, -0.249], [0, 0.35, -0.811], 0.177, 0.07);
+  const tail = joint(g, parts, 'tail', 0, 0.438, -0.249);
+  rod(tail, round, skin, [0, 0.438, -0.249], [0, 0.35, -0.811], 0.177, 0.07);
   leaves(g, skin, 0, 0.455, -0.079, 0.736, 0.611, 0.963, 1);
   // A scalloped neck frill, a nose horn and two longer brow horns.
-  const frill = parts.group(g, 0, 0.713, 0.275);
+  const head = joint(g, parts, 'head', 0, 0.579, 0.249);
+  const frill = parts.group(head, 0, 0.713, 0.275);
   frill.rotation.x = -0.34;
   leaves(frill, crest, 0, 0, 0, 1.034, 0.857, 0.214, 1);
   for (let i = -4; i <= 4; i++) {
@@ -83,75 +97,79 @@ function triceratops(g, parts) {
     leaves(frill, shadow, x * 0.427, y * 0.361, 0, 0.262, 0.248, 0.165);
     leaves(frill, brass, x * 0.434, y * 0.389, 0.063, 0.133, 0.143, 0.097);
   }
-  leaves(g, skin, 0, 0.604, 0.422, 0.678, 0.619, 0.544, 1);
-  leaves(g, 0xb1e5ab, 0, 0.489, 0.645, 0.39, 0.277, 0.264, 1);
+  leaves(head, skin, 0, 0.604, 0.422, 0.678, 0.619, 0.544, 1);
+  leaves(head, 0xb1e5ab, 0, 0.489, 0.645, 0.39, 0.277, 0.264, 1);
   for (const s of sides) {
-    rod(g, round, ivory, [s * 0.158, 0.806, 0.466], [s * 0.23, 1.091, 0.681], 0.087, 0.056);
-    leaves(g, shadow, s * 0.091, 0.52, 0.756, 0.041, 0.052, 0.022);
+    rod(head, round, ivory, [s * 0.158, 0.806, 0.466], [s * 0.23, 1.091, 0.681], 0.087, 0.056);
+    leaves(head, shadow, s * 0.091, 0.52, 0.756, 0.041, 0.052, 0.022);
     for (let i = 0; i < 3; i++)
       leaves(g, shadow, s * 0.276, 0.602, -0.265 + i * 0.151, 0.125, 0.106, 0.088);
   }
-  rod(g, round, bone, [0, 0.598, 0.651], [0, 0.762, 0.778], 0.058, 0.01);
-  eye(g, parts, 0.213, 0.667, 0.611);
+  rod(head, round, bone, [0, 0.598, 0.651], [0, 0.762, 0.778], 0.058, 0.01);
+  eye(head, parts, 0.213, 0.667, 0.611);
 }
 
 function stegosaurus(g, parts) {
   const { leaves, round } = parts;
   const skin = 0xee833b;
   feet(g, parts, skin, 0xac5035);
-  rod(g, round, skin, [0, 0.477, -0.291], [0, 0.326, -0.815], 0.169, 0.034);
+  const tail = joint(g, parts, 'tail', 0, 0.477, -0.291);
+  rod(tail, round, skin, [0, 0.477, -0.291], [0, 0.326, -0.815], 0.169, 0.034);
   leaves(g, skin, 0, 0.481, -0.036, 0.75, 0.683, 1.03, 1);
   leaves(g, 0xffc457, 0, 0.392, 0.193, 0.568, 0.445, 0.606, 1);
   // Stagger the plates in two rows from the tail to the shoulders.
   for (const [i, h] of [0.171, 0.263, 0.343, 0.394, 0.348, 0.266, 0.166].entries()) {
     const height = [0.537, 0.69, 0.832, 0.903, 0.891, 0.822, 0.673][i];
-    const plate = parts.group(g, i % 2 ? 0.064 : -0.064, height, -0.52 + i * 0.139);
+    const plate = parts.group(i === 0 ? tail : g, i % 2 ? 0.064 : -0.064, height, -0.52 + i * 0.139);
     plate.rotation.x = -0.482 + i * 0.142;
     plate.rotation.z = i % 2 ? -0.189 : 0.189;
     round(plate, i % 2 ? 0xaf3445 : 0xe94438, 0, -h * 0.241, 0, 0.058, h * 0.84, 1.29, 6).scale.z = h * 0.266;
     round(plate, brass, 0, h * 0.366, 0, 0.075, h * 0.385, 0.19, 6).scale.z = h * 0.343;
   }
-  leaves(g, skin, 0, 0.391, 0.518, 0.456, 0.392, 0.47, 1);
-  leaves(g, bone, 0, 0.338, 0.665, 0.304, 0.204, 0.243, 1);
+  const head = joint(g, parts, 'head', 0, 0.402, 0.333);
+  leaves(head, skin, 0, 0.391, 0.518, 0.456, 0.392, 0.47, 1);
+  leaves(head, bone, 0, 0.338, 0.665, 0.304, 0.204, 0.243, 1);
   for (const s of sides) {
     for (const z of [-0.559, -0.677])
-      rod(g, round, ivory, [s * 0.05, 0.379, z], [s * 0.217, 0.517, z - 0.099], 0.044, 0.037);
-    leaves(g, ink, s * 0.065, 0.356, 0.768, 0.029, 0.032, 0.019);
+      rod(tail, round, ivory, [s * 0.05, 0.379, z], [s * 0.217, 0.517, z - 0.099], 0.044, 0.037);
+    leaves(head, ink, s * 0.065, 0.356, 0.768, 0.029, 0.032, 0.019);
     for (let i = 0; i < 3; i++)
       leaves(g, 0xffd26f, s * 0.341, 0.522, -0.203 + i * 0.132, 0.086, 0.121, 0.101);
   }
-  eye(g, parts, 0.148, 0.446, 0.644);
+  eye(head, parts, 0.148, 0.446, 0.644);
 }
 
 function tyrannosaurus(g, parts) {
   const { box, leaves, round } = parts;
   const skin = 0x77bd4c, dark = 0x31815a, belly = 0xe0ef8d;
   feet(g, parts, skin, dark, true);
-  rod(g, round, skin, [0, 0.517, -0.189], [0, 0.355, -0.804], 0.206, 0.051);
+  const tail = joint(g, parts, 'tail', 0, 0.517, -0.189);
+  rod(tail, round, skin, [0, 0.517, -0.189], [0, 0.355, -0.804], 0.206, 0.051);
   leaves(g, skin, 0, 0.593, 0.042, 0.646, 0.83, 0.756, 1).rotation.x = 0.369;
   leaves(g, belly, 0, 0.569, 0.241, 0.485, 0.619, 0.395, 1).rotation.x = 0.369;
   for (const s of sides) {
-    leaves(g, skin, s * 0.215, 0.392, -0.054 + 0.066 * s, 0.327, 0.46, 0.406, 1);
-    rod(g, round, dark, [s * 0.221, 0.722, 0.227], [s * 0.309, 0.593, 0.349], 0.07, 0.727);
-    leaves(g, skin, s * 0.309, 0.608, 0.375, 0.135, 0.123, 0.193);
+    const arm = joint(g, parts, s < 0 ? 'armL' : 'armR', s * 0.221, 0.722, 0.227);
+    rod(arm, round, dark, [s * 0.221, 0.722, 0.227], [s * 0.309, 0.593, 0.349], 0.07, 0.727);
+    leaves(arm, skin, s * 0.309, 0.608, 0.375, 0.135, 0.123, 0.193);
     for (const x of [0.274, 0.336])
-      leaves(g, ivory, s * x, 0.629, 0.451, 0.041, 0.059, 0.073);
+      leaves(arm, ivory, s * x, 0.629, 0.451, 0.041, 0.059, 0.073);
   }
   for (let i = 0; i < 4; i++)
-    leaves(g, dark, 0, 0.579 + i * 0.114, -0.481 + i * 0.126, 0.137, 0.227, 0.181);
-  box(g, skin, 0, 1.096, 0.261, 0.669, 0.571, 0.646, 0.232);
-  box(g, belly, 0, 0.919, 0.524, 0.488, 0.161, 0.461, 0.073);
-  box(g, 0x74303b, 0, 1.016, 0.548, 0.484, 0.113, 0.411, 0.054);
-  box(g, skin, 0, 1.149, 0.53, 0.591, 0.239, 0.482, 0.091);
+    leaves(i === 0 ? tail : g, dark, 0, 0.579 + i * 0.114, -0.481 + i * 0.126, 0.137, 0.227, 0.181);
+  const head = joint(g, parts, 'head', 0, 0.856, 0.178);
+  box(head, skin, 0, 1.096, 0.261, 0.669, 0.571, 0.646, 0.232);
+  box(head, belly, 0, 0.919, 0.524, 0.488, 0.161, 0.461, 0.073);
+  box(head, 0x74303b, 0, 1.016, 0.548, 0.484, 0.113, 0.411, 0.054);
+  box(head, skin, 0, 1.149, 0.53, 0.591, 0.239, 0.482, 0.091);
   for (const s of sides) {
-    leaves(g, dark, s * 0.118, 1.205, 0.749, 0.057, 0.068, 0.033);
+    leaves(head, dark, s * 0.118, 1.205, 0.749, 0.057, 0.068, 0.033);
     for (let i = 0; i < 3; i++) {
-      round(g, ivory, s * 0.23, 1.004, 0.5 + i * 0.088, 0.037, 0.094, 0.077, 5).rotation.x = Math.PI;
-      leaves(g, dark, s * (0.283 - 0.057 * i), 1.318, 0.263 - 0.089 * i, 0.115, 0.072, 0.074);
+      round(head, ivory, s * 0.23, 1.004, 0.5 + i * 0.088, 0.037, 0.094, 0.077, 5).rotation.x = Math.PI;
+      leaves(head, dark, s * (0.283 - 0.057 * i), 1.318, 0.263 - 0.089 * i, 0.115, 0.072, 0.074);
     }
-    round(g, ivory, s * 0.134, 1.009, 0.724, 0.041, 0.121, 0.021, 6).rotation.x = Math.PI;
+    round(head, ivory, s * 0.134, 1.009, 0.724, 0.041, 0.121, 0.021, 6).rotation.x = Math.PI;
   }
-  eye(g, parts, 0.277, 1.251, 0.465);
+  eye(head, parts, 0.277, 1.251, 0.465);
 }
 
 function skeleton(g, stage, { box, round, leaves, group }) {

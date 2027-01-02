@@ -143,7 +143,10 @@ export function fleet(town) {
       const home = !!ship.docks[0], loaded = outgoing ? home : !home && !!ship.docks[1];
       ship.crane = elapsed < dwell ? ship.docks[outgoing ? 0 : 1] : undefined;
       ship.loading = Math.min(1, elapsed / dwell);
-      ship.loaded = ship.loading >= 0.5 ? loaded : !loaded && (home || !!ship.docks[1]);
+      // The first departure has no preceding return cargo. In particular
+      // a crane at only the far end must not unload a phantom first trip.
+      const arrivedLoaded = !loaded && (home || (seconds >= half && !!ship.docks[1]));
+      ship.loaded = ship.loading >= 0.5 ? loaded : arrivedLoaded;
       sailing(ship, Math.max(0, elapsed - dwell), outgoing);
       if (elapsed < dwell) ship.yaw += Math.PI * (1 - ease(ship.loading));
     }

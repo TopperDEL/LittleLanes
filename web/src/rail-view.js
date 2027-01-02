@@ -141,11 +141,31 @@ function station(g, { box, round, leaves }) {
   leaves(g, 0x67b842, 0.571, 0.385, 0.515, 0.371, 0.31, 0.337);
 }
 
-// A mitred strip keeps the railheads continuous at each bend. One pair
-// of normals per vertex serves the ballast, the steel and the sleepers.
+// Strokes saved separately can meet at a bend or a turnout. Continue
+// the mitre into the straightest adjoining arm instead of leaving a
+// square cut at the centreline. The sign follows the stroke direction.
+function adjoining(node, edge, sign) {
+  if (!node || node.links.size < 2) return edge;
+  const arms = Array.from(node.links, ({ at }) => {
+    const d = distance(node.at, at);
+    return { dx: sign * (node.at.x - at.x) / d, dz: sign * (node.at.z - at.z) / d };
+  });
+  const dot = (a, b) => a.dx * b.dx + a.dz * b.dz;
+  const adjacent = arms.reduce((a, b) => dot(edge, a) > dot(edge, b) ? a : b);
+  // Only a diverging arm borrows sleepers from a straighter pair.
+  // Three separate strokes must not all skip the centre of a turnout.
+  const limit = -dot(edge, adjacent) - 1e-6;
+  if (arms.length > 2 && arms.some(a => arms.some(b => dot(a, b) < limit))) {
+    const sine = Math.abs(edge.dx * adjacent.dz - edge.dz * adjacent.dx);
+    adjacent.skip = Math.min(0.9, 0.48 / sine);
+  }
+  return adjacent;
+}
+
+// Use a shared cross-section for the ballast and both steel rails.
 function track(g, points, parts, crossings = [], graph) {
   const first = points[0], last = points.at(-1), loop = roundTrip(points);
-  const head = graph?.at(first).links.size, tail = graph?.at(last).links.size;
+  const head = graph?.at(first), tail = graph?.at(last);
   const edges = [];
   let length = 0;
   for (let i = 1; i < points.length; i++) {
@@ -156,28 +176,41 @@ function track(g, points, parts, crossings = [], graph) {
     length += d;
   }
   if (!edges.length) return;
-  const strips = new Map();
+  const before = loop ? edges.at(-1) : adjoining(head, edges[0], 1);
+  const after = loop ? edges[0] : adjoining(tail, edges.at(-1), -1);
+  const strips = new Map(), bed = 0.016;
+  function triangle(out, a, b, c) {
+    // At a tight inside bend, neighbouring mitres can overlap. Keep
+    // both triangles of the top face visible even when one flips.
+    if (a[1] === b[1] && a[1] === c[1] &&
+        (b[0] - a[0]) * (c[2] - a[2]) > (b[2] - a[2]) * (c[0] - a[0])) out.push(...a, ...c, ...b);
+    else out.push(...a, ...b, ...c);
+  }
   function quad(color, a, b, c, d) {
     if (!strips.has(color)) strips.set(color, []);
-    strips.get(color).push(...a, ...b, ...c, ...a, ...c, ...d);
+    const out = strips.get(color);
+    triangle(out, a, b, c);
+    triangle(out, a, c, d);
   }
   function section(i) {
-    const a = edges[i - 1] ?? (loop ? edges.at(-1) : edges[0]);
-    const b = edges[i] ?? (loop ? edges[0] : edges.at(-1));
-    const p = i ? a.b : b.a;
-    const f = 1 / Math.max(0.94, 1 + a.dx * b.dx + a.dz * b.dz);
-    const x = (a.dz + b.dz) * f, z = -(a.dx + b.dx) * f;
+    const a = edges[i - 1] ?? before, b = edges[i] ?? after;
+    const p = i === 0 ? head?.at ?? first : i === edges.length ? tail?.at ?? last : a.b;
+    // The bisector gives a mitre length of 2 / span. Cap it at twice
+    // the half-width to avoid spikes where strokes meet at acute angles.
+    const dx = a.dx + b.dx, dz = a.dz + b.dz, span = Math.hypot(dx, dz);
+    const f = 2 / Math.max(span * span, span, 1e-8);
+    const x = dz * f, z = -dx * f;
     return (side, y) => [p.x + x * side, y, p.z + z * side];
   }
   let a = section(0);
   for (let i = 0; i < edges.length; i++) {
     const b = section(i + 1), w = RAIL_WIDTH / 2;
-    quad(0x887c72, a(-w, 0.016), b(-w, 0.016), b(w, 0.016), a(w, 0.016));
+    quad(0x887c72, a(-w, bed), b(-w, bed), b(w, bed), a(w, bed));
     for (const s of sides) {
       const l = s * gauge / 2 - 0.037, r = l + 0.074;
       quad(steel, a(l, railTop), b(l, railTop), b(r, railTop), a(r, railTop));
-      quad(ink, a(l, 0.021), b(l, 0.021), b(l, railTop), a(l, railTop));
-      quad(ink, a(r, railTop), b(r, railTop), b(r, 0.021), a(r, 0.021));
+      quad(ink, a(l, bed), b(l, bed), b(l, railTop), a(l, railTop));
+      quad(ink, a(r, railTop), b(r, railTop), b(r, bed), a(r, bed));
     }
     a = b;
   }
@@ -191,8 +224,7 @@ function track(g, points, parts, crossings = [], graph) {
   let index = 0;
   for (let i = 0; i < count; i++) {
     const s = length * (i + 0.5) / count;
-    // The through line already has sleepers under the turnout blades.
-    if (!loop && ((head > 2 && s < 0.9) || (tail > 2 && length - s < 0.9))) continue;
+    if (s < (before.skip ?? 0) || length - s < (after.skip ?? 0)) continue;
     while (s > edges[index].end) index++;
     const { a, dx, dz, start, yaw } = edges[index];
     const x = a.x + dx * (s - start), z = a.z + dz * (s - start);
@@ -201,8 +233,8 @@ function track(g, points, parts, crossings = [], graph) {
     parts.box(g, 0x864532, x, 0.034, z, 0.969, 0.042, 0.152).rotation.y = yaw;
   }
   if (!graph || loop) return;
-  if (head === 1) buffer(g, first, edges[0].yaw, parts);
-  if (tail === 1) buffer(g, last, edges.at(-1).yaw + Math.PI, parts);
+  if (head.links.size === 1) buffer(g, first, edges[0].yaw, parts);
+  if (tail.links.size === 1) buffer(g, last, edges.at(-1).yaw + Math.PI, parts);
 }
 
 function buffer(g, p, yaw, { box, group }) {

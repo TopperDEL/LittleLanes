@@ -1,4 +1,5 @@
-import { clamp, distance, project } from './map.js';
+import { clamp, distance, point, project } from './map.js';
+import { CARGO_REACH, openSites } from './logistics.js';
 import { railCrossings, railTrains } from './rail.js';
 import { runningLines } from './rail-network.js';
 import { closest, roundTrip } from './rail-stroke.js';
@@ -49,8 +50,8 @@ function route(points, stations, crossings, loop = false) {
     const { dx, dz, rx, rz, half, id } = crossing;
     const { gap, at } = along(segments, crossing);
     if (gap > epsilon) continue;
-    // Offset from the crossing to the nearest and furthest positions of the
-    // locomotive while any carriage, including its corners, uses the road.
+    // train.at always marks the car furthest along the path, even when
+    // that car is the last coach. Include the entire train in both directions.
     const reach = 0.61 + (half + 0.22) / Math.abs(dx * rz - dz * rx);
     gates.push({ id, low: at - reach, high: at + reach + tail });
   }
@@ -73,16 +74,19 @@ function sample(path, s, out) {
 }
 
 function position(train) {
-  const path = train.paths[train.path];
+  const path = train.paths[train.path], dir = train.direction;
+  // The locomotive changes ends at a buffer. Keep the centre at the same
+  // point on the track so the platform, gate and carriage positions agree.
+  const engine = dir > 0 ? train.at : train.at - train.tail;
   const front = {}, rear = {};
   for (let i = 0; i < train.cars.length; i++) {
-    const car = train.cars[i], s = train.at - spacing * (train.flipped ? train.cars.length - 1 - i : i);
+    const car = train.cars[i], s = engine - dir * spacing * i;
     // The line between the wheelsets keeps the nose turning smoothly over
-    // joins in a drawn curve. Backing up never flips the locomotive.
+    // joins in a drawn curve, including on the return journey.
     sample(path, s, car);
-    sample(path, s + 0.52, front);
-    sample(path, s - 0.52, rear);
-    const yaw = Math.atan2(front.x - rear.x, front.z - rear.z) + (train.flipped ? Math.PI : 0);
+    sample(path, s + dir * 0.52, front);
+    sample(path, s - dir * 0.52, rear);
+    const yaw = Math.atan2(front.x - rear.x, front.z - rear.z);
     const delta = yaw - (car.yaw ?? yaw);
     car.yaw = (car.yaw ?? yaw) + Math.atan2(Math.sin(delta), Math.cos(delta));
   }
@@ -103,9 +107,32 @@ function overRoad(train, gate) {
   return offset > epsilon && offset < gate.high - gate.low - epsilon;
 }
 
+// On a two-station line the first pickup otherwise fixes the direction
+// forever. A construction order identifies the loading end of the line.
+// Count each platform only once even when several branches run past it.
+function pickups(paths, sites) {
+  if (!sites.length) return [];
+  const stations = new Map();
+  for (const path of paths) for (const { id, station } of path.stops) {
+    if (station.variant === 5) stations.set(id, station);
+  }
+  if (stations.size !== 2) return [];
+  const [a, b] = stations.values(), orders = [];
+  // Only the pickup needs to be in reach. A truck can cover the last
+  // stretch between the second platform and the construction site.
+  for (const site of sites) {
+    const da = distance(site.supply, a), db = distance(site.supply, b);
+    if (Math.min(da, db) <= CARGO_REACH) orders.push({ site, id: platform(da <= db ? a : b) });
+  }
+  return orders;
+}
+
 function serves(train, stop) {
-  return train.variant === 0 ? stop.station.variant === 2 :
-    stop.station.variant === 5 && train.cargoFrom !== stop.id;
+  if (train.variant === 0) return stop.station.variant === 2;
+  if (stop.station.variant !== 5) return false;
+  if (train.loaded) return train.cargoFrom.id !== stop.id;
+  const pickup = train.pickups.find(order => !(order.site.level >= 3));
+  return !pickup || pickup.id === stop.id;
 }
 
 function arrive(train, stop) {
@@ -123,8 +150,13 @@ function advance(train, dt, barriers, ahead) {
         if (train.variant === 0) train.passengers = 3;
         else {
           train.loaded = visit.loading;
-          train.cargoFrom = train.loaded ? platform(visit.station) : null;
-          if (!train.loaded) train.deliveries++;
+          const at = point(visit.station.x, visit.station.z);
+          if (train.loaded) train.cargoFrom = { id: platform(visit.station), at };
+          else {
+            train.lastDelivery = { from: train.cargoFrom.at, to: at };
+            train.cargoFrom = null;
+            train.deliveries++;
+          }
         }
         train.visit = null;
       }
@@ -240,7 +272,7 @@ export class RailTraffic {
       const hit = closest(town, station);
       if (hit.d < 3.5) stations.push({ station, foot: hit.at });
     }
-    const lines = runningLines(town), plans = new Map();
+    const lines = runningLines(town), plans = new Map(), sites = town.items ? openSites(town) : [];
     for (const rail of town.rails) {
       const types = railTrains(rail);
       if (!types.length) continue;
@@ -249,9 +281,9 @@ export class RailTraffic {
         const paths = routes.map(points => route(points, stations, this.crossings,
           routes.length === 1 && roundTrip(points))).filter(path => path.length > path.home + buffer);
         linkBuffers(paths);
-        plans.set(routes, { paths, key: JSON.stringify(routes) });
+        plans.set(routes, { paths, pickups: pickups(paths, sites), key: JSON.stringify(routes) });
       }
-      const { paths, key: geometry } = plans.get(routes);
+      const { paths, pickups: orders, key: geometry } = plans.get(routes);
       if (!paths.length) continue;
       const key = JSON.stringify([types, rail.start, rail.onSpur]) + geometry;
       const { path, at } = departure(rail, paths);
@@ -259,23 +291,25 @@ export class RailTraffic {
       for (const [i, variant] of types.entries()) {
         const runId = i ? id + ':' + i : id;
         const old = previous.get(runId);
-        // The last train uses the selected drop point. Start its sibling
-        // towards it from the more distant buffer.
+        // A train dropped at a buffer should already face the line.
+        // Start a sibling towards it from the more distant buffer.
         const first = types.length === 2 && !i;
-        const flipped = !loop && types.length === 2 && (first ? at < (home + end) / 2 : at >= (home + end) / 2);
-        const start = first ? (flipped ? end : home) : at;
+        const nearHome = at < (home + end) / 2;
+        const towardHome = !loop && (types.length === 1 ? at >= end : first ? nearHome : !nearHome);
+        const start = first ? (towardHome ? end : home) : at;
         const train = old?.key === key ? old : {
           id: runId, railId: id, variant, key, cars: [{}, {}, {}],
           at: loop ? wrap(at + (types.length - 1 - i) * length / 2, length) :
             clamp(start, home, end),
-          speed: 0, direction: flipped ? -1 : 1, flipped, path, wait: 1,
+          speed: 0, direction: towardHome ? -1 : 1, path, wait: 1,
           cruise: variant ? 3.1 : 2.45, tail, passengers: 0, loaded: false, deliveries: 0,
         };
         train.paths = paths;
+        train.pickups = orders;
         const active = paths[train.path];
         if (train.visit) {
           const stop = active.stops.find(s => s.id === platform(train.visit.station));
-          if (stop) train.visit.station = stop.station;
+          if (stop && serves(train, stop)) train.visit.station = stop.station;
           else { train.visit = null; train.wait = 0; }
         } else if (old !== train) {
           const stop = active.stops.find(s => Math.abs(s.at - train.at) < epsilon && serves(train, s));

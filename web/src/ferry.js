@@ -73,7 +73,12 @@ export function routeWet(shape, points, clearance = hull) {
   return true;
 }
 
-function lakeRoute(shape, a, b) {
+export function lakeClear(shape, p, depth = hull) {
+  return inside(shape.points, p) && shape.points.every((v, i, points) =>
+    gap(p, v, points[(i + 1) % points.length]) >= depth);
+}
+
+export function lakeRoute(shape, a, b) {
   // One straight, uninterrupted chord. Each dry end must enter the water
   // once, so a pier cannot jump an island or a concave peninsula.
   const hits = [];
@@ -90,11 +95,7 @@ function lakeRoute(shape, a, b) {
   if (hits.length !== 2) return null;
   const mid = (hits[0] + hits[1]) / 2;
   for (const depth of [1.15, hull]) {
-    const clear = t => {
-      const p = between(a, b, t);
-      return inside(shape.points, p) && shape.points.every((v, i, points) =>
-        gap(p, v, points[(i + 1) % points.length]) >= depth);
-    };
+    const clear = t => lakeClear(shape, between(a, b, t), depth);
     if (!clear(mid)) continue;
     const points = hits.sort((x, y) => x - y).map(shore => {
       let wet = mid;
@@ -110,7 +111,7 @@ function lakeRoute(shape, a, b) {
   return null;
 }
 
-function riverRoute(shape, a, b) {
+export function riverRoute(shape, a, b) {
   const u = nearest(shape, a), v = nearest(shape, b);
   if (u.i === v.i && distance(u.at, v.at) < 0.5) {
     const center = between(u.at, v.at, 0.5);
@@ -133,12 +134,32 @@ export function ferryRoutes(town) {
     .filter(route => route.from && route.to);
 }
 
-function terminal(town, node) {
+export function terminal(town, node) {
   const ways = town.edges.filter(e => e.a === node.id || e.b === node.id);
   if (ways.length !== 1 || ways[0].structure || profile(ways[0]).direction !== 'both') return null;
   const edge = ways[0];
   const next = town.nodes.find(n => n.id === (edge.a === node.id ? edge.b : edge.a));
   return next ? { node, next, half: roadWidth(edge) / 2 } : null;
+}
+
+const boothGap = 0.58, boothRadius = 0.7;
+
+// Face the road, even if the ramp turns at the shoreline. On a tight
+// right turn, move back just enough to keep the roof clear of the pier.
+// The preview and finished model both use offsets relative to the shore.
+export function ferryHousePose(shore, berth, half = roadWidth() / 2, connector) {
+  const ramp = Math.atan2(berth.x - shore.x, berth.z - shore.z);
+  const yaw = connector ? Math.atan2(shore.x - connector.x, shore.z - connector.z) : ramp;
+  const turn = Math.sin(ramp - yaw), forward = Math.cos(ramp - yaw);
+  const gap = (half + boothGap) * forward;
+  const back = turn > 0 && forward > 0 ? Math.max(0, (pier + boothRadius - gap) / turn) : 0;
+  return { x: -back * Math.sin(yaw), z: -back * Math.cos(yaw), yaw };
+}
+
+export function ferryHousePosition(shore, berth, half = roadWidth() / 2, connector) {
+  const { x, z, yaw } = ferryHousePose(shore, berth, half, connector);
+  const offset = half + boothGap;
+  return point(shore.x + x + offset * Math.cos(yaw), shore.z + z - offset * Math.sin(yaw));
 }
 
 export function pierAt(town, p) {
@@ -194,15 +215,25 @@ export function ferryBlocks(town, item) {
 }
 
 export function hitFerry(town, p) {
-  return ferryRoutes(town).findIndex(route => segments(route).some(s => gap(p, s.a, s.b) <= s.width + 0.12));
+  return ferryRoutes(town).findIndex(route => {
+    if (segments(route).some(s => gap(p, s.a, s.b) <= s.width + 0.12)) return true;
+    return [route.from, route.to].some((shore, i) => {
+      const port = terminal(town, shore);
+      const house = ferryHousePosition(shore, route.points.at(i ? -1 : 0), port?.half, port?.next);
+      return distance(p, house) <= boothRadius;
+    });
+  });
 }
 
 function suitable(town, land, berth) {
   const port = terminal(town, land);
-  if (!port) return false;
-  const span = distance(land, berth), road = distance(land, port.next);
+  return !!port && pierFits(land, port.next, berth);
+}
+
+export function pierFits(land, next, berth) {
+  const span = distance(land, berth), road = distance(land, next);
   if (span > maxPier || span <= epsilon || road <= epsilon) return false;
-  const dot = (land.x - port.next.x) * (berth.x - land.x) + (land.z - port.next.z) * (berth.z - land.z);
+  const dot = (land.x - next.x) * (berth.x - land.x) + (land.z - next.z) * (berth.z - land.z);
   return dot >= 0.5 * road * span;
 }
 

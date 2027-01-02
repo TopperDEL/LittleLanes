@@ -24,7 +24,7 @@ function pools(items, material) {
   }
   for (const item of items) {
     if (item.type === 'nightMarket') pool(item.x, item.z, 2.45);
-    if (item.type === 'lightPost') pool(item.x, item.z, 1.65);
+    if (item.type === 'lightPost' || item.type === 'fairLight') pool(item.x, item.z, 1.65);
   }
   for (const [a, b] of garlands(items).values()) {
     if (b) pool((a.x + b.x) / 2, (a.z + b.z) / 2, 1.6);

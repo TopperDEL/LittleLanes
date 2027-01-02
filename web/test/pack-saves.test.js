@@ -121,3 +121,13 @@ test('a winter ID collision on disk hides only the damaged record', () => {
   assert.deepEqual(store.list(), [intact]);
   assert.deepEqual(store.read(intact.id), district());
 });
+
+test('feeding and fairground decorations reopen as normal items without saved reactions', () => {
+  const town = blank(), store = new CityStore(new Storage());
+  town.items.push({ type: 'animal', variant: 0, id: town.serial++, x: 0, z: 0 },
+    { type: 'feeder', variant: 0, x: 3, z: 0, yaw: 0.3 },
+    { type: 'ride', variant: 2, x: 12, z: 0 }, { type: 'stall', variant: 1, x: 8, z: 0 },
+    { type: 'fairLight', variant: 0, x: 15, z: 0 });
+  const entry = store.save('Sommerfest', town);
+  assert.deepEqual(store.read(entry.id), town);
+});
