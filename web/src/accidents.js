@@ -58,7 +58,7 @@ function redLight(first, second, time) {
 // Pick two real road users with intersecting routes. No teleport, replacement
 // cars or changes to the saved town. Only this pair can touch bumpers.
 export function startAccident(traffic, random = Math.random) {
-  if (traffic.broken || traffic.accident || !traffic.drivers) return false;
+  if (traffic.broken || traffic.workZone || traffic.accident || !traffic.drivers) return false;
   const cars = traffic.drivers.filter(d => eligible(d, traffic));
   const options = { braking: [], turn: [], red: [] };
   for (const first of cars) {

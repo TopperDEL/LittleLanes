@@ -53,7 +53,7 @@ export function rampPosition(s, length, join) {
 
 // A single edge is built along local +Z, then rotated into the road graph.
 // Group triangles by paint so even six-lane roads need few temporary meshes.
-export function structureModel(edge, a, b, { join, capStart = false, capEnd = false } = {}) {
+export function structureModel(edge, a, b, { join, capStart = false, capEnd = false, preview = false } = {}) {
   const length = distance(a, b), width = roadWidth(edge), half = width / 2;
   const root = new T.Group();
   if (!Number.isFinite(length) || length < MIN_STRUCTURE - 1e-6) return root;
@@ -255,7 +255,9 @@ export function structureModel(edge, a, b, { join, capStart = false, capEnd = fa
     // just below street level. No see-through seam or coplanar surface.
     for (const [inset, sign] of [[join.start.inset, 1], [join.end.inset, -1]]) {
       if (!inset) continue;
-      const z = sign > 0 ? inset : length - inset, lip = z - sign * 0.075;
+      // The ground texture only gets its flat approach when the player
+      // confirms. Temporarily extend this backing to the junction instead.
+      const z = sign > 0 ? inset : length - inset, lip = z - sign * (preview ? inset : 0.075);
       const x = sign * half;
       quad(ASPHALT, [-x, -0.008, lip], [-x, 0, z], [x, 0, z], [x, -0.008, lip]);
     }

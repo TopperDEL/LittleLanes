@@ -1,4 +1,5 @@
-import { parkingAt } from './parking.js';
+import { followFrontage } from './frontage.js';
+import { isParkingLot, parkingAt } from './parking.js';
 import { roadWidth } from './map.js';
 import { runwayEnds } from './runway.js';
 import { RIVER_WIDTH } from './water.js';
@@ -34,11 +35,21 @@ export function resized(town, step, liveCars = []) {
   const ratio = sizeOf(town) / size;
   const convert = (p) => ({ ...p, x: p.x * ratio, z: p.z * ratio });
   const nodes = town.nodes.map(convert);
-  // Scenery can intentionally straddle a curb. Preserve each centre in
-  // room coordinates, including when a neighbouring road becomes wider.
-  const items = town.items.map(item => item.type === 'parking' && item.variant === 0
-    ? { ...item, ...parkingAt({ ...town, nodes }, item.node) }
-    : item.supply ? { ...convert(item), supply: convert(item.supply) } : convert(item));
+  // Scale the anchor along with the street, then restore the setback in
+  // model units. Free-standing scenery keeps its position in the room.
+  const streets = { ...town, nodes };
+  const items = town.items.map(item => {
+    const next = convert(item);
+    if (item.supply) next.supply = convert(item.supply);
+    if (isParkingLot(item)) {
+      if (item.curb) next.curb = convert(item.curb);
+      Object.assign(next, parkingAt(streets, next));
+    } else if (item.frontage) {
+      next.frontage = convert(item.frontage);
+      followFrontage(streets, next);
+    }
+    return next;
+  });
   const live = new Map(liveCars.map((car) => [car.id, car]));
   const cars = town.cars.map(car => {
     const pose = live.get(car.id);

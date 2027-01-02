@@ -1,14 +1,15 @@
 import * as T from 'three';
-import { parkingLayout } from './parking.js';
+import { isParkingLot, parkingLayout, rampHeight } from './parking.js';
 import { cityCar } from './city-cars.js';
 
-const { ground, levels, liftZ, stallZ } = parkingLayout;
+const { ground, levels, rampStart, rampEnd, stallX, stallZ, apron } = parkingLayout;
 const white = 0xfffcf1, steel = 0x94aec2, road = 0x536477, ink = 0x20324b,
   blue = 0x246cc7, cyan = 0x42c8dc, glass = 0x23719a, teal = 0x178483,
   amber = 0xffbb27, orange = 0xf67822, red = 0xee372e, green = 0x38df84;
 const sides = [-1, 1];
-const gateX = 0.95, gateY = 0.555, gateZ = 1.77;
-const lightX = -1.076, lightY = 1.135, lightZ = 1.635;
+const edge = 1.65, back = -1.796;
+const lightX = -1.73, lightY = 1.693, lightZ = 1.058;
+const lamps = stallX.map(x => lightX + x * 0.204);
 
 function sign(g, { box }) {
   box(g, white, 0, 0, 0, 0.824, 0.815, 0.139, 0.063);
@@ -22,109 +23,181 @@ function sign(g, { box }) {
 }
 
 function arrow(g, color, { box }) {
-  box(g, color, 0, 0, -0.073, 0.089, 0.006, 0.321);
+  box(g, color, 0, 0, -0.042, 0.089, 0.006, 0.383);
   for (const s of sides)
-    box(g, color, s * 0.074, 0, 0.092, 0.085, 0.007, 0.261).rotation.y = -0.717 * s;
+    box(g, color, s * 0.063, 0, 0.092, 0.085, 0.007, 0.261).rotation.y = -0.717 * s;
 }
 
-function terminal(g, parts) {
+// A wide, flush apron meets a street along its shoulder. At a dead end,
+// taper into the round cap instead, overlapping just the painted verge.
+const approaches = [];
+function approach(curb) {
+  const shape = new T.BoxGeometry();
+  const pos = shape.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const front = pos.getZ(i) > 0;
+    const width = curb ? 1.73 : front ? 1.35 : edge;
+    pos.setXYZ(i, Math.sign(pos.getX(i)) * width, pos.getY(i) > 0 ? (front ? 0.014 : ground) : 0,
+      front ? 2.45 : apron);
+  }
+  shape.computeVertexNormals();
+  return shape;
+}
+
+function terminal(g, parts, curb) {
   const { box, round, group } = parts;
-  // +Z towards the road. Only the entering lane passes under the boom.
-  box(g, road, 0, 0.007, 2.04, 1.85, 0.014, 1.88);
+  const index = curb ? 1 : 0;
+  approaches[index] ??= approach(curb);
+  box(g, road, 0, 0, 0, 1, 1, 1).geometry = approaches[index];
+  const depth = curb ? 0.30 : 0.53;
+  box(g, road, 0, 0.007, 2.45 + depth / 2, curb ? 3.46 : 1.85, 0.014, depth);
+  const paint = group(g, 0, (ground + 0.014) / 2 + 0.005, (2.45 + apron) / 2);
+  paint.rotation.x = Math.atan((ground - 0.014) / (2.45 - apron));
   for (const s of sides) {
-    box(g, white, s * 0.858, 0.016, 2.083, 0.054, 0.005, 1.71);
-    const marking = group(g, 0.42 * s, 0.018, 2.364);
+    const marking = group(paint, 0.42 * s, 0, 0);
     marking.rotation.y = s === 1 ? Math.PI : 0;
     arrow(marking, white, parts);
+    box(paint, white, s * (curb ? 1.65 : 1.424), 0, 0, 0.055, 0.006, 0.76)
+      .rotation.y = curb ? 0 : -0.36 * s;
   }
-  box(g, white, 0, 0.016, 2.215, 0.057, 0.005, 1.335);
-  box(g, amber, 0.425, 0.018, 1.948, 0.725, 0.005, 0.074);
-  box(g, ink, gateX, 0.068, gateZ, 0.287, 0.136, 0.312);
-  box(g, amber, gateX, 0.362, gateZ - 0.059, 0.201, 0.537, 0.184, 0.027);
-  box(g, ink, gateX, 0.319, gateZ + 0.035, 0.123, 0.125, 0.029);
-  round(g, ink, gateX, gateY, gateZ, 0.105, 0.231, 1, 8).rotation.x = Math.PI / 2;
-  round(g, white, gateX, gateY, gateZ + 0.117, 0.059, 0.031, 1, 8).rotation.x = Math.PI / 2;
-
-  round(g, ink, lightX, 0.072, lightZ, 0.154, 0.144, 1, 8);
-  round(g, steel, lightX, 0.683, lightZ - 0.094, 0.051, 1.221, 1, 8);
-  const marker = group(g, lightX, 1.585, lightZ - 0.093);
-  marker.scale.setScalar(0.784);
+  box(paint, white, 0, 0, 0, 0.049, 0.006, 0.69);
+  // Four lamps in bay order remain visible from above and either side.
+  round(g, ink, lightX, 0.07, lightZ, 0.116, 0.14, 1, 8);
+  round(g, steel, lightX, 0.56, lightZ, 0.053, 0.94, 1, 8);
+  const marker = group(g, lightX, 1.235, lightZ);
+  marker.scale.setScalar(0.885);
   sign(marker, parts);
-  box(g, ink, lightX, lightY, lightZ - 0.087, 0.566, 0.286, 0.162, 0.044);
+  box(g, ink, lightX, lightY - 0.043, lightZ, 0.745, 0.137, 0.164, 0.042);
+}
+
+// Form the ramp, edge beams and rails from the same rounded grade used by
+// traffic. Extrude along X so even the two transitions are closed solids.
+const rampSections = {};
+const railEnd = 0.99; // Leave room for the front overhang of turning cars.
+function section(start, bottom, top) {
+  const shape = new T.Shape();
+  const samples = 18;
+  const at = i => start + (rampEnd - start) * i / samples;
+  shape.moveTo(-start, rampHeight(start) + top);
+  for (let i = 1; i <= samples; i++)
+    shape.lineTo(-at(i), rampHeight(at(i)) + top);
+  if (bottom == null) {
+    shape.lineTo(-rampEnd, 0.02);
+    shape.lineTo(-start, 0.02);
+  } else {
+    for (let i = samples; i >= 0; i--)
+      shape.lineTo(-at(i), rampHeight(at(i)) + bottom);
+  }
+  return new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false })
+    .translate(0, 0, -0.5).rotateY(Math.PI / 2);
+}
+
+function ramp(g, parts) {
+  const { box, group } = parts;
+  function strip(color, x, width, start, bottom, top) {
+    const key = [start, bottom, top].join('/');
+    rampSections[key] ??= section(start, bottom, top);
+    box(g, color, x, 0, 0, width, 1, 1).geometry = rampSections[key];
+  }
+  strip(road, edge / 2, edge, rampStart, null, 0);
+  strip(white, 0.84, 0.044, rampStart, 0, 0.006);
+  for (const x of [0, edge - 0.03]) {
+    strip(teal, x, 0.076, railEnd, null, 0.06);
+    strip(white, x, 0.082, railEnd, 0.056, 0.107);
+    strip(cyan, x, 0.055, railEnd, 0.214, 0.273);
+    for (const z of [rampEnd, 0.04, 0.54, railEnd])
+      box(g, steel, x, rampHeight(z) + 0.158, z, 0.044, 0.162, 0.048);
+  }
+  for (const x of stallX.slice(2)) {
+    const z = (rampEnd + rampStart) / 2;
+    const marking = group(g, x, rampHeight(z) + 0.008, z);
+    marking.rotation.x = Math.atan(rampHeight(z - 0.5) - rampHeight(z + 0.5));
+    marking.rotation.y = Math.PI;
+    marking.scale.setScalar(1.34);
+    arrow(marking, amber, parts);
+  }
 }
 
 function garage(g, parts) {
-  const { box, round, group } = parts;
-  terminal(g, parts);
-  box(g, steel, 0, 0.005, -0.364, 2.203, 0.01, 2.951);
-  // Behind the open lift shaft a small glazed attendant's office supports
-  // both parking bays. The slot levels refer to the top of the asphalt.
-  box(g, white, 0, 0.576, stallZ, 1.823, 1.112, 1.328);
-  box(g, teal, 0, 0.108, stallZ, 1.922, 0.194, 1.394);
-  box(g, glass, 0, 0.725, stallZ, 1.839, 0.603, 1.341);
-  for (const x of [-0.379, 0.379]) box(g, white, x, 0.719, stallZ, 0.064, 0.62, 1.36);
-  for (const s of sides) {
-    box(g, white, s * 0.915, 0.683, stallZ, 0.044, 0.711, 0.059);
-    box(g, amber, s * 0.935, 0.381, stallZ, 0.152, 0.086, 1.334);
-    box(g, teal, s * 0.911, 1.326, -1.735, 0.183, 2.631, 0.198);
-    box(g, teal, s * 0.911, 1.326, -0.44, 0.183, 2.63, 0.187);
-    // Open-sided lift guides with small painted level indicators.
-    box(g, ink, s * 0.897, 0.082, liftZ, 0.284, 0.163, 0.413);
-    box(g, teal, s * 0.905, 1.585, liftZ, 0.177, 2.975, 0.234);
-    box(g, steel, s * 0.791, 1.574, liftZ, 0.052, 2.913, 0.105);
-    box(g, amber, s * 0.904, 3.066, liftZ, 0.248, 0.111, 0.308);
-    for (const y of levels) {
-      box(g, amber, s * 0.904, y, liftZ, 0.184, 0.072, 0.249);
-      box(g, teal, s * 0.909, y - 0.077, 0, 0.137, 0.136, 0.843);
+  const { box, group } = parts;
+  const upper = levels[1];
+  ramp(g, parts);
+  // Cut back the canopy over the ground floor so parked cars remain
+  // visible from above. The open portal clears even a tall delivery van.
+  for (const x of [-1.62, 0, 1.62]) {
+    for (const z of [-1.717, x < 0 ? -1.02 : -0.54]) {
+      box(g, teal, x, 0.573, z, 0.085, 1.131, 0.103);
+      box(g, amber, x, 0.18, z, 0.092, 0.104, 0.113);
     }
   }
-  for (const [i, y] of levels.entries()) {
-    box(g, white, 0, y - 0.107, stallZ, 2.117, 0.167, 1.51, 0.039);
-    box(g, road, 0, y - 0.031, stallZ, 2.011, 0.062, 1.474);
-    box(g, amber, 0, y + 0.034, -1.698, 1.023, 0.066, 0.075);
+  for (const s of sides) {
+    const front = s === 1 ? rampEnd : -0.94;
+    const z = (front + back) / 2, depth = front - back;
+    box(g, white, s * edge / 2, upper - 0.061, z, edge, 0.079, depth);
+    box(g, s === 1 ? road : teal, s * edge / 2, upper - 0.013, z, edge, 0.026, depth);
+    box(g, cyan, s * 1.648, upper - 0.056, z, 0.022, 0.048, depth - 0.052);
+    for (const end of sides) {
+      box(g, steel, s * 1.62, upper + 0.118, z + end * (depth / 2 - 0.048), 0.055, 0.24, 0.053);
+    }
+    box(g, white, s * 1.62, upper + 0.241, z, 0.062, 0.063, depth);
+  }
+  for (const x of [-0.84, 0, 0.84])
+    box(g, steel, x, upper + 0.123, -1.766, 0.054, 0.247, 0.059);
+  box(g, white, 0, upper + 0.241, -1.766, 3.27, 0.063, 0.053);
+
+  // A glazed stair tower and overhanging canopy mark the second floor.
+  const tower = group(g, -0.834, upper, -1.374);
+  box(tower, white, 0, 0.314, 0, 1.056, 0.628, 0.596);
+  box(tower, glass, 0, 0.353, 0, 1.075, 0.396, 0.608);
+  for (const x of [-0.478, 0, 0.478]) box(tower, white, x, 0.356, 0, 0.052, 0.402, 0.625);
+  box(tower, teal, 0, 0.658, 0, 1.277, 0.105, 0.776, 0.042);
+  box(tower, cyan, 0, 0.703, 0, 1.233, 0.055, 0.73);
+  box(tower, white, 0, 0.757, 0, 0.558, 0.059, 0.387);
+  for (const x of [-0.162, 0, 0.162])
+    box(tower, steel, x, 0.795, 0, 0.082, 0.024, 0.297);
+}
+
+function garden(g, { box, round, leaves }) {
+  // Thin corner islands leave a clear line into both outer bays.
+  for (const s of sides) {
+    const x = s * 1.829;
+    box(g, white, x, 0.064, 0.097, 0.377, 0.128, 1.47, 0.057);
+    box(g, 0x339461, x, 0.135, 0.097, 0.32, 0.05, 1.36);
+    for (let i = 0; i < 4; i++) {
+      leaves(g, i % 2 ? 0x67bf50 : 0x31a457, x, 0.205, 0.601 - i * 0.338,
+        0.356, i % 2 ? 0.31 : 0.41, 0.52, 1);
+    }
+  }
+  round(g, 0x91512e, 1.836, 0.532, 0.154, 0.085, 0.936, 0.74, 7);
+  leaves(g, 0x43ac52, 1.903, 1.235, 0.146, 0.815, 0.883, 0.851, 1);
+  leaves(g, 0x84cd42, 1.915, 1.565, 0.053, 0.68, 0.763, 0.684, 1);
+  round(g, ink, -1.837, 0.833, -0.441, 0.046, 1.489, 1, 8);
+  box(g, ink, -1.694, 1.556, -0.441, 0.385, 0.065, 0.074);
+  box(g, amber, -1.489, 1.568, -0.441, 0.329, 0.106, 0.279, 0.047);
+  box(g, white, -1.489, 1.51, -0.441, 0.283, 0.05, 0.252);
+}
+
+function parkingLot(g, parts, variant, curb) {
+  const { box } = parts;
+  const raised = variant === 0;
+  box(g, road, 0, ground / 2, (back + apron) / 2, edge * 2, ground, apron - back);
+  terminal(g, parts, curb);
+  if (raised) garage(g, parts);
+  else garden(g, parts);
+  for (const x of stallX) {
+    const y = raised && x > 0 ? levels[1] : ground;
+    // A wheel stop and T-shaped paint at the mouth of every stall.
+    box(g, amber, x, y + 0.034, -1.762, 0.546, 0.069, 0.063);
     for (const s of sides) {
-      box(g, i ? blue : cyan, s * 1.053, y - 0.108, stallZ, 0.024, 0.084, 1.297);
-      box(g, white, s * 0.411, y + 0.002, stallZ, 0.048, 0.005, 1.312);
-      for (const end of sides) {
-        box(g, steel, s * 0.927, y + 0.124, stallZ + end * 0.58, 0.045, 0.276, 0.044);
-      }
-      box(g, white, s * 0.927, y + 0.251, stallZ, 0.059, 0.061, 1.283);
+      box(g, white, x + s * 0.314, y + 0.004, -0.512, 0.163, 0.007, 0.051);
+      box(g, ink, x + s * 0.171, y + 0.064, -1.762, 0.081, 0.018, 0.065);
     }
-    const marking = group(g, 0, y + 0.004, stallZ);
-    arrow(marking, white, parts);
   }
-  for (const s of sides) round(g, ink, s * 0.313, 2.929, -1.782, 0.04, 0.636, 1, 7);
-  const logo = group(g, 0, 3.448, -1.79);
-  logo.scale.setScalar(1.284);
-  sign(logo, parts);
-}
-
-function boom(g, { box }) {
-  box(g, white, -0.456, 0, 0, 0.912, 0.104, 0.074);
-  for (let i = 0; i < 4; i++) box(g, red, -0.191 - 0.22 * i, 0, 0, 0.11, 0.108, 0.078);
-}
-
-function lift(g, { round, box }) {
-  round(g, amber, 0, -0.022, 0, 0.711, 0.021, 1, 24);
-  round(g, ink, 0, -0.008, 0, 0.698, 0.016, 1, 24);
-  for (const s of sides) {
-    box(g, steel, s * 0.225, 0.001, 0, 0.145, 0.004, 1.111);
-    box(g, amber, s * 0.328, 0.003, 0, 0.036, 0.005, 1.071);
+  for (const x of [-1.603, -0.84, 0, 0.84, 1.603]) {
+    if (raised && x === 0) continue;
+    const y = raised && x > 0 ? levels[1] : ground;
+    box(g, white, x, y + 0.004, -1.11, 0.045, 0.007, 1.246);
   }
-  for (let i = 0; i < 16; i++) {
-    const a = i * Math.PI / 8;
-    box(g, i % 2 ? amber : white, 0.642 * Math.sin(a), 0.004, 0.642 * Math.cos(a),
-      0.138, 0.008, 0.067).rotation.y = a;
-  }
-  // An asymmetric marker makes even the empty turntable's return visible.
-  arrow(g, cyan, { box });
-}
-
-function piston(g, { round }) {
-  round(g, steel, 0, 0.5, 0, 0.174, 1, 1, 10);
-  round(g, teal, 0, 0.245, 0, 0.233, 0.49, 1, 10);
-  round(g, amber, 0, 0.49, 0, 0.247, 0.055, 1, 10);
-  round(g, teal, 0, 0.96, 0, 0.241, 0.078, 2.48, 16);
 }
 
 function chargingStation(g, parts) {
@@ -181,107 +254,84 @@ function meter(g, parts) {
   box(g, ink, 0, 1.218, 0.194, 0.305, 0.067, 0.05);
 }
 
+export function parkingModel(parts, variant, curb, samples = []) {
+  const g = new T.Group();
+  parkingLot(g, parts, variant, curb);
+  for (const [i, x] of lamps.entries())
+    parts.leaves(g, samples.includes(i) ? red : green, x, lightY, lightZ, 0.141, 0.141, 0.141, 1);
+  return g;
+}
+
 export function parkingBadge(g, variant, parts) {
   if (variant === 1) return chargingStation(g, parts);
   if (variant === 2) return meter(g, parts);
-  if (variant !== 0) throw new RangeError('Unknown parking toy: ' + variant);
-  garage(g, parts);
-  cityCar(parts.group(g, 0, levels[1], stallZ), 6, parts);
-  lift(parts.group(g, 0, ground, liftZ), parts);
-  boom(parts.group(g, gateX, gateY, gateZ), parts);
-  for (const s of sides)
-    parts.leaves(g, s > 0 ? red : green, lightX + s * 0.122, lightY, lightZ, 0.172, 0.172, 0.103, 1);
+  if (variant !== 0 && variant !== 3) throw new RangeError('Unknown parking toy: ' + variant);
+  // Sample cars only on the menu. In the world, traffic draws every car.
+  const samples = [0, 2];
+  g.add(parkingModel(parts, variant, true, samples));
+  for (const i of samples) {
+    const y = variant === 0 && i === 2 ? levels[1] : ground;
+    const car = parts.group(g, stallX[i], y, stallZ);
+    car.rotation.y = Math.PI;
+    cityCar(car, i === 2 ? 6 : 8, parts);
+  }
 }
 
-// Static decks share one draw call. The actual vehicles are always drawn
-// by traffic, including when a lift moves or the garage is full.
+// All lots share one static mesh and one set of instanced vacancy lights.
 export function parkingView(world, batch, parts) {
-  const root = new T.Group(), pose = new T.Object3D();
+  const root = new T.Group();
   root.name = 'parking';
   world.add(root);
   const led = new T.MeshBasicMaterial({ toneMapped: false });
-  const lamp = new T.IcosahedronGeometry(0.083, 1);
+  const lamp = new T.IcosahedronGeometry(0.071, 1);
   const free = new T.Color(green), full = new T.Color(red), arriving = new T.Color(amber);
-  const models = new Map(), states = new Map();
-  let lots = [], key, decks, tables, rams, gates, lights;
-
-  function instances(build, name) {
-    if (!models.has(build)) {
-      const model = new T.Group();
-      build(model, parts);
-      models.set(build, batch(model));
-    }
-    const model = models.get(build);
-    const mesh = new T.InstancedMesh(model.geometry, model.material, lots.length);
-    mesh.name = name;
-    mesh.frustumCulled = false;
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    root.add(mesh);
-    return mesh;
-  }
-
-  function place(mesh, i, lot, x, y, z, turn = 0, roll = 0, height = 1) {
-    const { item, sin, cos } = lot;
-    pose.position.set(item.x + x * cos + z * sin, y, item.z - x * sin + z * cos);
-    pose.rotation.set(0, item.yaw + turn, roll, 'YXZ');
-    pose.scale.set(1, height, 1);
-    pose.updateMatrix();
-    mesh.setMatrixAt(i, pose.matrix);
-  }
+  const states = new Map();
+  let lots = [], key, decks, lights;
 
   function step(parking = [], time = 0) {
     if (!lots.length) return;
     states.clear();
     for (const state of parking) states.set(state.id, state);
     for (let i = 0; i < lots.length; i++) {
-      const lot = lots[i], state = states.get(lot.item.id);
-      const y = state?.lift ?? ground, gate = state?.gate ?? 0;
-      place(tables, i, lot, 0, y, liftZ, state?.turn);
-      place(rams, i, lot, 0, 0, liftZ, 0, 0, y - 0.018);
-      place(gates, i, lot, gateX, gateY, gateZ, 0, -gate * Math.PI / 2);
-      const reserved = gate > 0 && Math.sin(time * 9) > 0 ? state.slots.indexOf(null) : -1;
-      for (let j = 0; j < 2; j++) {
-        const color = state?.slots[j] != null ? full : reserved === j ? arriving : free;
-        lights.setColorAt(i * 2 + j, color);
+      const state = states.get(lots[i].id);
+      for (let j = 0; j < lamps.length; j++) {
+        const color = state?.slots[j] != null ? full :
+          state?.reserved === j && Math.sin(time * 9) > 0 ? arriving : free;
+        lights.setColorAt(i * lamps.length + j, color);
       }
     }
-    tables.instanceMatrix.needsUpdate = rams.instanceMatrix.needsUpdate = true;
-    gates.instanceMatrix.needsUpdate = lights.instanceColor.needsUpdate = true;
+    lights.instanceColor.needsUpdate = true;
   }
 
   function sync(town) {
-    const garages = town.items.filter(o => o.type === 'parking' && o.variant === 0);
-    const next = JSON.stringify(garages);
+    const sites = town.items.filter(isParkingLot);
+    const next = JSON.stringify(sites);
     if (key === next) return;
     key = next;
     decks?.geometry.dispose();
-    for (const mesh of root.children) if (mesh.isInstancedMesh) mesh.dispose();
+    lights?.dispose();
     root.clear();
     states.clear();
-    decks = tables = rams = gates = lights = undefined;
-    lots = garages.map(item => ({ item, sin: Math.sin(item.yaw), cos: Math.cos(item.yaw) }));
+    decks = lights = undefined;
+    lots = sites;
     if (!lots.length) return;
-
     const scenery = new T.Group();
-    for (const item of garages) {
+    lights = new T.InstancedMesh(lamp, led, lamps.length * lots.length);
+    lights.name = 'vacancy';
+    const pose = new T.Matrix4();
+    for (const [i, item] of lots.entries()) {
       const g = parts.group(scenery, item.x, 0, item.z);
       g.rotation.y = item.yaw;
-      garage(g, parts);
+      parkingLot(g, parts, item.variant, item.curb);
+      g.updateMatrix();
+      for (const [j, x] of lamps.entries()) {
+        pose.makeTranslation(x, lightY, lightZ).premultiply(g.matrix);
+        lights.setMatrixAt(i * lamps.length + j, pose);
+      }
     }
     decks = batch(scenery);
     decks.name = 'decks';
-    root.add(decks);
-    tables = instances(lift, 'turntables');
-    rams = instances(piston, 'pistons');
-    gates = instances(boom, 'parking-arms');
-    lights = new T.InstancedMesh(lamp, led, 2 * lots.length);
-    lights.name = 'vacancy';
-    for (let i = 0; i < lots.length; i++) {
-      for (let j = 0; j < 2; j++)
-        place(lights, i * 2 + j, lots[i], lightX + sides[j] * 0.122, lightY, lightZ);
-    }
-    root.add(lights);
+    root.add(decks, lights);
     step();
   }
 

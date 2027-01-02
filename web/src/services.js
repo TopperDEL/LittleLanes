@@ -5,6 +5,7 @@ import { Neighbourhood, successDuration } from './needs.js';
 import { distance, nearest, radius, roadWidth } from './map.js';
 import { accumulate, streetEvents, StreetTracks, towCall } from './street-events.js';
 
+import { atWorkZone, workZoneFor } from './work-zone.js';
 import { startAccident } from './accidents.js';
 import { Crime } from './crime.js';
 import { CargoDeliveries } from './cargo-deliveries.js';
@@ -71,6 +72,7 @@ export class Services {
     this.crime = new Crime(this.random);
     this.stops?.get('breakdown')?.end();
     this.traffic?.accident?.cancel();
+    this.closeWorks();
     this.nextAccident = 54;
     this.nextBreakdown = 24;
     this.cancelTrips();
@@ -99,6 +101,7 @@ export class Services {
   }
 
   sync(town, traffic) {
+    if (traffic !== this.traffic || !this.available[1]) this.closeWorks();
     if (traffic !== this.traffic || !this.available[8] || !this.roadCrew) this.traffic?.accident?.cancel();
     // A changed street can make a previously valid turn impossible. Match
     // requests to the new scenery, then plan again from the current poses.
@@ -168,6 +171,7 @@ export class Services {
         if (job && this.available[job.variant]) this.stops.set(place.id, Object.assign(job, place));
       }
     }
+    if (this.works && !this.stops.has(this.works.id)) this.closeWorks();
     for (const depot of this.depots) {
       if (depot.variant !== buildJob) continue;
       const job = old.get('build:' + depot.item.id);
@@ -195,9 +199,25 @@ export class Services {
     }
   }
 
+  closeWorks() {
+    if (!this.works) return;
+    this.traffic.workZone = null;
+    delete this.works.zone;
+    this.works = null;
+  }
+
   request(place, variant) {
     if (!this.available[variant]) return;
     const job = { ...place, variant, driver: null, need: true, age: 0, lifetime: place.site ? Infinity : 34, served: false, servedFor: 0 };
+    // A police request at a house stays at that house. The old curbside
+    // barricade becomes a real roadworks scene wherever the lane is clear.
+    if (variant === 1 && place.curb) {
+      const zone = workZoneFor(this.traffic, place);
+      if (zone) {
+        this.traffic.workZone = job.zone = zone;
+        this.works = job;
+      }
+    }
     this.stops.set(job.id, job);
     this.retry = 0;
     return job;
@@ -211,14 +231,15 @@ export class Services {
       if (car.breakdown || car.chasing || busy.has(car.id) || !serves(car.variant, job.variant)) continue;
       const home = this.fleet.home(car.id);
       if (!home || (job.site && home.item !== job.site)) continue;
-      const cost = job.near(car) ? 0 : traffic.travelDistance(car.id, job.at ?? job);
+      const near = job.zone ? atWorkZone(job.zone, car, traffic) : job.near(car);
+      const cost = near ? 0 : traffic.travelDistance(car.id, job.zone?.at ?? job.at ?? job);
       if (cost < best) {
         best = cost;
         driver = car.id;
       }
     }
     const stopRadius = job.need || job.vehicle ? 0.85 : 0;
-    if (driver == null || (best > 0 && !traffic.target(driver, job.at ?? job, stopRadius))) return;
+    if (driver == null || (best > 0 && !traffic.target(driver, job.zone?.at ?? job.at ?? job, stopRadius))) return;
     this.returns.delete(driver);
     busy.add(driver);
     job.driver = driver;
@@ -254,6 +275,7 @@ export class Services {
     if (job.driver != null) traffic.target(job.driver, null);
     job.driver = null;
     job.served = true;
+    if (job.zone) this.closeWorks();
     if (car) traffic.hold(car.id, 1.25);
     this.completed++;
     if (!job.site) return this.returnHome(car, job.variant, traffic);
@@ -371,6 +393,7 @@ export class Services {
         job.remaining = job.lifetime - job.age;
         if (job.remaining <= 0) {
           if (job.driver != null) traffic.target(job.driver, null);
+          if (job.zone) this.closeWorks();
           this.stops.delete(job.id);
           continue;
         }
@@ -379,7 +402,7 @@ export class Services {
           this.assign(job, traffic, busy);
         }
         const car = job.driver == null ? null : traffic.cars.find(c => c.id === job.driver);
-        if (car && job.near(car)) this.serve(job, car, traffic);
+        if (car && (job.zone ? atWorkZone(job.zone, car, traffic) : job.near(car))) this.serve(job, car, traffic);
         continue;
       }
 

@@ -69,8 +69,9 @@ test('resizing a filled garage preserves the road spawns and both cars can park 
     assert.equal(traffic.parking.length, 1);
     assert.equal(traffic.parking[0].id, garage.id);
     for (let frame = 0; frame < 60 * 17; frame++) traffic.update(1 / 60);
-    assert.deepEqual(traffic.parking[0].slots, city.cars.map(car => car.id));
-    assert.ok(traffic.cars.every(car => car.parking === garage.id && car.height > 1));
+    assert.deepEqual(traffic.parking[0].slots, [null, city.cars[1].id, city.cars[0].id, null]);
+    assert.ok(traffic.cars.every(car => car.parking === garage.id));
+    assert.ok(traffic.cars[0].height > 1 && traffic.cars[1].height < 0.1);
     return traffic.cars;
   };
   const resizedTown = resized(town, -1, fill(town));

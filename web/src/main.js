@@ -3,6 +3,7 @@ import { addMeadow, hitMeadow, meadowGuide } from './meadow.js';
 import { SUMMER_TIME, WINTER_TOUR_START, seasonNames } from './seasons.js';
 import { moveMode } from './move-mode.js';
 import { joinGuide } from './join-guide.js';
+import { bridgeGuide } from './bridge-guide.js';
 import { pickToy, rotatable, turnGuide } from './placement.js';
 import { site } from './site.js';
 import { packIds, syncPackTraffic, visibleTown } from './pack-filter.js';
@@ -10,7 +11,9 @@ import { availableChoice } from './menu.js';
 import {
   heightAt, addTerrain, addSummit, hitTerrain, terrainGuide,
 } from './terrain.js';
-import { planParking, addParking, parkingAt } from './parking.js';
+import { parkingModel } from './parking-view.js';
+import { snapBuilding, followFrontage } from './frontage.js';
+import { planParking, addParking, parkingAt, isParkingLot } from './parking.js';
 import { hitNote, planNote } from './music.js';
 import { score } from './instruments.js';
 import { alpineTown } from './alpine-town.js';
@@ -56,6 +59,7 @@ import {
   distance,
   occupied,
   MIN_STRUCTURE,
+  MAX_BRIDGE,
   structureConflict,
   nearest,
   snap,
@@ -216,8 +220,8 @@ function start() {
       const next = structuredClone(town);
       if (!changeSection(next, next.edges[town.edges.indexOf(edge)], after)) continue;
       for (const item of next.items) {
-        if (item.type === 'parking' && item.variant === 0)
-          Object.assign(item, parkingAt(next, item.node));
+        if (isParkingLot(item)) Object.assign(item, parkingAt(next, item));
+        else followFrontage(next, item);
       }
       if (layoutError(next)) continue;
       edit(next);
@@ -252,6 +256,7 @@ function start() {
   const ferryTool = () => shipTool() && current()[1] === 0;
   let lineStart;
   const joins = joinGuide(world), turning = turnGuide(world);
+  const bridge = bridgeGuide(world, batch);
   const ferry = new FerryTool(), docks = ferryGuide(world, batch, parts, joins);
   const joinKind = () => trackTool() ? 'rail' : waterKind() === 'river' ? 'river' :
     tool === 'road' && !waterKind() && roadMode !== 'signal' ? 'road' : null;
@@ -295,6 +300,12 @@ function start() {
     }
     handle(points.at(-1));
   }
+  function previewRoad(samples) {
+    const path = roadStroke(town, samples);
+    if (roadMode !== 'bridge') return preview(path);
+    bridge.show(town, path, drawing);
+    handle(path.at(-1));
+  }
   let cableStart, cablePost, cableTip;
   let fenceStart, runwayStart, runwayTip, lightStart, post, sample, sampleTarget, trial, cityPreview;
   function cancelPosts() {
@@ -306,6 +317,7 @@ function start() {
   function cancel() {
     if (tool === 'move') editor.cancel();
     released = null;
+    bridge.hide();
     showConnections(null);
     cancelPosts();
     mountainBrush.hide();
@@ -486,7 +498,7 @@ function start() {
     const [type, variant] = current();
     if (type === 'rail') hit = trackside(p);
     if (type === 'harbor') hit = waterside(town, p);
-    return { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 };
+    return snapBuilding(town, { type, variant, ...p, yaw: hit.d < 5 ? Math.atan2(hit.at.x - p.x, hit.at.z - p.z) : 0 });
   }
   const cm = units => Math.round(units * metres(town) * 100) + ' cm';
   function runwayError(strip) {
@@ -682,6 +694,7 @@ function start() {
     if (released && p && distance(released, p) < 0.3) return;
     released = null;
     if (!p || !validPoint(p) || sample) {
+      bridge.hide();
       showConnections(null);
       p = null;
     }
@@ -690,7 +703,7 @@ function start() {
     if (kind && p) {
       const start = kind === 'road' ? roadStart : lineStart;
       if (start) {
-        if (kind === 'road') preview(roadStroke(town, [start, p]));
+        if (kind === 'road') previewRoad([start, p]);
         else showLine([start], p);
       } else {
         surface.hide();
@@ -749,9 +762,12 @@ function start() {
     const hit = nearest(town, p),
       obj = plot(p, hit);
     const isCar = obj.type === 'car';
+    const lot = isParkingLot(obj) ? planParking(town, p, obj.variant) : null;
+    if (ghost && lot && ghost.userData.curb !== !!lot.curb) hideGhost();
     if (ghost && obj.type === 'winter' && ghost.userData.season !== land.season) hideGhost();
     if (!ghost) {
-      ghost = batch(makeModel(obj.type, obj.variant, land.season));
+      ghost = batch(lot ? parkingModel(parts, obj.variant, !!lot.curb) : makeModel(obj.type, obj.variant, land.season));
+      ghost.userData.curb = !!lot?.curb;
       ghost.userData.season = land.season;
       ghost.material = ghostPaint;
       ghost.castShadow = false;
@@ -765,8 +781,8 @@ function start() {
       ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
       return;
     }
-    if ((obj.type === 'parking' && obj.variant === 0) || (obj.type === 'music' && obj.variant !== 5)) {
-      const plan = obj.type === 'parking' ? planParking(town, p) : planNote(town, p, obj.variant);
+    if (lot || (obj.type === 'music' && obj.variant !== 5)) {
+      const plan = lot ?? planNote(town, p, obj.variant);
       const ok = typeof plan !== 'string', target = ok ? plan : p;
       ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
       ghost.position.set(target.x, 0.08, target.z);
@@ -786,7 +802,7 @@ function start() {
     const ok = brush ? town.items.some(o => o.type === 'dig' && o.variant === 0 && distance(p, o) <= 1.28) :
       isCar ? onRoad(hit, 0.31) : (!lightStart || fitsGarland(lightStart, obj));
     ghostPaint.color.set(ok ? 0xffffff : 0xff4444);
-    ghost.position.set(p.x, 0.06 + (isCar ? 0 : heightAt(visible, p)), p.z);
+    ghost.position.set(obj.x, 0.06 + (isCar ? 0 : heightAt(visible, obj)), obj.z);
     if (isCar && ok) {
       const dx = hit.b.x - hit.a.x,
         dz = hit.b.z - hit.a.z;
@@ -825,7 +841,7 @@ function start() {
         const i = town.items.indexOf(visible.items[picked]);
         const item = next.items[i];
         if (!removeCablePost(next, item)) removeToy(next, i);
-        return edit(next, item.type === 'parking' && item.variant === 0);
+        return edit(next, isParkingLot(item));
       }
       const note = hitNote(visible, p);
       if (note >= 0) {
@@ -879,8 +895,8 @@ function start() {
       if (error) return notify(error);
       return edit(next);
     }
-    if (type === 'parking' && variant === 0) {
-      const error = addParking(next, p);
+    if (isParkingLot({ type, variant })) {
+      const error = addParking(next, p, variant);
       if (error) return notify(error);
       return edit(next);
     }
@@ -909,7 +925,10 @@ function start() {
     } else {
       const obj = plot(p, hit);
       if (next.items.length >= 200) return notify('Die Stadt ist voll.');
-      if (Number.isFinite(yaw)) obj.yaw = yaw;
+      if (Number.isFinite(yaw) && (!obj.frontage || Math.cos(yaw - obj.yaw) < 0.999)) {
+        obj.yaw = yaw;
+        delete obj.frontage;
+      }
       if (type === 'lightPost') {
         if (next.items.length > 198) return notify('Eine Lichterkette braucht zwei freie Plätze.');
         if (!lightStart) {
@@ -1010,7 +1029,7 @@ function start() {
     if (!drag || tool !== 'road' || roadMode === 'signal') return;
     const q = p;
     if (roadMode === 'plain' && !roadStart && distance(q, drag.points.at(-1)) > 0.32 && drag.points.length < 170) drag.points.push(q);
-    preview(roadStroke(town, [...drag.points, p]));
+    previewRoad([...drag.points, p]);
     showConnections(p, drag.points);
   }
   function up(p) {
@@ -1037,6 +1056,7 @@ function start() {
       released = start;
       return place(start, orientation);
     }
+    bridge.hide();
     trace.clear();
     handle(null);
     if (lineTool()) return placeLine({ start, points }, p);
@@ -1283,6 +1303,7 @@ function start() {
       roadOrigin: roadStart,
       roadMode,
       minSpan: Math.ceil(MIN_STRUCTURE * metres(town) * 100) + ' cm',
+      maxBridge: cm(MAX_BRIDGE),
       evening: !!(sample ?? town).evening,
       runwayTip: current()?.[0] === 'airfield' && (runwayTip ||
         ('Ziehe ' + cm(MIN_RUNWAY) + ' bis ' + cm(MAX_RUNWAY) + ' · Jet ab ' + cm(JET_RUNWAY))),
@@ -1310,7 +1331,8 @@ function start() {
     camera,
     button: $('xr'),
     api,
-    materials: [...land.materials, ...docks.materials, pathMesh.material, ghostPaint, surface.material, mountainBrush.material, grassBrush.material],
+    materials: [...land.materials, ...docks.materials, ...bridge.materials, pathMesh.material, ghostPaint,
+      surface.material, mountainBrush.material, grassBrush.material],
   });
   let last = 0;
   renderer.setAnimationLoop((time) => {

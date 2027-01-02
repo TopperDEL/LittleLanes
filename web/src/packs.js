@@ -71,7 +71,10 @@ export const packs = {
       ['rail', 0, 'Personenzug'], ['rail', 1, 'Güterzug'],
       ['rail', 2, 'Bahnhof'], ['rail', 5, 'Güterbahnhof'],
     ] },
-    pack('parking', 'Parkhaus', 'parking', ['Parkhaus', 'Ladesäule', 'Parkuhr']),
+    { id: 'parking', title: 'Parkhaus', toys: [
+      ['parking', 3, 'Parkplatz'], ['parking', 0, 'Parkhaus'],
+      ['parking', 1, 'Ladesäule'], ['parking', 2, 'Parkuhr'],
+    ] },
     pack('harbor', 'Hafen', 'harbor', ['Autofähre', 'Frachter', 'Hafenkran', 'Leuchtturm']),
     {
       id: 'aviation', title: 'Fliegerei',

@@ -13,8 +13,8 @@ export const packGuide = {
   },
   parking: {
     title: 'Parkhaus',
-    content: 'Parkhaus mit Schranke, Drehaufzug und zwei Etagen. Ladesäule und Parkuhr schmücken die Zufahrt.',
-    how: 'Baue das Parkhaus an ein freies Straßenende mit Gegenverkehr. Setze ein Auto auf die Straße. Der Aufzug bringt es zum Stellplatz und später wieder hinunter.',
+    content: 'Ebener Parkplatz und Parkhaus mit Rampe und zwei Etagen. Dazu Ladesäule und Parkuhr.',
+    how: 'Ziele auf die gewünschte Straßenseite. Die Einfahrt rastet am Rand ein. Grüne Lampen zeigen freie Plätze an. Die Autos parken von selbst.',
   },
   harbor: {
     title: 'Hafen',

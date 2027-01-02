@@ -1,7 +1,7 @@
 import { site } from './site.js';
 import { validTerrain } from './terrain.js';
 import { validMeadows } from './meadow.js';
-import { validParking } from './parking.js';
+import { isParkingLot, validParking } from './parking.js';
 import { validNotes } from './music.js';
 import { ferryConflict } from './ferry.js';
 import { validFreight } from './freight.js';
@@ -110,13 +110,14 @@ function valid(town) {
     if (item.type === 'airfield' && item.length != null &&
         (!Number.isFinite(item.length) || item.length < MIN_RUNWAY || item.length > MAX_RUNWAY)) return false;
     if (item.yaw != null && !Number.isFinite(item.yaw)) return false;
+    if (item.frontage != null && (!point(item.frontage) || !Number.isFinite(item.yaw))) return false;
     if (item.plot != null && !point(item.plot)) return false;
     const site = item.type === 'depot' && item.variant === buildJob;
     if (site && !point(item.supply)) return false;
     if (site && item.level != null && ![0, 1, 2, 3].includes(item.level)) return false;
     if (item.type === 'alpine') return (item.variant === 3 || item.pair === undefined) && unique(item.id);
     if (['balloon', 'dig', 'music', 'winter'].includes(item.type) ||
-        (item.type === 'parking' && item.variant === 0)) return unique(item.id);
+        isParkingLot(item)) return unique(item.id);
     if (isAnimal(item)) return item.id === undefined || unique(item.id);
     return !(item.type === 'depot' || item.type === 'airfield' || item.type === 'stop') || unique(item.id);
   });

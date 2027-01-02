@@ -1,4 +1,5 @@
 import { appearance, addHair, addGlasses } from './appearance.js';
+import { workZone } from './work-zone-view.js';
 import { successDuration } from './needs.js';
 import * as T from 'three';
 import { stop } from './depots.js';
@@ -146,6 +147,7 @@ export function needView(world, batch, parts) {
     if (!templates.has(key)) {
       const group = new T.Group();
       if (curbVariant == null) bubble(group, kind, parts);
+      else if (curbVariant === 1) workZone(group, parts);
       else roadside(group, curbVariant, parts);
       templates.set(key, batch(group).geometry);
     }
@@ -161,7 +163,7 @@ export function needView(world, batch, parts) {
     const customer = job.curb && (kind === 'bus' || kind === 'ice');
     if (job.curb) {
       prop = new T.Mesh(customer ? figure(job) : geometry(kind, job.variant), toyPaint);
-      prop.name = 'curb-' + kind;
+      prop.name = kind === 'police' ? 'roadworks' : 'curb-' + kind;
       prop.castShadow = prop.receiveShadow = true;
       world.add(prop);
     }
@@ -211,16 +213,17 @@ export function needView(world, batch, parts) {
       const alpha = fade ? T.MathUtils.smoothstep(job.remaining, 0, 1) : 1;
       sign.material = fade?.[0] ?? paperPaint;
       sign.material.opacity = alpha;
-      sign.position.set(job.x, (job.y ?? 0) + (prop ? 2.47 : 1.3) + rise, job.z);
+      const site = job.zone ?? job;
+      sign.position.set(site.x, (job.y ?? 0) + (prop ? 2.47 : 1.3) + rise, site.z);
       sign.visible = size > 0.001 && alpha > 0;
       sign.scale.setScalar(size);
       if (prop) {
         prop.material = fade?.[1] ?? toyPaint;
         prop.material.opacity = alpha;
         prop.castShadow = alpha > 0.5;
-        prop.visible = !job.served && alpha > 0;
-        prop.position.set(job.x, job.y ?? 0, job.z);
-        prop.rotation.y = job.yaw ?? 0;
+        prop.visible = !job.served && alpha > 0 && (kind !== 'police' || !!job.zone);
+        prop.position.set(site.x, job.y ?? 0, site.z);
+        prop.rotation.y = site.yaw ?? 0;
       }
     }
   }

@@ -41,7 +41,7 @@ test('both parking decks fill, the plough unloads and all four instruments play'
     if (trip?.departed && trip.depot.near(plough)) unloaded = true;
     routes.step(0.1, traffic);
     const slots = traffic.parking[0].slots;
-    if (slots.every(Boolean)) full = true;
+    if (slots.slice(0, 2).some(Boolean) && slots.slice(2).some(Boolean)) full = true;
     if (full && slots.every(id => id == null)) emptied = true;
     music.step(traffic.cars, traffic.time, (key, car) => {
       players.add(car);

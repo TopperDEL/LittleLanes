@@ -61,7 +61,7 @@ export class Dispatch {
       link(a.entry, b.exit, trip);
       link(b.entry, a.exit, trip);
     }
-    for (const lot of lots) link(lot.entry, lot.exit, 2 * lot.reach);
+    for (const lot of lots) if (!lot.item.curb) link(lot.entry, lot.exit, 2 * lot.reach);
   }
 
   plan(point) {

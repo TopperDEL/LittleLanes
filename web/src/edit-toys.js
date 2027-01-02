@@ -2,7 +2,8 @@ import { alignCable, cablePairs } from './cable.js';
 import { fitsGarland } from './garlands.js';
 import { distance, nearest, onRoad, profile, roadWidth } from './map.js';
 import { planNote } from './music.js';
-import { planParking } from './parking.js';
+import { snapBuilding } from './frontage.js';
+import { isParkingLot, planParking } from './parking.js';
 import { rotatable } from './placement.js';
 import { runwayLength } from './runway.js';
 import { gradeAt } from './structures.js';
@@ -48,10 +49,14 @@ function carDrop(town, toy) {
 export function moveToy(town, grip, p, preview = false) {
   const { list, index } = grip, original = town[list][index];
   let toy = transformToy(grip, p), placement, error, lines;
-  const garage = toy.type === 'parking' && toy.variant === 0;
+  const garage = isParkingLot(toy);
+  if (grip.turn) delete toy.frontage;
+  else if (list === 'items') snapBuilding(town, toy);
   if (garage) {
     const items = town.items.filter(o => o !== original);
-    placement = planParking({ ...town, items }, toy);
+    delete toy.curb;
+    delete toy.node;
+    placement = planParking({ ...town, items }, toy, original.variant);
   } else if (list === 'notes') {
     placement = planNote({ ...town, notes: town.notes.filter(o => o !== original) }, toy, original.variant);
   } else if (list === 'cars') placement = carDrop(town, toy);
@@ -78,7 +83,14 @@ export function moveToy(town, grip, p, preview = false) {
   item.z = toy.z;
   if (list === 'cars') item.deck = toy.deck;
   else if (toy.yaw != null) item.yaw = toy.yaw;
-  if (garage) item.node = toy.node;
+  if (garage) {
+    delete item.curb;
+    delete item.node;
+    if (toy.curb) item.curb = toy.curb;
+    else item.node = toy.node;
+  }
+  if (toy.frontage) item.frontage = toy.frontage;
+  else delete item.frontage;
   if (posts) {
     const line = cablePairs(next.items).get(toy.pair);
     line.forEach((post, i) => { post.yaw = posts[i].yaw; });

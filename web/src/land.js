@@ -1,4 +1,5 @@
 import { needView } from './need-view.js';
+import { isParkingLot } from './parking.js';
 import { parkingView } from './parking-view.js';
 import { winterView } from './winter.js';
 import { musicView } from './music.js';
@@ -791,7 +792,7 @@ export function landscape(world, sun, carPaint = paint) {
     for (const item of town.items) {
       if (item.type === 'tree' || (item.type === 'stop' && item.variant === 8)) continue;
       if (item.type === 'winter' || item.type === 'music' || item.type === 'balloon' || item.type === 'dig') continue;
-      if (item.type === 'parking' && item.variant === 0) continue;
+      if (isParkingLot(item)) continue;
       if (isAnimal(item) || (item.type === 'harbor' && item.variant === 2)) continue;
       if (item.type === 'depot' && item.variant === buildJob) {
         const { plot, levels, pile } = siteParts();

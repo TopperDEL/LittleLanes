@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { addParking, isParkingLot } from '../src/parking.js';
 import assert from 'node:assert/strict';
 import { CityStore, playableTown, sameName } from '../src/city-store.js';
 import { CityLibrary } from '../src/city-library.js';
@@ -153,8 +154,12 @@ test('every selectable toy can share one save using the same ID rules as the XR 
   const town = { ...blank(), size: 35, height: 0, handleId: null };
   addPath(town, [point(0, 0), point(150, 0)]);
   for (const [type, variant] of Object.values(variants).flat()) {
+    if (isParkingLot({ type, variant })) {
+      assert.equal(addParking(town, point(50 + variant * 10, 2), variant), '');
+      continue;
+    }
     if ((type === 'harbor' && variant < 2) || (type === 'dig' && variant === 1) ||
-        (type === 'parking' && variant === 0) || (type === 'music' && variant !== 5)) continue;
+        (type === 'music' && variant !== 5)) continue;
     if (['terrain', 'meadow', 'fence', 'alpine', 'water'].includes(type) || (type === 'rail' && variant !== 2)) continue;
     if (type === 'car') {
       town.cars.push({ id: town.serial++, variant, x: 2 + 5 * town.cars.length, z: 0.42 });

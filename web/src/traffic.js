@@ -2,6 +2,7 @@
 // Distances here are in tabletop units. A car facing +Z has its right side at -X.
 import { distance as dist, LANE_WIDTH, profile, roadWidth } from './map.js';
 import { GETAWAY, escapeTurn, manoeuvre } from './getaway.js';
+import { workZoneStop } from './work-zone.js';
 import { yieldSpeed } from './lane-change.js';
 import { canBreakDown, passBreakdown, queueGap, reservedByPass } from './breakdown-traffic.js';
 import { structureJoins } from './road-joins.js';
@@ -486,7 +487,7 @@ export class Traffic {
   }
 
   startBreakdown(random = Math.random) {
-    if (this.broken || this.accident) return null;
+    if (this.broken || this.accident || this.workZone) return null;
     const ready = this.drivers.filter(d => canBreakDown(d, this));
     if (!ready.length) return null;
     const driver = ready[Math.floor(random() * ready.length)];
@@ -612,6 +613,7 @@ export class Traffic {
     const next = road.to.exits.find(r => r.edge === p.edge && r.lane === lane);
     if (!next || next.port != null || next.departure != null) return false;
     const span = road.side + next.side;
+    if (this.workZone && dist(p, this.workZone) < span + 2.5) return false;
     const clearance = node => node.degree === 1 ? 1.15 : node.clearance;
     if (at < clearance(road.from) || road.length - at < clearance(road.to) + span / 2 ||
         this.rail.crossings.some(gate => dist(gate, p) < 2.3 + span)) return false;
@@ -710,19 +712,27 @@ export class Traffic {
     const previous = driver.path;
     driver.path = new Path(road, at, (driver.pose.id + 1) * 2654435761, previous?.route,
       driver.pose.variant === GETAWAY ? (previous?.getaway ?? {}) : null);
-    preview(driver, 0);
-    const stopped = this.broken?.occupied[1], p = driver.proposed[1];
-    const behind = stopped && (stopped.x - p.x) * stopped.dx + (stopped.z - p.z) * stopped.dz;
-    if ((driver !== this.broken && stopped && stopped.road === p.road && behind > 0 && behind < queueGap) ||
-        this.rail.blocked(p) || blocker(driver, this.drivers)) {
+    if (!this.resume(driver)) {
       driver.path = previous;
       return false;
     }
+    driver.spawn = road;
+    return true;
+  }
+
+  // Reclaim the exact gap left by a car turning off a street, without
+  // rerolling its route or changing its original one-way spawn.
+  resume(driver) {
+    preview(driver, 0);
+    const stopped = (this.broken ?? this.workZone)?.occupied[1], p = driver.proposed[1];
+    const behind = stopped && (stopped.x - p.x) * stopped.dx + (stopped.z - p.z) * stopped.dz;
+    if ((driver !== this.broken && stopped && stopped.road === p.road &&
+         behind > (this.workZone ? -1.6 : 0) && behind < queueGap) ||
+        this.rail.blocked(p) || blocker(driver, this.drivers)) return false;
     driver.accident?.cancel();
     driver.clearPast = null;
     driver.pass = null;
     accept(driver);
-    driver.spawn = road;
     driver.speed = driver.cruise;
     return true;
   }
@@ -765,9 +775,11 @@ export class Traffic {
           driver.pass = null;
           driver.checkAt = this.ticks + 9;
         }
-        if (!driver.pass && this.broken) passBreakdown(driver, this.broken, this);
-        if (!driver.pass && (driver.path.getaway || driver.pose.chasing)) manoeuvre(driver, this);
-        const stop = Math.min(driver.path.stopDistance(this.time, driver.runRed), this.rail.stopDistance(driver.occupied[1]),
+        const obstacle = this.broken ?? this.workZone;
+        if (!driver.pass && obstacle) passBreakdown(driver, obstacle, this);
+        if (!driver.pass && (driver.path.getaway || driver.pose.chasing) &&
+            (!this.workZone || dist(driver.pose, this.workZone) > 10)) manoeuvre(driver, this);
+        const stop = Math.min(workZoneStop(driver, this.workZone), driver.path.stopDistance(this.time, driver.runRed), this.rail.stopDistance(driver.occupied[1]),
           driver.path.limit - driver.path.at);
         const speed = Math.min(speedFor(driver, this.drivers, this.time), Math.sqrt(2 * BRAKE * stop));
         const step = Math.min(speed * TICK, stop);

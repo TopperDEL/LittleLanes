@@ -1,3 +1,4 @@
+import { isParkingLot } from './parking.js';
 import { packs } from './packs.js';
 import { packGuide } from './pack-guide.js';
 import { depotForCar } from './services.js';
@@ -48,9 +49,8 @@ export function visibleTown(town, disabled) {
 // traffic. Rebuild routes only when the road network itself gained/lost a
 // ferry or garage, or a returning car cannot spawn in the current traffic.
 export function syncPackTraffic(traffic, before, after) {
-  const garage = item => item.type === 'parking' && item.variant === 0;
   if ((before.ferries?.length ?? 0) !== (after.ferries?.length ?? 0) ||
-      before.items.some(garage) !== after.items.some(garage)) return false;
+      before.items.some(isParkingLot) !== after.items.some(isParkingLot)) return false;
   for (const car of before.cars) if (!after.cars.includes(car)) traffic.remove(car.id);
   for (const car of after.cars) if (!before.cars.includes(car) && !traffic.add(car)) return false;
   return true;
